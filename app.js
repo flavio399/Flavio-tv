@@ -53,7 +53,6 @@
     const button=$("load-brazil"); button.disabled=true; button.textContent="Carregando...";
     try {
       const text=await fetchText(DEFAULT_LIST);
-      if(!response.ok) throw new Error("A fonte respondeu com HTTP "+response.status);
       const parsed=parseM3U(text,"default-brazil");
       if(!parsed.length) throw new Error("A fonte não retornou canais em formato M3U.");
       lists.push({id:"default-brazil",name:"Brasil (lista pública)",source:DEFAULT_LIST,count:parsed.length});
@@ -81,7 +80,7 @@
   async function fetchText(url) {
     const proxy = (els.proxy.value || localStorage.getItem("flavio-tv-proxy") || "").trim();
     localStorage.setItem("flavio-tv-proxy", proxy);
-    const requestUrl = proxy ? proxy.replace(/\\/$/,"") + "?url=" + encodeURIComponent(url) : url;
+    const requestUrl = proxy ? proxy.replace(/\/$/,"") + "?url=" + encodeURIComponent(url) : url;
     let response;
     try { response = await fetch(requestUrl); }
     catch (error) {

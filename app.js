@@ -47,6 +47,18 @@
   }
   function openDialog() { els.error.textContent=""; els.form.reset(); els.dialog.showModal(); }
   ["add-list-top","add-list-hero","add-list-bottom"].forEach(id => $(id).addEventListener("click",openDialog));
+  $("load-brazil").addEventListener("click", async () => {
+    if (lists.some(list => list.id === "default-brazil")) { alert("A lista Brasil já foi adicionada. Você pode removê-la em Minhas listas."); return; }
+    const button=$("load-brazil"); button.disabled=true; button.textContent="Carregando...";
+    try {
+      const response=await fetch(DEFAULT_LIST);
+      if(!response.ok) throw new Error("A fonte respondeu com HTTP "+response.status);
+      const parsed=parseM3U(await response.text(),"default-brazil");
+      if(!parsed.length) throw new Error("A fonte não retornou canais em formato M3U.");
+      lists.push({id:"default-brazil",name:"Brasil (lista pública)",source:DEFAULT_LIST,count:parsed.length});
+      channels=channels.concat(parsed); save(); render(); button.textContent="Lista Brasil carregada";
+    } catch(error) { alert("Não foi possível carregar a lista Brasil: "+error.message+"\\nVocê pode tentar importar o arquivo M3U manualmente."); button.disabled=false; button.textContent="Carregar lista Brasil"; }
+  });
   ["close-dialog","cancel-dialog"].forEach(id => $(id).addEventListener("click",()=>els.dialog.close()));
   els.form.addEventListener("submit", async (event) => {
     event.preventDefault();

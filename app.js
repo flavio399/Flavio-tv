@@ -1,0 +1,146 @@
+(() => {
+  const DEFAULT_LIST = "https://github.com/iptv-com/iptv/raw/refs/heads/main/lists/brazil.m3u";
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    dialog:$("list-dialog"), form:$("list-form"), name:$("list-name"), url:$("list-url"), file:$("list-file"),
+    error:$("form-error"), channels:$("channels"), lists:$("lists"), search:$("search"), category:$("category"),
+    listFilter:$("list-filter"), count:$("channel-count"), player:$("player"), empty:$("player-empty"),
+    title:$("now-title"), status:$("player-status"), message:$("player-message")
+  };
+  let lists = load("flavio-tv-lists", []);
+  let channels = load("flavio-tv-channels", []);
+  let favorites = new Set(load("flavio-tv-favorites", []));
+  let hls = null;
+
+  function load(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
+  function save() {
+    localStorage.setItem("flavio-tv-lists", JSON.stringify(lists));
+    localStorage.setItem("flavio-tv-channels", JSON.stringify(channels));
+    localStorage.setItem("flavio-tv-favorites", JSON.stringify([...favorites]));
+  }
+  function safeId(value) {
+    let hash = 2166136261;
+    for (let i=0;i<value.length;i++) { hash ^= value.charCodeAt(i); hash = Math.imul(hash,16777619); }
+    return (hash>>>0).toString(16);
+  }
+  function parseM3U(text, listId) {
+    const lines = text.replace(/^\uFEFF/,"").split(/\r?\n/);
+    const found = [];
+    let meta = null;
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line) continue;
+      if (line.startsWith("#EXTINF")) {
+        const comma = line.lastIndexOf(",");
+        const name = comma >= 0 ? line.slice(comma+1).trim() : "Canal sem nome";
+        const attr = (key) => {
+          const match = line.match(new RegExp(key + '="([^"]*)"','i'));
+          return match ? match[1] : "";
+        };
+        meta = {name:name || "Canal sem nome", logo:attr("tvg-logo"), group:attr("group-title") || "Outros"};
+      } else if (!line.startsWith("#") && meta) {
+        found.push({id:listId+"-"+safeId(line+"|"+meta.name), listId, name:meta.name, logo:meta.logo, group:meta.group, url:line});
+        meta = null;
+      }
+    }
+    return found;
+  }
+  function openDialog() { els.error.textContent=""; els.form.reset(); els.dialog.showModal(); }
+  ["add-list-top","add-list-hero","add-list-bottom"].forEach(id => $(id).addEventListener("click",openDialog));
+  ["close-dialog","cancel-dialog"].forEach(id => $(id).addEventListener("click",()=>els.dialog.close()));
+  els.form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    els.error.textContent = "";
+    const file = els.file.files[0];
+    const url = els.url.value.trim();
+    const name = els.name.value.trim();
+    if (!file && !url) { els.error.textContent="Informe uma URL ou selecione um arquivo M3U."; return; }
+    try {
+      const text = file ? await file.text() : await fetchText(url);
+      const id = "list-"+Date.now();
+      const parsed = parseM3U(text,id);
+      if (!parsed.length) throw new Error("Não encontrei canais no arquivo. Verifique se é uma lista M3U válida.");
+      lists.push({id,name,source:file ? file.name : url,count:parsed.length});
+      channels = channels.filter(c => c.listId !== id).concat(parsed);
+      save(); render(); els.dialog.close();
+    } catch (error) { els.error.textContent = error.message || "Não foi possível importar a lista."; }
+  });
+  async function fetchText(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Falha ao acessar a lista (HTTP "+response.status+").");
+    return response.text();
+  }
+  function render() {
+    const term = els.search.value.trim().toLocaleLowerCase("pt-BR");
+    const category = els.category.value;
+    const listId = els.listFilter.value;
+    const visible = channels.filter(c =>
+      (!term || c.name.toLocaleLowerCase("pt-BR").includes(term)) &&
+      (!category || c.group === category) && (!listId || c.listId === listId)
+    );
+    els.count.textContent = channels.length+" canais";
+    els.channels.replaceChildren();
+    if (!visible.length) {
+      const empty=document.createElement("div"); empty.className="empty-state";
+      empty.textContent=channels.length ? "Nenhum canal corresponde aos filtros." : "Adicione uma lista M3U para carregar seus canais.";
+      els.channels.append(empty);
+    } else visible.forEach(channel => els.channels.append(channelCard(channel)));
+    renderLists(); renderFilters();
+  }
+  function channelCard(channel) {
+    const card=document.createElement("div"); card.className="channel-card";
+    const logo=document.createElement("div"); logo.className="channel-logo channel-placeholder"; logo.textContent="▶";
+    if (channel.logo) {
+      const img=document.createElement("img"); img.className="channel-logo"; img.alt=""; img.loading="lazy"; img.src=channel.logo;
+      img.onerror=()=>img.replaceWith(logo); card.append(img);
+    } else card.append(logo);
+    const info=document.createElement("div"); info.className="channel-info";
+    const title=document.createElement("div"); title.className="channel-name"; title.textContent=channel.name;
+    const meta=document.createElement("div"); meta.className="channel-meta"; meta.textContent=channel.group;
+    info.append(title,meta);
+    const play=document.createElement("button"); play.type="button"; play.className="channel-card"; play.style.cssText="padding:0;border:0;background:none;min-width:0;flex:1";
+    play.append(info); play.addEventListener("click",()=>playChannel(channel));
+    const fav=document.createElement("button"); fav.type="button"; fav.className="favorite"+(favorites.has(channel.id)?" active":""); fav.textContent=favorites.has(channel.id)?"★":"☆"; fav.setAttribute("aria-label","Favoritar "+channel.name);
+    fav.addEventListener("click",()=>{favorites.has(channel.id)?favorites.delete(channel.id):favorites.add(channel.id);save();render();});
+    card.append(play,fav); return card;
+  }
+  function renderLists() {
+    els.lists.replaceChildren();
+    if (!lists.length) { const e=document.createElement("div");e.className="empty-state";e.textContent="Nenhuma lista adicionada.";els.lists.append(e); }
+    lists.forEach(list=>{
+      const item=document.createElement("div");item.className="list-card";
+      const info=document.createElement("div");const title=document.createElement("strong");title.textContent=list.name;
+      const detail=document.createElement("small");detail.textContent=list.count+" canais • "+list.source;info.append(title,detail);
+      const remove=document.createElement("button");remove.className="remove-list";remove.textContent="Remover";
+      remove.addEventListener("click",()=>{if(!confirm("Remover esta lista e seus canais?"))return;channels=channels.filter(c=>c.listId!==list.id);lists=lists.filter(l=>l.id!==list.id);save();render();});
+      item.append(info,remove);els.lists.append(item);
+    });
+  }
+  function renderFilters() {
+    const currentCategory=els.category.value, currentList=els.listFilter.value;
+    const groups=[...new Set(channels.map(c=>c.group))].sort((a,b)=>a.localeCompare(b));
+    els.category.replaceChildren(new Option("Todas as categorias",""));
+    groups.forEach(g=>els.category.add(new Option(g,g)));
+    els.category.value=groups.includes(currentCategory)?currentCategory:"";
+    els.listFilter.replaceChildren(new Option("Todas as listas",""));
+    lists.forEach(l=>els.listFilter.add(new Option(l.name,l.id)));
+    els.listFilter.value=lists.some(l=>l.id===currentList)?currentList:"";
+  }
+  function playChannel(channel) {
+    if (hls) { hls.destroy(); hls=null; }
+    els.player.pause(); els.player.removeAttribute("src"); els.player.load();
+    els.title.textContent=channel.name; els.status.textContent="Conectando...";
+    els.empty.style.display="none"; els.message.textContent="Se a reprodução falhar, a fonte pode estar indisponível, exigir autenticação ou bloquear este navegador.";
+    const url=channel.url;
+    if (window.Hls && Hls.isSupported() && /\.m3u8($|\?)/i.test(url)) {
+      hls=new Hls(); hls.loadSource(url); hls.attachMedia(els.player);
+      hls.on(Hls.Events.MANIFEST_PARSED,()=>{els.status.textContent="Pronto para reproduzir";els.player.play().catch(()=>{});});
+      hls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)els.status.textContent="Falha na transmissão";});
+    } else {
+      els.player.src=url; els.player.play().then(()=>els.status.textContent="Reproduzindo").catch(()=>els.status.textContent="Toque em reproduzir");
+    }
+  }
+  ["search","category","list-filter"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",render));
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+  render();
+})();

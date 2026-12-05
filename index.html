@@ -44,10 +44,11 @@
     <form id="list-form" method="dialog">
       <div class="dialog-heading"><div><p class="eyebrow">NOVA FONTE</p><h2>Adicionar lista M3U</h2></div><button type="button" id="close-dialog" class="icon-button" aria-label="Fechar">✕</button></div>
       <label for="list-name">Nome da lista</label><input id="list-name" placeholder="Ex.: Minha lista" required>
-      <label for="list-url">Endereço da lista M3U</label><input id="list-url" type="url" placeholder="https://..." >
+      <label for="list-url">Endereço da lista M3U</label><input id="list-url" type="url" placeholder="https://...">
+      <label for="proxy-url">Serviço intermediário CORS (opcional)</label><input id="proxy-url" type="url" placeholder="https://seu-worker.workers.dev"><p class="muted small">Configure um Worker próprio para importar URLs de servidores que não liberam CORS. O endereço fica salvo neste dispositivo.</p>
       <div class="or">ou selecione um arquivo .m3u / .m3u8</div>
       <input id="list-file" type="file" accept=".m3u,.m3u8,audio/x-mpegurl,application/vnd.apple.mpegurl">
-      <p class="muted small">Use somente listas próprias ou cujo acesso e reprodução você esteja autorizado a realizar. Alguns servidores podem bloquear importação por navegador (CORS).</p>
+      <p class="muted small">Use somente listas próprias ou cujo acesso e reprodução você esteja autorizado a realizar. Use apenas fontes autorizadas. A importação por proxy não remove autenticação, DRM ou bloqueios do provedor.</p>
       <div class="dialog-actions"><button type="button" id="cancel-dialog" class="button button-outline">Cancelar</button><button type="submit" class="button button-primary">Importar lista</button></div>
       <p id="form-error" class="error" role="alert"></p>
     </form>

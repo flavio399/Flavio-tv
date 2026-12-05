@@ -52,9 +52,9 @@
     if (lists.some(list => list.id === "default-brazil")) { alert("A lista Brasil já foi adicionada. Você pode removê-la em Minhas listas."); return; }
     const button=$("load-brazil"); button.disabled=true; button.textContent="Carregando...";
     try {
-      const response=await fetch(DEFAULT_LIST);
+      const text=await fetchText(DEFAULT_LIST);
       if(!response.ok) throw new Error("A fonte respondeu com HTTP "+response.status);
-      const parsed=parseM3U(await response.text(),"default-brazil");
+      const parsed=parseM3U(text,"default-brazil");
       if(!parsed.length) throw new Error("A fonte não retornou canais em formato M3U.");
       lists.push({id:"default-brazil",name:"Brasil (lista pública)",source:DEFAULT_LIST,count:parsed.length});
       channels=channels.concat(parsed); save(); render(); button.textContent="Lista Brasil carregada";
@@ -161,6 +161,33 @@
       els.player.src=url; els.player.play().then(()=>els.status.textContent="Reproduzindo").catch(()=>els.status.textContent="Toque em reproduzir");
     }
   }
+  // Backup portátil: os dados ficam neste aparelho até serem exportados/importados.
+  $("export-backup").addEventListener("click", () => {
+    if (!lists.length && !channels.length) { alert("Não há listas para exportar."); return; }
+    const backup = { app: "FLAVIO-TV", version: 1, exportedAt: new Date().toISOString(), lists, channels, favorites: [...favorites] };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url; link.download = "flavio-tv-backup.json";
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  $("import-backup").addEventListener("click", () => $("backup-file").click());
+  $("backup-file").addEventListener("change", async event => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    try {
+      const backup = JSON.parse(await file.text());
+      if (backup.app !== "FLAVIO-TV" || backup.version !== 1 ||
+          !Array.isArray(backup.lists) || !Array.isArray(backup.channels) ||
+          !Array.isArray(backup.favorites)) throw new Error("Este arquivo não é um backup válido do FLÁVIO TV.");
+      if (!confirm("A restauração substituirá as listas, os canais e os favoritos deste iPhone. Continuar?")) return;
+      lists = backup.lists; channels = backup.channels; favorites = new Set(backup.favorites);
+      save(); render();
+      alert("Backup restaurado. Seus canais já estão disponíveis na lista.");
+    } catch (error) { alert(error.message || "Não foi possível ler o backup."); }
+    finally { event.target.value = ""; }
+  });
   ["search","category","list-filter"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",render));
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
   render();

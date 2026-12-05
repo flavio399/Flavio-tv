@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081426">
+  <meta name="description" content="FLÁVIO TV — player pessoal para listas M3U autorizadas.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <title>FLÁVIO TV</title>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="FLÁVIO TV início"><span class="brand-mark">▶</span><span>FLÁVIO <b>TV</b></span></a>
+    <button id="add-list-top" class="button button-primary">＋ Adicionar lista</button>
+  </header>
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">SEU CENTRO DE ENTRETENIMENTO</p>
+        <h1>Assista do seu jeito.</h1>
+        <p class="muted">Adicione listas M3U que você tem autorização para utilizar e organize seus canais em um só lugar.</p>
+        <button id="add-list-hero" class="button button-primary">Adicionar minha lista M3U</button>
+      </div>
+      <div class="hero-art" aria-hidden="true"><span>▶</span><i></i><i></i><i></i></div>
+    </section>
+    <section class="player-section">
+      <div class="section-heading"><div><p class="eyebrow">REPRODUÇÃO</p><h2 id="now-title">Selecione um canal</h2></div><span id="player-status" class="status">Aguardando canal</span></div>
+      <div class="player-wrap"><video id="player" controls playsinline></video><div id="player-empty" class="player-empty"><span>▶</span><p>Escolha um canal para começar</p></div></div>
+      <p id="player-message" class="muted small">A reprodução depende do formato, da disponibilidade da fonte e das permissões de acesso.</p>
+    </section>
+    <section class="channels-section">
+      <div class="section-heading"><div><p class="eyebrow">SUA PROGRAMAÇÃO</p><h2>Canais</h2></div><span id="channel-count" class="count">0 canais</span></div>
+      <div class="toolbar"><input id="search" type="search" placeholder="Buscar canal..." aria-label="Buscar canal"><select id="category"><option value="">Todas as categorias</option></select><select id="list-filter"><option value="">Todas as listas</option></select></div>
+      <div id="channels" class="channel-grid"><div class="empty-state">Adicione uma lista M3U para carregar seus canais.</div></div>
+    </section>
+    <section class="lists-section">
+      <div class="section-heading"><div><p class="eyebrow">GERENCIAMENTO</p><h2>Minhas listas</h2></div><button id="add-list-bottom" class="button button-outline">＋ Nova lista</button></div>
+      <div id="lists" class="list-grid"><div class="empty-state">Nenhuma lista adicionada.</div></div>
+    </section>
+  </main>
+  <footer>FLÁVIO TV <span>•</span> Aplicativo pessoal para listas autorizadas</footer>
+  <dialog id="list-dialog">
+    <form id="list-form" method="dialog">
+      <div class="dialog-heading"><div><p class="eyebrow">NOVA FONTE</p><h2>Adicionar lista M3U</h2></div><button type="button" id="close-dialog" class="icon-button" aria-label="Fechar">✕</button></div>
+      <label for="list-name">Nome da lista</label><input id="list-name" placeholder="Ex.: Minha lista" required>
+      <label for="list-url">Endereço da lista M3U</label><input id="list-url" type="url" placeholder="https://..." >
+      <div class="or">ou selecione um arquivo .m3u / .m3u8</div>
+      <input id="list-file" type="file" accept=".m3u,.m3u8,audio/x-mpegurl,application/vnd.apple.mpegurl">
+      <p class="muted small">Use somente listas próprias ou cujo acesso e reprodução você esteja autorizado a realizar. Alguns servidores podem bloquear importação por navegador (CORS).</p>
+      <div class="dialog-actions"><button type="button" id="cancel-dialog" class="button button-outline">Cancelar</button><button type="submit" class="button button-primary">Importar lista</button></div>
+      <p id="form-error" class="error" role="alert"></p>
+    </form>
+  </dialog>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

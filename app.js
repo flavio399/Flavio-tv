@@ -2,7 +2,7 @@
   const DEFAULT_LIST = "https://github.com/iptv-com/iptv/raw/refs/heads/main/lists/brazil.m3u";
   const $ = (id) => document.getElementById(id);
   const els = {
-    dialog:$("list-dialog"), form:$("list-form"), name:$("list-name"), url:$("list-url"), file:$("list-file"),
+    dialog:$("list-dialog"), form:$("list-form"), name:$("list-name"), url:$("list-url"), file:$("list-file"), proxy:$("proxy-url"),
     error:$("form-error"), channels:$("channels"), lists:$("lists"), search:$("search"), category:$("category"),
     listFilter:$("list-filter"), count:$("channel-count"), player:$("player"), empty:$("player-empty"),
     title:$("now-title"), status:$("player-status"), message:$("player-message")
@@ -45,7 +45,8 @@
     }
     return found;
   }
-  function openDialog() { els.error.textContent=""; els.form.reset(); els.dialog.showModal(); }
+  function openDialog() { els.error.textContent=""; els.form.reset(); els.proxy.value=localStorage.getItem("flavio-tv-proxy") || ""; els.dialog.showModal(); }
+  els.proxy.addEventListener("change",()=>localStorage.setItem("flavio-tv-proxy",els.proxy.value.trim()));
   ["add-list-top","add-list-hero","add-list-bottom"].forEach(id => $(id).addEventListener("click",openDialog));
   $("load-brazil").addEventListener("click", async () => {
     if (lists.some(list => list.id === "default-brazil")) { alert("A lista Brasil já foi adicionada. Você pode removê-la em Minhas listas."); return; }
@@ -78,7 +79,15 @@
     } catch (error) { els.error.textContent = error.message || "Não foi possível importar a lista."; }
   });
   async function fetchText(url) {
-    const response = await fetch(url);
+    const proxy = (els.proxy.value || localStorage.getItem("flavio-tv-proxy") || "").trim();
+    localStorage.setItem("flavio-tv-proxy", proxy);
+    const requestUrl = proxy ? proxy.replace(/\\/$/,"") + "?url=" + encodeURIComponent(url) : url;
+    let response;
+    try { response = await fetch(requestUrl); }
+    catch (error) {
+      if (!proxy) throw new Error("O servidor bloqueou a importação pelo navegador (CORS). Configure seu Worker CORS próprio no campo acima e tente novamente.");
+      throw new Error("Não foi possível acessar o Worker. Confira o endereço e se ele está publicado.");
+    }
     if (!response.ok) throw new Error("Falha ao acessar a lista (HTTP "+response.status+").");
     return response.text();
   }

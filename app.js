@@ -11,6 +11,7 @@
   let channels = load("flavio-tv-channels", []);
   let favorites = new Set(load("flavio-tv-favorites", []));
   let hls = null;
+  let currentChannelId = null;
 
   function load(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
   function save() {
@@ -105,7 +106,7 @@
       empty.textContent=channels.length ? "Nenhum canal corresponde aos filtros." : "Adicione uma lista M3U para carregar seus canais.";
       els.channels.append(empty);
     } else visible.forEach(channel => els.channels.append(channelCard(channel)));
-    renderLists(); renderFilters();
+    renderLists(); renderFilters(); updateChannelNavigation();
   }
   function channelCard(channel) {
     const card=document.createElement("div"); card.className="channel-card";
@@ -150,6 +151,8 @@
     if (hls) { hls.destroy(); hls=null; }
     els.player.pause(); els.player.removeAttribute("src"); els.player.load();
     els.title.textContent=channel.name; els.status.textContent="Conectando...";
+    currentChannelId = channel.id;
+    updateChannelNavigation();
     els.empty.style.display="none"; els.message.textContent="Se a reprodução falhar, a fonte pode estar indisponível, exigir autenticação ou bloquear este navegador.";
     const url=channel.url;
     if (window.Hls && Hls.isSupported() && /\.m3u8($|\?)/i.test(url)) {
@@ -160,6 +163,26 @@
       els.player.src=url; els.player.play().then(()=>els.status.textContent="Reproduzindo").catch(()=>els.status.textContent="Toque em reproduzir");
     }
   }
+  function updateChannelNavigation() {
+    const index = channels.findIndex(channel => channel.id === currentChannelId);
+    const previous = $("previous-channel");
+    const next = $("next-channel");
+    const position = $("channel-position");
+    previous.disabled = index <= 0;
+    next.disabled = index < 0 || index >= channels.length - 1;
+    position.textContent = index < 0 ? "Nenhum canal selecionado" : (index + 1) + " de " + channels.length;
+  }
+  $("previous-channel").addEventListener("click", () => {
+    const index = channels.findIndex(channel => channel.id === currentChannelId);
+    if (index > 0) playChannel(channels[index - 1]);
+  });
+  $("next-channel").addEventListener("click", () => {
+    const index = channels.findIndex(channel => channel.id === currentChannelId);
+    if (index >= 0 && index < channels.length - 1) playChannel(channels[index + 1]);
+  });
+  $("show-channel-list").addEventListener("click", () => {
+    $("channels").scrollIntoView({behavior:"smooth", block:"start"});
+  });
   // Backup portátil: os dados ficam neste aparelho até serem exportados/importados.
   $("export-backup").addEventListener("click", () => {
     if (!lists.length && !channels.length) { alert("Não há listas para exportar."); return; }

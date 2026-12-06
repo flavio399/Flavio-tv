@@ -417,10 +417,76 @@
   });
   $("list-filter").addEventListener("change", () => { els.search.value = ""; els.category.value = ""; render(); });
 
-  // Catálogo informativo de filmes e séries via API oficial do TMDB (sem reprodução).
+  // Catálogo TMDB com integração opcional a add-ons Stremio autorizados.
+  let addonSources = load("flavio-tv-addons", []);
   let catalogType = "movie";
   const tmdbKey = $("tmdb-key"), catalogGrid = $("catalog-grid"), catalogMessage = $("catalog-message");
   const tmdbImage = path => path ? "https://image.tmdb.org/t/p/w500"+path : "";
+  const addonUrlInput = $("addon-url"), addonMessage = $("addon-message"), addonList = $("addon-list");
+  function addonBase(url) { return url.trim().replace(/\\/+$/, "").replace(/\\/manifest\\.json$/i, ""); }
+  function renderAddons() {
+    addonList.replaceChildren();
+    if (!addonSources.length) { addonMessage.textContent = "Nenhum add-on cadastrado. Adicione um endereço manifest.json autorizado."; return; }
+    addonMessage.textContent = addonSources.length + " add-on(s) cadastrado(s).";
+    addonSources.forEach((addon,index) => {
+      const row=document.createElement("div"); row.className="addon-row";
+      const name=document.createElement("span"); name.textContent=addon.name+" · "+addon.base;
+      const remove=document.createElement("button"); remove.type="button"; remove.className="button button-outline"; remove.textContent="Remover";
+      remove.addEventListener("click",()=>{addonSources.splice(index,1);localStorage.setItem("flavio-tv-addons",JSON.stringify(addonSources));renderAddons();});
+      row.append(name,remove); addonList.append(row);
+    });
+  }
+  $("add-addon").addEventListener("click",async()=>{
+    const raw=addonUrlInput.value.trim();
+    if(!/^https?:\\/\\//i.test(raw)){addonMessage.textContent="Informe um endereço HTTPS ou HTTP válido do manifest.json.";return;}
+    const base=addonBase(raw);
+    addonMessage.textContent="Validando add-on...";
+    try {
+      const response=await fetch(base+"/manifest.json");
+      if(!response.ok) throw new Error("O servidor respondeu HTTP "+response.status+".");
+      const manifest=await response.json();
+      if(!manifest.id || !Array.isArray(manifest.resources) || !manifest.resources.includes("stream")) throw new Error("Este endereço não parece ser um add-on Stremio com recurso de streams.");
+      if(!Array.isArray(manifest.types) || !manifest.types.some(type=>["movie","series"].includes(type))) throw new Error("O add-on não declara suporte a filmes ou séries.");
+      if(!addonSources.some(item=>item.base===base)) addonSources.push({base,name:manifest.name||manifest.id, id:manifest.id});
+      localStorage.setItem("flavio-tv-addons",JSON.stringify(addonSources));
+      addonUrlInput.value=""; renderAddons();
+    } catch(error) { addonMessage.textContent="Não foi possível validar: "+(error.message||"erro de conexão/CORS"); }
+  });
+  renderAddons();
+  async function getAddonStreams(type, contentId) {
+    const streams=[];
+    for(const addon of addonSources) {
+      const url=addon.base+"/stream/"+(type==="tv"?"series":"movie")+"/"+encodeURIComponent(contentId)+".json";
+      try {
+        const response=await fetch(url);
+        if(!response.ok) continue;
+        const data=await response.json();
+        (data.streams||[]).forEach(stream=>{
+          if(stream.url && /^https?:\\/\\//i.test(stream.url)) streams.push({...stream, addonName:addon.name});
+        });
+      } catch(error) { console.warn("Falha ao consultar add-on",addon.name,error); }
+    }
+    return streams;
+  }
+  function playAddonStream(stream,title) {
+    const channel={id:"addon-"+Date.now(),name:title+" · "+(stream.addonName||"Add-on"),url:stream.url,sources:[{url:stream.url,listName:stream.addonName||"Add-on"}]};
+    detailDialog.close(); setView("live"); playChannel(channel);
+    els.message.textContent="Reprodução iniciada por fonte externa. A disponibilidade depende do add-on e do formato.";
+  }
+  async function showAddonChoices(type,contentId,title,container) {
+    const area=document.createElement("section"); area.className="addon-playback";
+    const heading=document.createElement("h3"); heading.textContent="Reproduzir por add-on";
+    const status=document.createElement("p"); status.className="muted small"; status.textContent=addonSources.length?"Consultando fontes cadastradas...":"Cadastre um add-on autorizado na área Fontes de reprodução.";
+    area.append(heading,status); container.append(area);
+    if(!addonSources.length)return;
+    const streams=await getAddonStreams(type,contentId);
+    status.textContent=streams.length?streams.length+" fonte(s) direta(s) encontrada(s).":"Nenhuma fonte direta disponível. O add-on pode não suportar este título, exigir outro serviço ou retornar fontes não reproduzíveis diretamente.";
+    streams.forEach(stream=>{
+      const button=document.createElement("button"); button.type="button"; button.className="button button-primary addon-stream";
+      button.textContent=(stream.title||stream.name||stream.addonName||"Reproduzir fonte")+(stream.behaviorHints?.notWebReady?" · pode não funcionar no navegador":"");
+      button.addEventListener("click",()=>playAddonStream(stream,title)); area.append(button);
+    });
+  }
   async function loadCatalog(query = "") {
     const key = (tmdbKey.value || localStorage.getItem("flavio-tv-tmdb-key") || "").trim();
     if (!key) { catalogMessage.textContent = "Cole sua chave de API do TMDB e clique em Salvar chave."; return; }
@@ -480,7 +546,7 @@
       const overview=document.createElement("p"); overview.textContent=data.overview||"Sinopse não disponível.";
       const cast=document.createElement("p"); cast.className="detail-muted";
       cast.textContent="Elenco: "+(data.credits?.cast||[]).slice(0,5).map(person=>person.name).join(", ");
-      info.append(heading,tagline,facts,overviewTitle,overview,cast); layout.append(poster,info); detailBody.append(layout);
+      info.append(heading,tagline,facts,overviewTitle,overview,cast); layout.append(poster,info); detailBody.append(layout);\n      const externalResponse=await fetch("https://api.themoviedb.org/3/"+type+"/"+item.id+"/external_ids?api_key="+encodeURIComponent(key));\n      const externalIds=externalResponse.ok?await externalResponse.json():{};\n      if(externalIds.imdb_id) await showAddonChoices(type,externalIds.imdb_id,data.title||data.name||"Título",detailBody);\n      else { const missing=document.createElement("p"); missing.className="muted small"; missing.textContent="Não há identificador IMDb disponível para consultar os add-ons."; detailBody.append(missing); }
       if(type==="tv" && Array.isArray(data.seasons) && data.seasons.length) {
         const section=document.createElement("section"); section.className="detail-seasons";
         const seasonHeading=document.createElement("h3"); seasonHeading.textContent="Temporadas";
@@ -497,7 +563,7 @@
               const row=document.createElement("article"); row.className="episode-row";
               const name=document.createElement("strong"); name.textContent=ep.episode_number+". "+ep.name;
               const desc=document.createElement("p"); desc.textContent=ep.overview||"Descrição não disponível.";
-              row.append(name,desc); episodes.append(row);
+              const playEpisode=document.createElement("button"); playEpisode.type="button"; playEpisode.className="button button-outline episode-play"; playEpisode.textContent="Buscar reprodução";\n              playEpisode.addEventListener("click",()=>showAddonChoices("tv",externalIds.imdb_id+":"+number+":"+ep.episode_number,(data.name||"Série")+" · "+name.textContent,row));\n              row.append(name,desc,playEpisode); episodes.append(row);
             });
             if(!season.episodes?.length) episodes.textContent="Nenhum episódio listado para esta temporada.";
           } catch(error) { episodes.textContent=error.message; }

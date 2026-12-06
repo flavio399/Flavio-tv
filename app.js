@@ -738,6 +738,16 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     } catch(error) { detailBody.replaceChildren(); const message=document.createElement("p");message.className="error";message.textContent=error.message;detailBody.append(message); }
   }
   function setView(view) {
+    // Ao sair da área de TV ao vivo, interrompe completamente o áudio e invalida tentativas pendentes.
+    if (view !== "live") {
+      playbackAttempt++;
+      stopCurrentPlayback();
+      currentChannelId = null;
+      els.empty.style.display = "flex";
+      els.status.textContent = "Reprodução pausada";
+      els.message.textContent = "A transmissão foi interrompida ao mudar de menu.";
+      updateChannelNavigation();
+    }
     const catalog = view==="movies" || view==="series";
     const live = view==="live" || view==="favorites" || view==="events" || view==="radio";
     favoriteOnly = view === "favorites";

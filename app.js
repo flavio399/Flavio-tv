@@ -845,6 +845,38 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       }
     });
   });
+  function moveChannelRemoteFocus(direction) {
+    const container = $("channels");
+    const active = document.activeElement;
+    if (!container || !active || !container.contains(active)) return false;
+    const items = [...container.querySelectorAll(".channel-card > button")]
+      .filter(item => item.getBoundingClientRect().width > 0 && item.getBoundingClientRect().height > 0);
+    if (!items.length) return false;
+    const current = active.closest(".channel-card > button");
+    if (!current) return false;
+    const from = current.getBoundingClientRect();
+    const cx = from.left + from.width / 2;
+    const cy = from.top + from.height / 2;
+    let next = null, best = Infinity;
+    for (const item of items) {
+      if (item === current) continue;
+      const rect = item.getBoundingClientRect();
+      const dx = rect.left + rect.width / 2 - cx;
+      const dy = rect.top + rect.height / 2 - cy;
+      const primary = direction === "down" ? dy : direction === "up" ? -dy : direction === "right" ? dx : -dx;
+      if (primary <= 3) continue;
+      const secondary = (direction === "up" || direction === "down") ? Math.abs(dx) : Math.abs(dy);
+      const score = primary + secondary * 2.5;
+      if (score < best) { best = score; next = item; }
+    }
+    if (!next) return false;
+    next.focus({preventScroll:true});
+    const itemRect = next.getBoundingClientRect();
+    const boxRect = container.getBoundingClientRect();
+    if (itemRect.bottom > boxRect.bottom) container.scrollTop += itemRect.bottom - boxRect.bottom + 24;
+    else if (itemRect.top < boxRect.top) container.scrollTop -= boxRect.top - itemRect.top + 24;
+    return true;
+  }
   function moveRemoteFocus(direction) {
     const items = remoteFocusableElements();
     if (!items.length) return;
@@ -933,7 +965,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (key === "ArrowUp" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowRight") {
       if (active?.tagName === "VIDEO") return;
       event.preventDefault();
-      moveRemoteFocus(key.replace("Arrow","").toLowerCase());
+      const direction = key.replace("Arrow","").toLowerCase();
+      if ((direction === "up" || direction === "down") && moveChannelRemoteFocus(direction)) return;
+      moveRemoteFocus(direction);
     } else if (key === "Enter" && active && active !== document.body && active !== document.documentElement) {
       if (active.matches("button,a,[role=button]")) {
         event.preventDefault();

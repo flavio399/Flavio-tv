@@ -342,3 +342,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .watch-layout #channels{height:clamp(360px,68vh,720px);max-height:none;overflow-y:auto!important;overscroll-behavior:contain;}
 @media(max-width:900px){.watch-layout #channels{height:clamp(320px,62vh,620px);}}
 @media(max-width:520px){.channel-scroll-controls{gap:7px}.channel-scroll-controls .button{padding:9px 6px;font-size:12px}.watch-layout #channels{height:clamp(280px,58vh,480px);}}
+
+/* Controles compactos e alinhados ao rodapé durante tela cheia */
+.player-wrap:fullscreen .fullscreen-tools,.player-wrap:-webkit-full-screen .fullscreen-tools{left:0;right:0;bottom:3px;gap:6px;justify-content:center;flex-wrap:nowrap;padding:5px 8px;z-index:10;background:linear-gradient(transparent,#020817aa);}
+.player-wrap:fullscreen .fullscreen-tools button,.player-wrap:-webkit-full-screen .fullscreen-tools button{min-height:28px;padding:4px 9px;font-size:11px;line-height:1.1;border-radius:7px;background:#07111fc9;border-color:#ffffff44;white-space:nowrap;}
+@media(max-width:700px){.player-wrap:fullscreen .fullscreen-tools,.player-wrap:-webkit-full-screen .fullscreen-tools{gap:4px;padding:4px 5px;bottom:2px}.player-wrap:fullscreen .fullscreen-tools button,.player-wrap:-webkit-full-screen .fullscreen-tools button{min-height:25px;padding:3px 6px;font-size:10px;}}

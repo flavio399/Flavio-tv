@@ -70,7 +70,7 @@
   save();
   function isAdultChannel(channel) {
     const adultPattern = /adult|adulto|18\+|xxx|er[oó]tic|porn/i;
-    const linkedLists = lists.filter(list => [list.name, list.source].some(value => adultPattern.test(value || "")));
+    const linkedLists = lists.filter(list => list.adult === true || [list.name, list.source].some(value => adultPattern.test(value || "")));
     const linkedIds = new Set(linkedLists.map(list => list.id));
     return adultPattern.test((channel.name || "") + " " + (channel.group || "")) ||
       (channel.sources || []).some(source => linkedIds.has(source.listId)) || linkedIds.has(channel.listId);
@@ -135,13 +135,14 @@
     const file = els.file.files[0];
     const url = els.url.value.trim();
     const name = els.name.value.trim();
+    const adult = $("list-destination").value === "adult";
     if (!file && !url) { els.error.textContent="Informe uma URL ou selecione um arquivo M3U."; return; }
     try {
       const text = file ? await file.text() : await fetchText(url);
       const id = "list-"+Date.now();
       const parsed = parseM3U(text,id,name);
       if (!parsed.length) throw new Error("Não encontrei canais no arquivo. Verifique se é uma lista M3U válida.");
-      lists.push({id,name,source:file ? file.name : url,count:parsed.length});
+      lists.push({id,name,source:file ? file.name : url,count:parsed.length,adult});
       mergeChannels(parsed);
       save(); render(); els.dialog.close();
     } catch (error) { els.error.textContent = error.message || "Não foi possível importar a lista."; }
@@ -200,7 +201,7 @@
     lists.forEach(list=>{
       const item=document.createElement("div");item.className="list-card";
       const info=document.createElement("div");const title=document.createElement("strong");title.textContent=list.name;
-      const detail=document.createElement("small");detail.textContent=list.count+" canais • "+list.source;info.append(title,detail);
+      const detail=document.createElement("small");detail.textContent=list.count+" canais • "+(list.adult ? "ADULTO • " : "TV • ")+list.source;info.append(title,detail);
       const remove=document.createElement("button");remove.className="remove-list";remove.textContent="Remover";
       remove.addEventListener("click",()=>{if(!confirm("Remover esta lista e os endereços dela nos canais?"))return;
         channels=channels.map(channel=>({...channel,sources:(channel.sources||[]).filter(source=>source.listId!==list.id)})).filter(channel=>channel.sources.length);

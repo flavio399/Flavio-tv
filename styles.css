@@ -314,6 +314,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 /* Rolagem contínua da grade de canais com controle remoto */
 .watch-layout #channels {
+  height: min(68vh, 720px);
+  min-height: 0;
   max-height: min(68vh, 720px);
   overflow-y: auto !important;
   overflow-x: hidden;
@@ -327,8 +329,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   scroll-margin-block: 18px;
 }
 @media (max-width: 900px) {
-  .watch-layout #channels { max-height: min(62vh, 620px); }
+  .watch-layout #channels { height: min(62vh, 620px); max-height: min(62vh, 620px); }
 }
 @media (max-width: 520px) {
-  .watch-layout #channels { max-height: min(58vh, 480px); }
+  .watch-layout #channels { height: min(58vh, 480px); max-height: min(58vh, 480px); }
 }

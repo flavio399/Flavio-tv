@@ -19,6 +19,7 @@
   let currentSourceIndex = 0;
   let playbackAttempt = 0;
   let favoriteOnly = false;
+  let channelMode = "all";
 
   function load(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
   function save() {
@@ -220,12 +221,21 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const term = els.search.value.trim().toLocaleLowerCase("pt-BR");
     const category = els.category.value;
     const listId = els.listFilter.value;
-    const visible = channels.filter(c => adultUnlocked
-      ? isAdultChannel(c)
-      : !isAdultChannel(c) && (!term || c.name.toLocaleLowerCase("pt-BR").includes(term)) &&
-        (!favoriteOnly || favorites.has(c.id)) && (!category || c.group === category) && (!listId || c.listId === listId || (c.sources || []).some(source => source.listId === listId))
-    );
-    els.count.textContent = channels.length+" canais";
+    const radioPattern = /radio|rádio|\bfm\b|\bam\b/i;
+    const eventPattern = /evento|eventos|esporte|esportes|sport|sports|\bppv\b|pay.?per.?view|futebol/i;
+    const visible = channels.filter(c => {
+      if (adultUnlocked) return isAdultChannel(c);
+      if (isAdultChannel(c)) return false;
+      const searchable = (c.name || "") + " " + (c.group || "");
+      const modeMatch = channelMode === "radio" ? radioPattern.test(searchable)
+        : channelMode === "events" ? eventPattern.test(searchable) : true;
+      return modeMatch && (!term || c.name.toLocaleLowerCase("pt-BR").includes(term)) &&
+        (!favoriteOnly || favorites.has(c.id)) && (!category || c.group === category) &&
+        (!listId || c.listId === listId || (c.sources || []).some(source => source.listId === listId));
+    });
+    els.count.textContent = visible.length+" canais";
+    const sectionTitle = $("channel-section-title");
+    if (sectionTitle) sectionTitle.textContent = channelMode === "radio" ? "Estações de rádio" : channelMode === "events" ? "Eventos e esportes" : favoriteOnly ? "Meus Favoritos" : "Canais";
     els.channels.replaceChildren();
     if (!visible.length) {
       const empty=document.createElement("div"); empty.className="empty-state";
@@ -634,8 +644,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   function setView(view) {
     const catalog = view==="movies" || view==="series";
-    const live = view==="live" || view==="favorites";
+    const live = view==="live" || view==="favorites" || view==="events" || view==="radio";
     favoriteOnly = view === "favorites";
+    channelMode = view === "events" ? "events" : view === "radio" ? "radio" : "all";
     $("home-view").hidden = view !== "home";
     $("live-view").hidden = !live;
     $("catalog-view").hidden = !catalog;
@@ -647,9 +658,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       $("category").value = "";
       $("list-filter").value = "";
       render();
-    } else if (view === "live") {
-      $("now-title").textContent = currentChannelId ? $("now-title").textContent : "Selecione um canal";
+    } else if (live) {
+      $("now-title").textContent = view === "events" ? "Eventos e esportes" : view === "radio" ? "Rádios" : view === "favorites" ? "Meus Favoritos" : currentChannelId ? $("now-title").textContent : "Selecione um canal";
       $("search").value = "";
+      $("category").value = "";
+      $("list-filter").value = "";
       render();
     }
     if(catalog) {

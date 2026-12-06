@@ -179,7 +179,20 @@
       const text = file ? await file.text() : await fetchText(url);
       const id = "list-"+Date.now();
       const format = $("list-format").value;
-      const parsed = format === "saimo" ? parseSaimoCatalog(text,id,name) : parseM3U(text,id,name);
+      let parsed = format === "saimo" ? parseSaimoCatalog(text,id,name) : parseM3U(text,id,name);
+      if (format === "saimo" && !file && /catalogo\\.txt(?:[?#]|$)/i.test(url)) {
+        const extrasUrl = url.replace(/catalogo\\.txt(?=[?#]|$)/i,"canais.txt");
+        try {
+          const extrasText = await fetchText(extrasUrl);
+          const extras = parseM3U(extrasText,id,name);
+          const normalize = value => (value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/\\s+HD$/i,"").trim().toLocaleLowerCase("pt-BR");
+          extras.forEach(extra => {
+            const match = parsed.find(channel => normalize(channel.name) === normalize(extra.name));
+            if (match) { extra.group = match.group; if (!extra.logo) extra.logo = match.logo; }
+          });
+          parsed = parsed.concat(extras);
+        } catch (_) { /* canais.txt é opcional no formato Saimo */ }
+      }
       if (!parsed.length) throw new Error(format === "saimo"
         ? "Não encontrei canais no catálogo Saimo. Confira se o endereço aponta para catalogo.txt."
         : "Não encontrei canais no arquivo. Verifique se é uma lista M3U válida.");
@@ -370,6 +383,15 @@
     finally { event.target.value = ""; }
   });
   $("search").addEventListener("input", render);
+  $("list-format").addEventListener("change", () => {
+    if ($("list-format").value === "saimo") {
+      if (!els.url.value.trim()) els.url.value = "https://saimo-canais.pages.dev/catalogo.txt";
+      if (!els.name.value.trim()) els.name.value = "Saimo TV";
+    } else {
+      if (els.url.value.trim() === "https://saimo-canais.pages.dev/catalogo.txt") els.url.value = "";
+      if (els.name.value.trim() === "Saimo TV") els.name.value = "";
+    }
+  });
   $("category").addEventListener("change", render);
   $("adult-mode").addEventListener("click", async () => {
     if (adultUnlocked) {

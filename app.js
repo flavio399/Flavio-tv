@@ -94,7 +94,16 @@
     finish();
     return found;
   }
-  channels = channels.map(channel => ({...channel, sources: Array.isArray(channel.sources) && channel.sources.length ? channel.sources : [{url:channel.url,listId:channel.listId,listName:lists.find(item=>item.id===channel.listId)?.name || "Fonte"}]}));
+  channels = channels.map(channel => {
+    const sources = Array.isArray(channel.sources) && channel.sources.length
+      ? channel.sources.map(source => {
+          const matchedList = lists.find(item => String(item.id) === String(source.listId || channel.listId) || (source.listName && item.name === source.listName));
+          return {...source, listId: source.listId || matchedList?.id || channel.listId || "", listName: source.listName || matchedList?.name || "Fonte"};
+        })
+      : [{url:channel.url,listId:channel.listId || "",listName:lists.find(item=>String(item.id)===String(channel.listId))?.name || "Fonte"}];
+    const listIds = [...new Set([...(channel.listIds || []), channel.listId, ...sources.map(source => source.listId)].filter(Boolean).map(String))];
+    return {...channel, listIds, sources};
+  });
   // Recupera associações perdidas quando a mesma URL M3U foi adicionada com nomes diferentes.
   lists.forEach(list => {
     if (!/^https?:\/\//i.test(list.source || "")) return;
@@ -242,8 +251,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const radioPattern = /radio|rádio|\bfm\b|\bam\b/i;
     const eventPattern = /evento|eventos|esporte|esportes|sport|sports|\bppv\b|pay.?per.?view|futebol/i;
     const visible = channels.filter(c => {
-      if (adultUnlocked) return isAdultChannel(c);
-      if (isAdultChannel(c)) return false;
+      if (adultUnlocked ? !isAdultChannel(c) : isAdultChannel(c)) return false;
       const searchable = (c.name || "") + " " + (c.group || "");
       const modeMatch = channelMode === "radio" ? radioPattern.test(searchable)
         : channelMode === "events" ? eventPattern.test(searchable) : true;
@@ -480,6 +488,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     save(); render();
   });
   $("list-filter").addEventListener("change", () => {
+    // Ao escolher uma lista, sai do modo ADULTO para evitar que ele esconda canais comuns.
+    adultUnlocked = false;
+    $("adult-mode").textContent = "🔒 ADULTO";
     els.search.value = "";
     els.category.value = "";
     favoriteOnly = false;

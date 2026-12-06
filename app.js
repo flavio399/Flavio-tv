@@ -487,10 +487,34 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     else categoryNames[group] = nextName.trim();
     save(); render();
   });
-  $("list-filter").addEventListener("change", () => {
-    // Ao escolher uma lista, sai do modo ADULTO para evitar que ele esconda canais comuns.
-    adultUnlocked = false;
-    $("adult-mode").textContent = "🔒 ADULTO";
+  $("list-filter").addEventListener("change", async () => {
+    const selectedId = els.listFilter.value;
+    const selectedList = lists.find(list => String(list.id) === String(selectedId));
+    const adultPattern = /adult|adulto|18\+|xxx|er[oó]tic|porn/i;
+    const selectingAdultList = !!selectedList && (
+      selectedList.adult === true ||
+      adultPattern.test((selectedList.name || "") + " " + (selectedList.source || ""))
+    );
+
+    if (selectingAdultList && !adultUnlocked) {
+      try {
+        await openAdultSection();
+      } catch (error) {
+        alert("Não foi possível validar a senha neste navegador. Atualize o navegador e tente novamente.");
+      }
+      if (!adultUnlocked) {
+        els.listFilter.value = "";
+        render();
+        return;
+      }
+      // openAdultSection limpa os filtros por segurança; restaura a lista adulta escolhida.
+      els.listFilter.value = selectedId;
+      $("adult-mode").textContent = "🔓 ADULTO — FECHAR";
+    } else if (!selectingAdultList) {
+      adultUnlocked = false;
+      $("adult-mode").textContent = "🔒 ADULTO";
+    }
+
     els.search.value = "";
     els.category.value = "";
     favoriteOnly = false;

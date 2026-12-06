@@ -17,3 +17,6 @@
 
 .catalog-card{cursor:pointer}.catalog-details-button{display:block;width:100%;margin-top:12px;padding:9px 12px;font-size:13px}
 .catalog-card-info{display:flex;flex-direction:column;align-items:stretch}
+
+/* Gerenciador de add-ons e seleção de fontes diretas */
+.addon-settings{margin:18px 0 22px;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:13px}.addon-settings h3,.addon-playback h3{margin:0 0 6px}.addon-settings p{margin:4px 0 10px}.addon-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px}.addon-list{display:grid;gap:8px}.addon-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 11px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;min-width:0}.addon-row span{overflow-wrap:anywhere;font-size:12px}.addon-row button{flex:none;padding:7px 10px;font-size:12px}.addon-playback{margin:18px 0;padding:15px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.addon-stream{display:block;width:100%;text-align:left;margin-top:8px}.episode-play{margin-top:10px;padding:8px 12px;font-size:12px}@media(max-width:600px){.addon-entry{grid-template-columns:1fr}.addon-row{align-items:flex-start}.episode-play{width:100%}}

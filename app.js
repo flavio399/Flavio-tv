@@ -443,10 +443,13 @@
         const title=document.createElement("h3"); title.textContent=item.title||item.name||"Sem título";
         const date=document.createElement("p"); date.className="catalog-year"; date.textContent=(item.release_date||item.first_air_date||"").slice(0,4)||"Ano não informado";
         const overview=document.createElement("p"); overview.className="catalog-overview"; overview.textContent=item.overview||"Sinopse não disponível.";
-        info.append(title,date,overview); card.append(poster,info);
-        card.tabIndex=0; card.setAttribute("role","button"); card.setAttribute("aria-label","Ver detalhes de "+(item.title||item.name||""));
+        const detailsButton=document.createElement("button");
+        detailsButton.type="button"; detailsButton.className="button button-primary catalog-details-button";
+        detailsButton.textContent="Ver detalhes";
+        detailsButton.addEventListener("click",event=>{event.stopPropagation();openCatalogDetails(item);});
+        info.append(title,date,overview,detailsButton); card.append(poster,info);
+        card.tabIndex=0; card.setAttribute("role","group");
         card.addEventListener("click",()=>openCatalogDetails(item));
-        card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openCatalogDetails(item);}});
         catalogGrid.append(card);
       });
     } catch(error) { catalogMessage.textContent=error.message||"Erro ao carregar catálogo."; }

@@ -183,7 +183,7 @@
       else els.status.textContent="Falha nesta fonte e nas alternativas";
     };
     const url=source.url;
-    if(window.Hls&&Hls.isSupported()&&/\\.m3u8($|\\?)/i.test(url)){
+    if(window.Hls&&Hls.isSupported()&&/\.m3u8($|[?#])/i.test(url)){
       hls=new Hls();hls.loadSource(url);hls.attachMedia(els.player);
       hls.on(Hls.Events.MANIFEST_PARSED,()=>{if(attempt!==playbackAttempt)return;els.status.textContent="Reproduzindo";els.player.play().catch(()=>{});});
       hls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)failOver();});

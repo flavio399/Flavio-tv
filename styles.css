@@ -359,3 +359,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* Atalho do WhatsApp na tela inicial */
 .quick-whatsapp{background:linear-gradient(145deg,#087e51,#06452f);border:1px solid #12cf80;color:#fff;text-decoration:none;}
 .quick-whatsapp:focus-visible{outline:3px solid #ffb000;outline-offset:4px;}
+
+
+/* Menu em linha própria para evitar que ícones e nomes sejam comprimidos em TVs */
+.topbar{display:flex;flex-wrap:wrap;align-items:center;row-gap:8px;}
+.topbar .brand{order:1;flex:0 0 auto;}
+.topbar #install-app,.topbar #add-list-top{order:2;flex:0 0 auto;}
+.topbar .main-nav{order:3;flex:0 0 100%;width:100%;min-width:0;justify-content:center;overflow-x:auto;overflow-y:hidden;padding:3px 2px 7px;gap:8px;}
+.topbar .main-nav .nav-tab{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:max-content;padding:12px 16px;line-height:1.25;}
+@media(max-width:900px){.topbar .main-nav{justify-content:flex-start;}}

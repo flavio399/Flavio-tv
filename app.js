@@ -33,8 +33,7 @@
     return (hash>>>0).toString(16);
   }
   function parseM3U(text, listId, listName = "Fonte") {
-    const lines = text.replace(/^\uFEFF/,"").split(/\r?
-/);
+    const lines = text.replace(/^\uFEFF/,"").split(/\r?\n/);
     const found = [];
     let meta = null;
     for (const raw of lines) {
@@ -66,8 +65,7 @@
       channel.url = channel.sources[0].url;
       found.push(channel);
     };
-    text.replace(/^\uFEFF/, "").split(/\r?
-/).forEach(raw => {
+    text.replace(/^\uFEFF/, "").split(/\r?\n/).forEach(raw => {
       const line = raw.trim();
       if (!line || line.startsWith("#")) return;
       const colon = line.indexOf(":");

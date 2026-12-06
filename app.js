@@ -459,7 +459,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   async function getAddonStreams(type, contentId) {
     const streams=[];
     for(const addon of addonSources) {
-      const url=addon.base+"/stream/"+(type==="tv"?"series":"movie")+"/"+encodeURIComponent(contentId)+".json";
+      const url=addon.base+"/stream/"+(type==="tv"?"series":"movie")+"/"+encodeURIComponent(contentId).replace(/%3A/gi,":")+".json";
       try {
         const response=await fetch(url);
         if(!response.ok) continue;

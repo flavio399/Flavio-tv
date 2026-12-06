@@ -11,6 +11,7 @@
   let channels = load("flavio-tv-channels", []);
   let favorites = new Set(load("flavio-tv-favorites", []));
   let hls = null;
+  let dash = null;
   let currentChannelId = null;
   let currentSourceIndex = 0;
   let playbackAttempt = 0;
@@ -171,6 +172,7 @@
     if (sourceIndex >= sources.length) { els.status.textContent="Todas as fontes falharam"; return; }
     const attempt = ++playbackAttempt;
     if (hls) { hls.destroy(); hls=null; }
+    if (dash) { dash.reset(); dash=null; }
     els.player.pause(); els.player.removeAttribute("src"); els.player.load();
     els.title.textContent=channel.name; currentChannelId=channel.id; currentSourceIndex=sourceIndex;
     updateChannelNavigation(); updateSourceButton(); els.empty.style.display="none"; render();
@@ -183,14 +185,31 @@
       else els.status.textContent="Falha nesta fonte e nas alternativas";
     };
     const url=source.url;
-    if(window.Hls&&Hls.isSupported()&&/\.m3u8($|[?#])/i.test(url)){
-      hls=new Hls();hls.loadSource(url);hls.attachMedia(els.player);
-      hls.on(Hls.Events.MANIFEST_PARSED,()=>{if(attempt!==playbackAttempt)return;els.status.textContent="Reproduzindo";els.player.play().catch(()=>{});});
+    els.player.onerror=()=>failOver();
+    if(/\.mpd($|[?#])/i.test(url)&&window.dashjs){
+      dash=dashjs.MediaPlayer().create();
+      dash.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED,()=>{
+        if(attempt!==playbackAttempt)return;
+        els.status.textContent="Reproduzindo";
+        els.player.play().catch(()=>{});
+      });
+      dash.on(dashjs.MediaPlayer.events.ERROR,()=>{if(attempt===playbackAttempt)failOver();});
+      dash.initialize(els.player,url,true);
+    }else if(window.Hls&&Hls.isSupported()&&/\.m3u8($|[?#])/i.test(url)){
+      hls=new Hls({enableWorker:true});
+      hls.on(Hls.Events.MANIFEST_PARSED,()=>{
+        if(attempt!==playbackAttempt)return;
+        els.status.textContent="Reproduzindo";
+        els.player.play().catch(()=>{});
+      });
       hls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)failOver();});
+      hls.loadSource(url);
+      hls.attachMedia(els.player);
     }else{
       els.player.src=url;
-      els.player.play().then(()=>{if(attempt===playbackAttempt)els.status.textContent="Reproduzindo";}).catch(()=>{if(attempt===playbackAttempt)failOver();});
-      els.player.onerror=()=>failOver();
+      els.player.play().then(()=>{
+        if(attempt===playbackAttempt)els.status.textContent="Reproduzindo";
+      }).catch(()=>{if(attempt===playbackAttempt)failOver();});
     }
   }
   function updateSourceButton(){

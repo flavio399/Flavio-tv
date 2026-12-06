@@ -208,3 +208,55 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   #list-dialog form { padding-top: 8px; }
   #list-dialog .dialog-actions { padding-top: 7px; padding-bottom: 8px; }
 }
+
+
+/* Rodapé sempre visível no cadastro: botões separados da área rolável */
+#list-dialog {
+  position: fixed;
+  overflow: hidden;
+  padding: 0;
+  max-height: calc(100vh - 20px);
+  max-height: calc(100dvh - 20px);
+}
+#list-dialog form {
+  display: block;
+  width: 100%;
+  max-height: calc(100vh - 20px);
+  max-height: calc(100dvh - 20px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px 18px 105px;
+  box-sizing: border-box;
+}
+#list-dialog .dialog-actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: flex-end;
+  margin: 0;
+  padding: 10px 18px max(12px, env(safe-area-inset-bottom));
+  background: #0e1c2e;
+  border-top: 1px solid var(--line);
+}
+#list-dialog .error {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 68px;
+  z-index: 6;
+  margin: 0;
+  max-height: 34px;
+  overflow: auto;
+}
+@media (max-height: 600px) {
+  #list-dialog form {
+    max-height: calc(100vh - 12px);
+    max-height: calc(100dvh - 12px);
+    padding-bottom: 92px;
+  }
+  #list-dialog .dialog-actions { padding-top: 6px; padding-bottom: 7px; }
+  #list-dialog .error { bottom: 58px; }
+}

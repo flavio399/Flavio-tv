@@ -125,7 +125,7 @@
     renderLists(); renderFilters(); updateChannelNavigation();
   }
   function channelCard(channel) {
-    const card=document.createElement("div"); card.className="channel-card";
+    const card=document.createElement("div"); card.className="channel-card"+(channel.id===currentChannelId?" active":"");
     const logo=document.createElement("div"); logo.className="channel-logo channel-placeholder"; logo.textContent="▶";
     if (channel.logo) {
       const img=document.createElement("img"); img.className="channel-logo"; img.alt=""; img.loading="lazy"; img.src=channel.logo;
@@ -173,7 +173,7 @@
     if (hls) { hls.destroy(); hls=null; }
     els.player.pause(); els.player.removeAttribute("src"); els.player.load();
     els.title.textContent=channel.name; currentChannelId=channel.id; currentSourceIndex=sourceIndex;
-    updateChannelNavigation(); updateSourceButton(); els.empty.style.display="none";
+    updateChannelNavigation(); updateSourceButton(); els.empty.style.display="none"; render();
     const source=sources[sourceIndex];
     els.status.textContent=isFallback?"Tentando fonte alternativa...":"Conectando...";
     els.message.textContent="Fonte "+(sourceIndex+1)+" de "+sources.length+": "+(source.listName||"Transmissão");

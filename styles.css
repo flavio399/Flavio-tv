@@ -317,11 +317,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   height: min(68vh, 720px);
   min-height: 0;
   max-height: min(68vh, 720px);
-  overflow-y: auto !important;
+  overflow-y: scroll !important;
   overflow-x: hidden;
+  display: grid;
+  align-items: start;
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   scroll-padding-block: 18px;
   align-content: start;
 }

@@ -792,6 +792,69 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
   }
   document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>setView(button.dataset.view)));
+
+  // Navegação por controle remoto (TV): setas movem o foco, OK ativa e Voltar retorna ao início.
+  function remoteFocusableElements() {
+    return [...document.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+      .filter(element => {
+        if (element.closest("dialog") && !element.closest("dialog").open) return false;
+        if (element.closest("[hidden]")) return false;
+        const rect = element.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0 && getComputedStyle(element).visibility !== "hidden";
+      });
+  }
+  function moveRemoteFocus(direction) {
+    const items = remoteFocusableElements();
+    if (!items.length) return;
+    const active = document.activeElement;
+    if (!items.includes(active)) { items[0].focus(); return; }
+    const current = active.getBoundingClientRect();
+    const cx = current.left + current.width / 2;
+    const cy = current.top + current.height / 2;
+    let best = null;
+    let bestScore = Infinity;
+    items.forEach(item => {
+      if (item === active) return;
+      const rect = item.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const dx = x - cx, dy = y - cy;
+      const primary = direction === "right" ? dx : direction === "left" ? -dx : direction === "down" ? dy : -dy;
+      if (primary <= 4) return;
+      const secondary = direction === "left" || direction === "right" ? Math.abs(dy) : Math.abs(dx);
+      const score = primary + secondary * 2.2 + Math.max(0, secondary - primary) * 0.35;
+      if (score < bestScore) { bestScore = score; best = item; }
+    });
+    if (best) {
+      best.focus({preventScroll:true});
+      best.scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"});
+    }
+  }
+  document.addEventListener("keydown", event => {
+    const key = event.key;
+    const active = document.activeElement;
+    const editing = active && (active.matches("input,textarea,select") || active.isContentEditable);
+    if (editing && key !== "Escape" && key !== "Backspace") return;
+    if (key === "ArrowUp" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowRight") {
+      if (active?.tagName === "VIDEO") return;
+      event.preventDefault();
+      moveRemoteFocus(key.replace("Arrow","").toLowerCase());
+    } else if (key === "Enter" && active && active !== document.body && active !== document.documentElement) {
+      if (active.matches("button,a,[role=button]")) {
+        event.preventDefault();
+        active.click();
+      }
+    } else if (key === "Escape" || key === "Backspace" || key === "BrowserBack") {
+      const openDialog = document.querySelector("dialog[open]");
+      if (openDialog) { openDialog.close(); event.preventDefault(); return; }
+      if (document.activeElement?.tagName === "VIDEO") return;
+      event.preventDefault();
+      setView("home");
+      const homeButton = document.querySelector('[data-view="home"]');
+      if (homeButton) homeButton.focus();
+    }
+  });
+
   $("save-tmdb-key").addEventListener("click",()=>{
     const key=tmdbKey.value.trim();
     if(!key){catalogMessage.textContent="Cole sua chave de API antes de salvar.";return;}

@@ -54,3 +54,8 @@ main{width:min(1440px,calc(100% - 40px))}
 .watch-layout{margin-top:30px}
 @media(max-width:900px){.topbar{flex-wrap:wrap}.brand{flex:1}.topbar>.button{order:2}.main-nav{order:3;width:100%;flex-basis:100%;justify-content:flex-start}.quick-links{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){main{width:calc(100% - 24px)}.home-heading{padding:18px;margin-bottom:24px}.home-live-badge{font-size:10px}.home-channel-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.home-channel-card{min-height:116px;padding:10px 5px}.home-channel-logo{width:54px;height:54px}.home-channel-name{font-size:12px}.quick-links{grid-template-columns:repeat(2,minmax(0,1fr))}.quick-link{min-height:90px;font-size:14px}.main-nav{gap:3px}.nav-tab{padding:9px 11px;font-size:12px}.brand{font-size:18px}}
+
+/* Categorias dedicadas */
+.quick-events{background:linear-gradient(145deg,#9c3b10,#56200d);border-color:#ff9b25}
+.quick-radio{background:linear-gradient(145deg,#087e75,#06443f);border-color:#12cfc0}
+@media(max-width:900px){.main-nav{flex-wrap:nowrap}.main-nav .nav-tab{flex:0 0 auto}}

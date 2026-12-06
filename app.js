@@ -855,17 +855,60 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       best.scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"});
     }
   }
+  let remoteSelectOverlay = null;
+  function openRemoteSelect(select) {
+    if (remoteSelectOverlay) remoteSelectOverlay.remove();
+    const overlay = document.createElement("div");
+    overlay.className = "tv-select-overlay";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-label", select.getAttribute("aria-label") || "Escolher opção");
+    const panel = document.createElement("div");
+    panel.className = "tv-select-panel";
+    const heading = document.createElement("strong");
+    heading.className = "tv-select-heading";
+    heading.textContent = select.labels?.[0]?.textContent?.trim() || "Selecione uma opção";
+    panel.append(heading);
+    [...select.options].forEach((option, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "tv-select-option";
+      button.textContent = option.textContent;
+      button.setAttribute("aria-selected", String(index === select.selectedIndex));
+      button.addEventListener("click", () => {
+        select.selectedIndex = index;
+        select.dispatchEvent(new Event("change", {bubbles:true}));
+        overlay.remove();
+        remoteSelectOverlay = null;
+        select.focus();
+      });
+      panel.append(button);
+    });
+    overlay.append(panel);
+    overlay.addEventListener("click", event => {
+      if (event.target === overlay) {
+        overlay.remove();
+        remoteSelectOverlay = null;
+        select.focus();
+      }
+    });
+    document.body.append(overlay);
+    remoteSelectOverlay = overlay;
+    panel.querySelector(".tv-select-option")?.focus();
+  }
+
   document.addEventListener("keydown", event => {
     const key = event.key;
     const active = document.activeElement;
     // Smart TV: abrir explicitamente os menus nativos dos campos de seleção.
-    if (active?.tagName === "SELECT" && (key === "Enter" || key === " ")) {
+    if (active?.tagName === "SELECT" && (key === "Enter" || key === " " || key === "Accept" || key === "Select")) {
       event.preventDefault();
-      if (typeof active.showPicker === "function") {
-        try { active.showPicker(); } catch (_) { active.click(); }
-      } else {
-        active.click();
-      }
+      openRemoteSelect(active);
+      return;
+    }
+    if (remoteSelectOverlay && (key === "Escape" || key === "Backspace" || key === "BrowserBack")) {
+      event.preventDefault();
+      remoteSelectOverlay.remove();
+      remoteSelectOverlay = null;
       return;
     }
     const editing = active && (active.matches("input,textarea,select") || active.isContentEditable);

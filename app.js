@@ -803,6 +803,26 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   $("catalog-search-button").addEventListener("click",()=>loadCatalog($("catalog-search").value.trim()));
   $("catalog-search").addEventListener("keydown",event=>{if(event.key==="Enter")loadCatalog(event.target.value.trim());});
   $("catalog-home-button").addEventListener("click",()=>{$("catalog-search").value="";loadCatalog();});
+  let deferredInstallPrompt = null;
+  const installButton = $("install-app");
+  if (installButton) {
+    window.addEventListener("beforeinstallprompt", event => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      installButton.hidden = false;
+    });
+    installButton.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      installButton.hidden = true;
+    });
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      installButton.hidden = true;
+    });
+  }
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
   setView("home");
   render();

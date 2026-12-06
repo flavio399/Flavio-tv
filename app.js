@@ -11,6 +11,8 @@
   let channels = load("flavio-tv-channels", []);
   let favorites = new Set(load("flavio-tv-favorites", []));
   let categoryNames = load("flavio-tv-category-names", {});
+  let adultPasswordHash = load("flavio-tv-adult-password-hash", "");
+  let adultUnlocked = false;
   let hls = null;
   let dash = null;
   let currentChannelId = null;
@@ -23,6 +25,7 @@
     localStorage.setItem("flavio-tv-channels", JSON.stringify(channels));
     localStorage.setItem("flavio-tv-favorites", JSON.stringify([...favorites]));
     localStorage.setItem("flavio-tv-category-names", JSON.stringify(categoryNames));
+    localStorage.setItem("flavio-tv-adult-password-hash", JSON.stringify(adultPasswordHash));
   }
   function safeId(value) {
     let hash = 2166136261;
@@ -65,6 +68,39 @@
     });
   });
   save();
+  function isAdultChannel(channel) {
+    const adultPattern = /adult|adulto|18\\+|xxx|er[oó]tic|porn/i;
+    const linkedLists = lists.filter(list => [list.name, list.source].some(value => adultPattern.test(value || "")));
+    const linkedIds = new Set(linkedLists.map(list => list.id));
+    return adultPattern.test((channel.name || "") + " " + (channel.group || "")) ||
+      (channel.sources || []).some(source => linkedIds.has(source.listId)) || linkedIds.has(channel.listId);
+  }
+  async function hashAdultPassword(value) {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+    return btoa(String.fromCharCode(...new Uint8Array(digest)));
+  }
+  async function openAdultSection() {
+    if (!adultPasswordHash) {
+      const first = prompt("Crie uma senha para proteger a seção ADULTO:");
+      if (first === null) return;
+      if (first.length < 4) { alert("A senha precisa ter pelo menos 4 caracteres."); return; }
+      const second = prompt("Digite novamente a senha para confirmar:");
+      if (second !== first) { alert("As senhas não conferem. Tente novamente."); return; }
+      adultPasswordHash = await hashAdultPassword(first);
+      save();
+    } else {
+      const entered = prompt("Digite a senha para liberar a seção ADULTO:");
+      if (entered === null || await hashAdultPassword(entered) !== adultPasswordHash) {
+        if (entered !== null) alert("Senha incorreta.");
+        return;
+      }
+    }
+    adultUnlocked = true;
+    els.search.value = "";
+    els.category.value = "";
+    els.listFilter.value = "";
+    render();
+  }
   function channelKey(channel) {
     const clean = value => (value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLocaleLowerCase("pt-BR");
     return clean(channel.name) + "|" + clean(channel.group || "Outros");
@@ -127,9 +163,10 @@
     const term = els.search.value.trim().toLocaleLowerCase("pt-BR");
     const category = els.category.value;
     const listId = els.listFilter.value;
-    const visible = channels.filter(c =>
-      (!term || c.name.toLocaleLowerCase("pt-BR").includes(term)) &&
-      (!category || c.group === category) && (!listId || c.listId === listId || (c.sources || []).some(source => source.listId === listId))
+    const visible = channels.filter(c => adultUnlocked
+      ? isAdultChannel(c)
+      : !isAdultChannel(c) && (!term || c.name.toLocaleLowerCase("pt-BR").includes(term)) &&
+        (!category || c.group === category) && (!listId || c.listId === listId || (c.sources || []).some(source => source.listId === listId))
     );
     els.count.textContent = channels.length+" canais";
     els.channels.replaceChildren();
@@ -174,7 +211,7 @@
   }
   function renderFilters() {
     const currentCategory=els.category.value, currentList=els.listFilter.value;
-    const groups=[...new Set(channels.map(c=>c.group))].sort((a,b)=>a.localeCompare(b));
+    const groups=[...new Set(channels.filter(c=>!isAdultChannel(c)).map(c=>c.group))].sort((a,b)=>a.localeCompare(b));
     els.category.replaceChildren(new Option("Todas as categorias",""));
     groups.forEach(g=>els.category.add(new Option(categoryNames[g] || g,g)));
     els.category.value=groups.includes(currentCategory)?currentCategory:"";
@@ -266,7 +303,7 @@
   // Backup portátil: os dados ficam neste aparelho até serem exportados/importados.
   $("export-backup").addEventListener("click", () => {
     if (!lists.length && !channels.length) { alert("Não há listas para exportar."); return; }
-    const backup = { app: "FLAVIO-TV", version: 1, exportedAt: new Date().toISOString(), lists, channels, favorites: [...favorites], categoryNames };
+    const backup = { app: "FLAVIO-TV", version: 1, exportedAt: new Date().toISOString(), lists, channels, favorites: [...favorites], categoryNames, adultPasswordHash };
     const blob = new Blob([JSON.stringify(backup, null, 2)], {type:"application/json"});
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -284,7 +321,7 @@
           !Array.isArray(backup.lists) || !Array.isArray(backup.channels) ||
           !Array.isArray(backup.favorites)) throw new Error("Este arquivo não é um backup válido do FLÁVIO TV.");
       if (!confirm("A restauração substituirá as listas, os canais e os favoritos deste iPhone. Continuar?")) return;
-      lists = backup.lists; channels = backup.channels.map(channel=>({...channel,sources:channel.sources?.length?channel.sources:[{url:channel.url,listId:channel.listId,listName:backup.lists.find(item=>item.id===channel.listId)?.name||"Fonte"}]})); favorites = new Set(backup.favorites); categoryNames = backup.categoryNames || {};
+      lists = backup.lists; channels = backup.channels.map(channel=>({...channel,sources:channel.sources?.length?channel.sources:[{url:channel.url,listId:channel.listId,listName:backup.lists.find(item=>item.id===channel.listId)?.name||"Fonte"}]})); favorites = new Set(backup.favorites); categoryNames = backup.categoryNames || {}; adultPasswordHash = backup.adultPasswordHash || "";
       save(); render();
       alert("Backup restaurado. Seus canais já estão disponíveis na lista.");
     } catch (error) { alert(error.message || "Não foi possível ler o backup."); }
@@ -292,6 +329,11 @@
   });
   $("search").addEventListener("input", render);
   $("category").addEventListener("change", render);
+  $("adult-mode").addEventListener("click", async () => {
+    if (adultUnlocked) { adultUnlocked = false; render(); return; }
+    try { await openAdultSection(); }
+    catch (error) { alert("Não foi possível validar a senha neste navegador. Atualize o navegador e tente novamente."); }
+  });
   $("edit-category").addEventListener("click", () => {
     const group = els.category.value;
     if (!group) { alert("Selecione primeiro uma categoria para renomear."); return; }

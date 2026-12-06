@@ -195,7 +195,7 @@
   }
   function updateSourceButton(){
     const button=$("switch-source"), channel=channels.find(item=>item.id===currentChannelId), total=channel?.sources?.length||1;
-    button.hidden=total<2; button.textContent="Fonte "+(currentSourceIndex+1)+"/"+total+" · Trocar";
+    button.hidden=total<2; button.textContent="Fonte "+(currentSourceIndex+1)+"/"+total+" · Trocar"; $("fs-source").hidden=total<2; $("fs-source").textContent="Fonte "+(currentSourceIndex+1)+"/"+total+" · Trocar";
   }
   $("switch-source").addEventListener("click",()=>{
     const channel=channels.find(item=>item.id===currentChannelId);
@@ -219,6 +219,13 @@
     const index = channels.findIndex(channel => channel.id === currentChannelId);
     if (index >= 0 && index < channels.length - 1) playChannel(channels[index + 1]);
   });
+  const playerWrap=$("player-wrap");
+  $("fullscreen-open").addEventListener("click",async()=>{try{if(playerWrap.requestFullscreen)await playerWrap.requestFullscreen();else if(playerWrap.webkitRequestFullscreen)playerWrap.webkitRequestFullscreen();}catch(error){els.message.textContent="A tela cheia não está disponível neste navegador.";}});
+  $("fs-exit").addEventListener("click",()=>{if(document.fullscreenElement)document.exitFullscreen?.();else playerWrap.webkitExitFullscreen?.();});
+  $("fs-previous").addEventListener("click",()=>$("previous-channel").click());
+  $("fs-next").addEventListener("click",()=>$("next-channel").click());
+  $("fs-source").addEventListener("click",()=>$("switch-source").click());
+  $("fs-list").addEventListener("click",()=>{if(document.fullscreenElement)document.exitFullscreen?.();$("channels").scrollIntoView({behavior:"smooth",block:"start"});});
   $("show-channel-list").addEventListener("click", () => {
     $("channels").scrollIntoView({behavior:"smooth", block:"start"});
   });

@@ -310,3 +310,25 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   outline: 4px solid #ffd43b !important;
   outline-offset: 2px !important;
 }
+
+
+/* Rolagem contínua da grade de canais com controle remoto */
+.watch-layout #channels {
+  max-height: min(68vh, 720px);
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+  scroll-padding-block: 18px;
+  align-content: start;
+}
+.watch-layout #channels .channel-card {
+  scroll-margin-block: 18px;
+}
+@media (max-width: 900px) {
+  .watch-layout #channels { max-height: min(62vh, 620px); }
+}
+@media (max-width: 520px) {
+  .watch-layout #channels { max-height: min(58vh, 480px); }
+}

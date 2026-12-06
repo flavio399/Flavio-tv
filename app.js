@@ -633,16 +633,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     } catch(error) { detailBody.replaceChildren(); const message=document.createElement("p");message.className="error";message.textContent=error.message;detailBody.append(message); }
   }
   function setView(view) {
-    if (view === "settings") {
-      $("lists").scrollIntoView({behavior:"smooth",block:"start"});
-      view = "home";
-    }
     const catalog = view==="movies" || view==="series";
     const live = view==="live" || view==="favorites";
     favoriteOnly = view === "favorites";
     $("home-view").hidden = view !== "home";
     $("live-view").hidden = !live;
     $("catalog-view").hidden = !catalog;
+    $("settings-view").hidden = view !== "settings";
     document.querySelectorAll("[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));
     if (view === "favorites") {
       $("now-title").textContent = "Meus Favoritos";

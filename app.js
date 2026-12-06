@@ -858,6 +858,16 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   document.addEventListener("keydown", event => {
     const key = event.key;
     const active = document.activeElement;
+    // Smart TV: abrir explicitamente os menus nativos dos campos de seleção.
+    if (active?.tagName === "SELECT" && (key === "Enter" || key === " ")) {
+      event.preventDefault();
+      if (typeof active.showPicker === "function") {
+        try { active.showPicker(); } catch (_) { active.click(); }
+      } else {
+        active.click();
+      }
+      return;
+    }
     const editing = active && (active.matches("input,textarea,select") || active.isContentEditable);
     if (editing && key !== "Escape" && key !== "Backspace") return;
     if (key === "ArrowUp" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowRight") {

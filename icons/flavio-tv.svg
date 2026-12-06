@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="112" fill="#081426"/>
+<circle cx="256" cy="256" r="174" fill="#102b4c" stroke="#ff8a24" stroke-width="18"/>
+<path d="M214 154 L214 358 L374 256 Z" fill="#ffffff"/>
+<path d="M110 410h292" stroke="#ff8a24" stroke-width="18" stroke-linecap="round"/>
+<text x="256" y="468" font-family="Arial,sans-serif" font-size="42" font-weight="700" text-anchor="middle" fill="#ffffff">FLÁVIO TV</text>
+</svg>

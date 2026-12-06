@@ -12,10 +12,30 @@
 <body>
   <header class="topbar">
     <a class="brand" href="#" aria-label="FLÁVIO TV início"><span class="brand-mark">▶</span><span>FLÁVIO <b>TV</b></span></a>
+    <nav class="main-nav" aria-label="Menu principal">
+      <button class="nav-tab active" data-view="home" type="button">⌂ Início</button>
+      <button class="nav-tab" data-view="live" type="button">▣ Ao Vivo</button>
+      <button class="nav-tab" data-view="movies" type="button">▧ Filmes</button>
+      <button class="nav-tab" data-view="series" type="button">▤ Séries</button>
+      <button class="nav-tab" data-view="favorites" type="button">★ Favoritos</button>
+      <button class="nav-tab" data-view="settings" type="button">⚙ Configurações</button>
+    </nav>
     <button id="add-list-top" class="button button-primary">＋ Adicionar lista</button>
   </header>
   <main>
-  <nav class="main-nav" aria-label="Seções"><button class="nav-tab active" data-view="live" type="button">📺 TV ao vivo</button><button class="nav-tab" data-view="movies" type="button">🎬 Filmes</button><button class="nav-tab" data-view="series" type="button">📚 Séries</button></nav>
+    <section id="home-view" class="home-view">
+      <div class="home-heading"><div><p class="eyebrow">SUA TV EM UM SÓ LUGAR</p><h1>Bem-vindo ao FLÁVIO TV</h1><p class="muted">Escolha um canal e comece a assistir.</p></div><span class="home-live-badge">● AO VIVO</span></div>
+      <div class="section-heading"><div><p class="eyebrow">ASSISTA AGORA</p><h2> Canais ao Vivo</h2></div><button class="button button-outline" type="button" data-view="live">Ver todos os canais →</button></div>
+      <div id="home-channels" class="home-channel-grid"><div class="empty-state">Adicione uma lista M3U para exibir seus canais aqui.</div></div>
+      <div class="section-heading quick-heading"><div><p class="eyebrow">NAVEGAÇÃO</p><h2>Acesso rápido</h2></div></div>
+      <div class="quick-links">
+        <button class="quick-link quick-live" type="button" data-view="live"><span>▣</span>Ao Vivo</button>
+        <button class="quick-link quick-movies" type="button" data-view="movies"><span>▧</span>Filmes</button>
+        <button class="quick-link quick-series" type="button" data-view="series"><span>▤</span>Séries</button>
+        <button class="quick-link quick-favorites" type="button" data-view="favorites"><span>★</span>Favoritos</button>
+        <button class="quick-link quick-settings" type="button" data-view="settings"><span>⚙</span>Configurações</button>
+      </div>
+    </section>
     <section class="hero">
       <div>
         <p class="eyebrow">SEU CENTRO DE ENTRETENIMENTO</p>
@@ -33,7 +53,7 @@
       <div id="catalog-message" class="muted small" role="status">Informe sua chave gratuita do TMDB para carregar o catálogo.</div>
       <section class="addon-settings"><div><h3>Fontes de reprodução (add-ons)</h3><p class="muted small">Adicione o link manifest.json de um add-on Stremio autorizado. Aceita links HTTPS e stremio://. O servidor precisa liberar acesso pelo navegador (CORS).</p></div><div class="addon-entry"><input id="addon-url" type="url" placeholder="https://servidor.com/manifest.json ou stremio://servidor/manifest.json" aria-label="Endereço manifest do add-on"><button id="add-addon" class="button button-primary" type="button">Adicionar add-on</button></div><p class="muted small">O FLÁVIO TV consulta as fontes declaradas pelo add-on. Alguns add-ons exigem configuração, autenticação própria ou serviços externos e podem não reproduzir diretamente no navegador.</p><p id="addon-message" class="muted small" role="status">Nenhum add-on cadastrado.</p><div id="addon-list" class="addon-list"></div></section><div id="catalog-grid" class="catalog-grid"></div>
     </section>
-    <div class="watch-layout" id="live-view">
+    <div class="watch-layout" id="live-view" hidden>
 <section class="player-section">
       <div class="section-heading"><div><p class="eyebrow">REPRODUÇÃO</p><h2 id="now-title">Selecione um canal</h2></div><span id="player-status" class="status">Aguardando canal</span></div>
       <div class="player-wrap" id="player-wrap"><video id="player" controls controlsList="nofullscreen" playsinline></video><div id="player-empty" class="player-empty"><span>▶</span><p>Escolha um canal para começar</p></div><button id="fullscreen-open" class="fullscreen-open" type="button" aria-label="Abrir tela cheia">⛶</button><button id="close-player-overlay" class="close-player-overlay" type="button" aria-label="Fechar vídeo flutuante">✕</button><div class="fullscreen-tools"><button id="fs-previous" type="button">‹ Anterior</button><button id="fs-next" type="button">Próximo ›</button><button id="fs-source" type="button">Trocar fonte</button><button id="fs-list" type="button">Canais</button><button id="fs-exit" type="button">Sair da tela cheia</button></div></div>

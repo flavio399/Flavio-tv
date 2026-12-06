@@ -119,10 +119,12 @@
   save();
   function isAdultChannel(channel) {
     const adultPattern = /adult|adulto|18\+|xxx|er[oó]tic|porn/i;
-    const linkedLists = lists.filter(list => list.adult === true || [list.name, list.source].some(value => adultPattern.test(value || "")));
-    const linkedIds = new Set(linkedLists.map(list => list.id));
+    // O nome da lista não define conteúdo adulto: só vale a marcação explícita feita na importação
+    // ou termos adultos no próprio nome/categoria do canal.
+    const linkedIds = new Set(lists.filter(list => list.adult === true).map(list => String(list.id)));
     return adultPattern.test((channel.name || "") + " " + (channel.group || "")) ||
-      (channel.sources || []).some(source => linkedIds.has(source.listId)) || linkedIds.has(channel.listId);
+      (channel.sources || []).some(source => linkedIds.has(String(source.listId || ""))) ||
+      linkedIds.has(String(channel.listId || ""));
   }
   async function hashAdultPassword(value) {
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));

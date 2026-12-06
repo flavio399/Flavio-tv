@@ -65,7 +65,7 @@
       channel.url = channel.sources[0].url;
       found.push(channel);
     };
-    text.replace(/^\\uFEFF/, "").split(/\\r?\\n/).forEach(raw => {
+    text.replace(/^\uFEFF/, "").split(/\r?\n/).forEach(raw => {
       const line = raw.trim();
       if (!line || line.startsWith("#")) return;
       const colon = line.indexOf(":");
@@ -79,7 +79,7 @@
       } else if (channel) {
         if (key === "categoria") channel.group = value || "Outros";
         else if (key === "logo") channel.logo = value;
-        else if (key === "fonte" && /^https?:\\/\\//i.test(value)) {
+        else if (key === "fonte" && /^https?:\/\//i.test(value)) {
           source = {url:value,listId,listName,sourceName:"",quality:"",referer:"",userAgent:"",key:""};
           channel.sources.push(source);
         } else if (source && key === "nome") source.sourceName = value;

@@ -426,7 +426,20 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   const tmdbKey = $("tmdb-key"), catalogGrid = $("catalog-grid"), catalogMessage = $("catalog-message");
   const tmdbImage = path => path ? "https://image.tmdb.org/t/p/w500"+path : "";
   const addonUrlInput = $("addon-url"), addonMessage = $("addon-message"), addonList = $("addon-list");
-  function addonBase(url) { return url.trim().replace(/\/+$/, "").replace(/\/manifest\.json$/i, ""); }
+  function normalizeAddonManifestUrl(value) {
+    let raw = value.trim();
+    if (/^stremio:\/\//i.test(raw)) raw = raw.replace(/^stremio:\/\//i, "https://");
+    if (!/^https?:\/\//i.test(raw)) throw new Error("Use um endereço HTTPS ou stremio:// válido.");
+    const parsed = new URL(raw);
+    if (parsed.username || parsed.password) throw new Error("Remova usuário e senha do endereço antes de cadastrar.");
+    if (!/\/manifest\.json$/i.test(parsed.pathname)) parsed.pathname = parsed.pathname.replace(/\/$/, "") + "/manifest.json";
+    return parsed.toString();
+  }
+  function addonBase(manifestUrl) {
+    const parsed = new URL(manifestUrl);
+    parsed.pathname = parsed.pathname.replace(/\/manifest\.json$/i, "").replace(/\/$/, "");
+    return parsed.toString().replace(/\/$/, "");
+  }
   function renderAddons() {
     addonList.replaceChildren();
     if (!addonSources.length) { addonMessage.textContent = "Nenhum add-on cadastrado. Adicione um endereço manifest.json autorizado."; return; }
@@ -441,11 +454,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   $("add-addon").addEventListener("click",async()=>{
     const raw=addonUrlInput.value.trim();
-    if(!/^https?:\/\//i.test(raw)){addonMessage.textContent="Informe um endereço HTTPS ou HTTP válido do manifest.json.";return;}
-    const base=addonBase(raw);
+    let manifestUrl, base;
+    try { manifestUrl=normalizeAddonManifestUrl(raw); base=addonBase(manifestUrl); }
+    catch(error) { addonMessage.textContent=error.message; return; }
     addonMessage.textContent="Validando add-on...";
     try {
-      const response=await fetch(base+"/manifest.json");
+      const response=await fetch(manifestUrl,{headers:{Accept:"application/json"}});
       if(!response.ok) throw new Error("O servidor respondeu HTTP "+response.status+".");
       const manifest=await response.json();
       if(!manifest.id || !Array.isArray(manifest.resources) || !manifest.resources.includes("stream")) throw new Error("Este endereço não parece ser um add-on Stremio com recurso de streams.");

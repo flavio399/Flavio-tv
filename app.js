@@ -193,21 +193,30 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   ["close-dialog","cancel-dialog"].forEach(id => $(id).addEventListener("click",()=>els.dialog.close()));
   els.form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (els.form.dataset.importing === "true") return;
     els.error.textContent = "";
+    const submitButton = els.form.querySelector('button[type="submit"]');
+    const originalButtonText = submitButton ? submitButton.textContent : "Importar lista";
+    const setProgress = message => { els.error.textContent = message; };
     const file = els.file.files[0];
     const url = els.url.value.trim();
     const name = els.name.value.trim();
     const adult = $("list-destination").value === "adult";
     if (!file && !url) { els.error.textContent="Informe uma URL ou selecione um arquivo M3U."; return; }
+    els.form.dataset.importing = "true";
+    if (submitButton) { submitButton.disabled = true; submitButton.textContent = "Aguarde..."; }
     try {
-      const text = file ? await file.text() : await fetchText(url);
-      const id = "list-"+Date.now();
       const format = $("list-format").value;
+      setProgress(file ? "Lendo arquivo selecionado..." : "Conectando ao endereço do catálogo...");
+      const text = file ? await file.text() : await fetchText(url, 30000);
+      setProgress("Lendo catálogo e organizando canais...");
+      const id = "list-"+Date.now();
       let parsed = format === "saimo" ? parseSaimoCatalog(text,id,name) : parseM3U(text,id,name);
       if (format === "saimo" && !file && /catalogo\.txt(?:[?#]|$)/i.test(url)) {
         const extrasUrl = url.replace(/catalogo\.txt(?=[?#]|$)/i,"canais.txt");
+        setProgress("Catálogo recebido. Verificando canais adicionais...");
         try {
-          const extrasText = await fetchText(extrasUrl);
+          const extrasText = await fetchText(extrasUrl, 12000);
           const extras = parseM3U(extrasText,id,name);
           const normalize = value => (value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+HD$/i,"").trim().toLocaleLowerCase("pt-BR");
           extras.forEach(extra => {
@@ -215,25 +224,41 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
             if (match) { extra.group = match.group; if (!extra.logo) extra.logo = match.logo; }
           });
           parsed = parsed.concat(extras);
-        } catch (_) { /* canais.txt é opcional no formato Saimo */ }
+        } catch (_) { /* canais.txt é opcional; o catálogo principal continua válido */ }
       }
       if (!parsed.length) throw new Error(format === "saimo"
-        ? "Não encontrei canais no catálogo Saimo. Confira se o endereço aponta para catalogo.txt."
+        ? "O endereço respondeu, mas não encontrei canais no catálogo. Confira se é o catalogo.txt correto."
         : "Não encontrei canais no arquivo. Verifique se é uma lista M3U válida.");
+      setProgress("Salvando " + parsed.length + " canais...");
       lists.push({id,name,source:file ? file.name : url,count:parsed.length,adult,format});
       mergeChannels(parsed);
-      save(); render(); els.dialog.close();
-    } catch (error) { els.error.textContent = error.message || "Não foi possível importar a lista."; }
+      save(); render();
+      setProgress("Importação concluída: " + parsed.length + " canais adicionados.");
+      els.dialog.close();
+    } catch (error) {
+      els.error.textContent = error.name === "AbortError"
+        ? "O servidor demorou demais para responder. Confira o endereço e tente novamente."
+        : (error.message || "Não foi possível importar a lista.");
+    } finally {
+      delete els.form.dataset.importing;
+      if (submitButton) { submitButton.disabled = false; submitButton.textContent = originalButtonText; }
+    }
   });
-  async function fetchText(url) {
+  async function fetchText(url, timeoutMs = 30000) {
     const proxy = (els.proxy.value || localStorage.getItem("flavio-tv-proxy") || "").trim();
     localStorage.setItem("flavio-tv-proxy", proxy);
     const requestUrl = proxy ? proxy.replace(/\/$/,"") + "?url=" + encodeURIComponent(url) : url;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
     let response;
-    try { response = await fetch(requestUrl); }
-    catch (error) {
-      if (!proxy) throw new Error("O servidor bloqueou a importação pelo navegador (CORS). Configure seu Worker CORS próprio no campo acima e tente novamente.");
+    try {
+      response = await fetch(requestUrl, {signal:controller.signal, cache:"no-store"});
+    } catch (error) {
+      if (error.name === "AbortError") throw error;
+      if (!proxy) throw new Error("O servidor bloqueou a importação pelo navegador (CORS). Configure seu Worker CORS próprio e tente novamente.");
       throw new Error("Não foi possível acessar o Worker. Confira o endereço e se ele está publicado.");
+    } finally {
+      clearTimeout(timeout);
     }
     if (!response.ok) throw new Error("Falha ao acessar a lista (HTTP "+response.status+").");
     return response.text();

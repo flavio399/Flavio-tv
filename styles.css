@@ -95,3 +95,16 @@ body{background:radial-gradient(ellipse at 48% 54%,#37108a 0,transparent 36%),ra
 .button-primary{background:linear-gradient(110deg,#176cff,#4d28eb);box-shadow:0 0 16px #275fff66}
 @media(max-width:760px){.topbar{align-items:flex-start;flex-wrap:wrap}.main-nav{order:3;flex-basis:100%;width:100%;padding-bottom:3px}.topbar>.button{margin-left:auto}.home-heading{min-height:205px;padding:24px 20px;margin-left:-18px;margin-right:-18px}.home-hero-art{min-width:0;width:44%;height:150px}.hero-media-grid{grid-template-rows:repeat(2,55px);gap:5px}.hero-media-grid i{font-size:23px}.hero-remote{width:55px;height:125px;font-size:17px}.hero-remote span{font-size:9px}.home-hero-copy{padding-left:14px;border-left-width:6px}.home-channel-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.quick-links{grid-template-columns:repeat(2,minmax(0,1fr))}.quick-link{min-height:100px}.quick-link span{font-size:32px}}
 @media(max-width:430px){.home-heading{gap:8px}.home-hero-copy h1{font-size:36px}.home-hero-copy p{font-size:15px}.home-hero-art{width:40%}.hero-media-grid{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,40px)}.hero-remote{display:none}.home-channel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.home-channel-grid .channel-card{min-height:110px}.home-channel-grid .channel-logo{width:48px;height:48px}}
+
+
+/* Destaque visível para navegação com controle remoto de Smart TV */
+:focus-visible {
+  outline: 4px solid #ffd43b !important;
+  outline-offset: 4px !important;
+  box-shadow: 0 0 0 3px #06142c, 0 0 22px #ffd43b99 !important;
+  position: relative;
+  z-index: 20;
+}
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+  transform: scale(1.035);
+}

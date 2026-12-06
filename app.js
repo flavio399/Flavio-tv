@@ -275,13 +275,21 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     lists.forEach(l=>els.listFilter.add(new Option(l.name,l.id)));
     els.listFilter.value=lists.some(l=>l.id===currentList)?currentList:"";
   }
+  function stopCurrentPlayback() {
+    // Encerra completamente a transmissão anterior antes de iniciar outro canal.
+    els.player.pause();
+    els.player.onerror = null;
+    if (hls) { try { hls.stopLoad(); hls.detachMedia(); hls.destroy(); } catch (_) {} hls=null; }
+    if (dash) { try { dash.reset(); } catch (_) {} dash=null; }
+    try { els.player.srcObject = null; } catch (_) {}
+    els.player.removeAttribute("src");
+    els.player.load();
+  }
   function playChannel(channel, sourceIndex = 0, isFallback = false) {
     const sources = channel.sources?.length ? channel.sources : [{url:channel.url,listName:"Fonte principal"}];
     if (sourceIndex >= sources.length) { els.status.textContent="Todas as fontes falharam"; return; }
     const attempt = ++playbackAttempt;
-    if (hls) { hls.destroy(); hls=null; }
-    if (dash) { dash.reset(); dash=null; }
-    els.player.pause(); els.player.removeAttribute("src"); els.player.load();
+    stopCurrentPlayback();
     els.title.textContent=channel.name; currentChannelId=channel.id; currentSourceIndex=sourceIndex;
     updateChannelNavigation(); updateSourceButton(); els.empty.style.display="none"; render();
     const source=sources[sourceIndex];

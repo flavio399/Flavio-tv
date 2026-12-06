@@ -749,6 +749,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       $("category").value = "";
       $("list-filter").value = "";
       render();
+
+      // Ao entrar em TV ao vivo, inicia automaticamente o primeiro canal disponível
+      // caso ainda não exista um canal ativo.
+      if (view === "live" && !channels.some(channel => channel.id === currentChannelId)) {
+        const firstAvailable = channels.find(channel => !isAdultChannel(channel));
+        if (firstAvailable) playChannel(firstAvailable);
+        else {
+          $("now-title").textContent = "Nenhum canal disponível";
+          els.status.textContent = "Adicione uma lista de canais";
+        }
+      }
     }
     if(catalog) {
       catalogType=view==="movies"?"movie":"tv";

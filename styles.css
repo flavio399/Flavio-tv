@@ -355,3 +355,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* Visibilidade robusta dos controles em tela cheia */
 .player-wrap:fullscreen .fullscreen-tools,.player-wrap:-webkit-full-screen .fullscreen-tools{opacity:1!important;visibility:visible!important;pointer-events:auto!important;}
 .player-wrap:fullscreen.controls-hidden .fullscreen-tools,.player-wrap:-webkit-full-screen.controls-hidden .fullscreen-tools{opacity:0!important;visibility:hidden!important;pointer-events:none!important;}
+
+/* Atalho do WhatsApp na tela inicial */
+.quick-whatsapp{background:linear-gradient(145deg,#087e51,#06452f);border:1px solid #12cf80;color:#fff;text-decoration:none;}
+.quick-whatsapp:focus-visible{outline:3px solid #ffb000;outline-offset:4px;}

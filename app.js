@@ -492,11 +492,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   $("list-filter").addEventListener("change", async () => {
     const selectedId = els.listFilter.value;
     const selectedList = lists.find(list => String(list.id) === String(selectedId));
-    const adultPattern = /adult|adulto|18\+|xxx|er[oó]tic|porn/i;
-    const selectingAdultList = !!selectedList && (
-      selectedList.adult === true ||
-      adultPattern.test((selectedList.name || "") + " " + (selectedList.source || ""))
-    );
+    // O nome "Adult" pode ser apenas um rótulo de teste; exigir senha somente
+    // quando a lista foi marcada explicitamente como adulta na importação.
+    const selectingAdultList = !!selectedList && selectedList.adult === true;
 
     if (selectingAdultList && !adultUnlocked) {
       try {

@@ -158,3 +158,53 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   #list-dialog form { padding-top: 10px; padding-bottom: 12px; gap: 4px; }
   #list-dialog .dialog-actions { bottom: -12px; margin-bottom: -12px; padding-bottom: 10px; }
 }
+
+
+/* Correção da rolagem do cadastro em Smart TVs */
+#list-dialog {
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  overflow: hidden;
+}
+#list-dialog form {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 18px 0;
+  gap: 5px;
+}
+#list-dialog .dialog-actions {
+  position: sticky;
+  bottom: 0;
+  flex: 0 0 auto;
+  margin: 8px -18px 0;
+  padding: 10px 18px max(12px, env(safe-area-inset-bottom));
+  background: #0e1c2e;
+  border-top: 1px solid var(--line);
+}
+#list-dialog .dialog-actions .button {
+  min-height: 46px;
+  white-space: nowrap;
+}
+#list-dialog .error { flex: 0 0 auto; }
+@media (max-height: 600px) {
+  #list-dialog,
+  #list-dialog form {
+    max-height: calc(100vh - 12px);
+    max-height: calc(100dvh - 12px);
+  }
+  #list-dialog form { padding-top: 8px; }
+  #list-dialog .dialog-actions { padding-top: 7px; padding-bottom: 8px; }
+}

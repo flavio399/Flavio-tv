@@ -180,12 +180,12 @@
       const id = "list-"+Date.now();
       const format = $("list-format").value;
       let parsed = format === "saimo" ? parseSaimoCatalog(text,id,name) : parseM3U(text,id,name);
-      if (format === "saimo" && !file && /catalogo\\.txt(?:[?#]|$)/i.test(url)) {
-        const extrasUrl = url.replace(/catalogo\\.txt(?=[?#]|$)/i,"canais.txt");
+      if (format === "saimo" && !file && /catalogo\.txt(?:[?#]|$)/i.test(url)) {
+        const extrasUrl = url.replace(/catalogo\.txt(?=[?#]|$)/i,"canais.txt");
         try {
           const extrasText = await fetchText(extrasUrl);
           const extras = parseM3U(extrasText,id,name);
-          const normalize = value => (value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/\\s+HD$/i,"").trim().toLocaleLowerCase("pt-BR");
+          const normalize = value => (value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+HD$/i,"").trim().toLocaleLowerCase("pt-BR");
           extras.forEach(extra => {
             const match = parsed.find(channel => normalize(channel.name) === normalize(extra.name));
             if (match) { extra.group = match.group; if (!extra.logo) extra.logo = match.logo; }

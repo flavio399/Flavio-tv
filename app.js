@@ -114,7 +114,7 @@
     const listId = els.listFilter.value;
     const visible = channels.filter(c =>
       (!term || c.name.toLocaleLowerCase("pt-BR").includes(term)) &&
-      (!category || c.group === category) && (!listId || (c.sources || []).some(source => source.listId === listId))
+      (!category || c.group === category) && (!listId || c.listId === listId || (c.sources || []).some(source => source.listId === listId))
     );
     els.count.textContent = channels.length+" canais";
     els.channels.replaceChildren();
@@ -275,7 +275,9 @@
     } catch (error) { alert(error.message || "Não foi possível ler o backup."); }
     finally { event.target.value = ""; }
   });
-  ["search","category","list-filter"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",render));
+  $("search").addEventListener("input", render);
+  $("category").addEventListener("change", render);
+  $("list-filter").addEventListener("change", () => { els.search.value = ""; els.category.value = ""; render(); });
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
   render();
 })();

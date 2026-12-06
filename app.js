@@ -480,23 +480,24 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   });
   const playerWrap=$("player-wrap");
   let fullscreenControlsTimer = null;
+  const isPlayerFullscreen = () => document.fullscreenElement === playerWrap || playerWrap.matches(":fullscreen") || playerWrap.matches(":-webkit-full-screen");
   const showFullscreenControls = () => {
-    if (!(document.fullscreenElement === playerWrap || playerWrap.matches(":fullscreen") || playerWrap.matches(":-webkit-full-screen"))) return;
-    playerWrap.classList.add("controls-visible");
+    if (!isPlayerFullscreen()) return;
+    playerWrap.classList.remove("controls-hidden");
     if (fullscreenControlsTimer) clearTimeout(fullscreenControlsTimer);
-    fullscreenControlsTimer = setTimeout(() => playerWrap.classList.remove("controls-visible"), 5000);
+    fullscreenControlsTimer = setTimeout(() => playerWrap.classList.add("controls-hidden"), 5000);
   };
-  playerWrap.addEventListener("click", event => {
-    if (!(document.fullscreenElement === playerWrap || playerWrap.matches(":fullscreen") || playerWrap.matches(":-webkit-full-screen"))) return;
-    if (event.target.closest(".fullscreen-tools")) { showFullscreenControls(); return; }
-    showFullscreenControls();
-  });
   document.addEventListener("fullscreenchange", () => {
-    if (!document.fullscreenElement) { playerWrap.classList.remove("controls-visible"); if (fullscreenControlsTimer) clearTimeout(fullscreenControlsTimer); }
+    if (isPlayerFullscreen()) showFullscreenControls();
+    else { playerWrap.classList.remove("controls-hidden"); if (fullscreenControlsTimer) clearTimeout(fullscreenControlsTimer); }
   });
   document.addEventListener("webkitfullscreenchange", () => {
-    if (!playerWrap.matches(":-webkit-full-screen")) { playerWrap.classList.remove("controls-visible"); if (fullscreenControlsTimer) clearTimeout(fullscreenControlsTimer); }
+    if (isPlayerFullscreen()) showFullscreenControls();
+    else { playerWrap.classList.remove("controls-hidden"); if (fullscreenControlsTimer) clearTimeout(fullscreenControlsTimer); }
   });
+  document.addEventListener("pointerdown", () => showFullscreenControls(), true);
+  document.addEventListener("mousemove", () => showFullscreenControls(), true);
+  document.addEventListener("keydown", event => { if (isPlayerFullscreen() && ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter"," "].includes(event.key)) showFullscreenControls(); }, true);
   $("close-player-overlay").addEventListener("click",()=>playerWrap.classList.remove("player-overlay-open"));
   $("fullscreen-open").addEventListener("click",async()=>{try{if(playerWrap.requestFullscreen)await playerWrap.requestFullscreen();else if(playerWrap.webkitRequestFullscreen)playerWrap.webkitRequestFullscreen();}catch(error){els.message.textContent="A tela cheia não está disponível neste navegador.";}});
   $("fs-exit").addEventListener("click",()=>{if(document.fullscreenElement)document.exitFullscreen?.();else playerWrap.webkitExitFullscreen?.();});

@@ -61,32 +61,37 @@ main{width:min(1440px,calc(100% - 40px))}
 @media(max-width:900px){.main-nav{flex-wrap:nowrap}.main-nav .nav-tab{flex:0 0 auto}}
 
 
-/* FLÁVIO TV — acabamento visual aprovado */
-:root{--bg:#050a24;--panel:#0b1640;--panel2:#101e55;--line:#183d91;--blue:#08caff;--orange:#ff9b00}
-body{background:radial-gradient(ellipse at 52% 38%,#241080 0,transparent 42%),radial-gradient(ellipse at 0% 0%,#073b91 0,transparent 38%),#050a24}
-.topbar{height:auto;min-height:82px;padding:12px clamp(14px,3vw,42px);gap:18px;background:#030923f2;border-bottom:1px solid #143b91;box-shadow:0 8px 35px #02061788}
-.brand{font-size:clamp(17px,2vw,25px);white-space:nowrap}.brand-mark{width:46px;height:42px;border-radius:13px;background:linear-gradient(135deg,#ffb000,#ff7b00);box-shadow:0 0 22px #ff970055}
-.main-nav{display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;flex:1}.main-nav::-webkit-scrollbar{display:none}
-.nav-tab{border:1px solid transparent;border-radius:28px;background:transparent;color:#dceaff;padding:10px 13px;font:700 13px/1.2 inherit;white-space:nowrap;cursor:pointer}
-.nav-tab.active,.nav-tab:hover{background:linear-gradient(120deg,#6426ff,#2638d9);border-color:#7357ff;box-shadow:0 0 22px #533aff66;color:#fff}
-.home-heading{padding:clamp(22px,4vw,42px);margin:18px 0 24px;border:1px solid #0abfff;border-radius:20px;background:linear-gradient(110deg,#071b5a,#063c9d 55%,#241080);box-shadow:inset 0 0 36px #08bfff22,0 12px 40px #00164b99;position:relative;overflow:hidden}
-.home-heading:after{content:"";position:absolute;right:-5%;top:-70%;width:48%;height:240%;border:3px solid #ff9b00;border-radius:50%;transform:rotate(-18deg);box-shadow:0 0 22px #00cfff}
-.home-heading h1{font-size:clamp(28px,4.5vw,48px);margin:0 0 8px;line-height:1.1}.home-heading .muted{margin:0;font-size:clamp(15px,2vw,20px)}
-.home-live-badge{position:absolute;right:24px;bottom:22px;color:#fff;background:#ed273c;border:1px solid #ff7380;border-radius:24px;padding:8px 14px;font-weight:800;font-size:11px;z-index:1}
-.home-view .section-heading{margin-top:24px}.home-view .section-heading h2{font-size:clamp(21px,3vw,29px)}
-.home-channel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px}
-.home-channel-grid .channel-card{min-height:118px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border:2px solid #078fff;border-radius:18px;background:linear-gradient(145deg,#102c73,#050d2c);box-shadow:0 0 13px #00bfff66,inset 0 0 16px #123eaa55}
-.home-channel-grid .channel-logo{width:54px;height:54px;border-radius:50%;padding:6px}
-.home-channel-grid .channel-info{width:100%}.home-channel-grid .channel-name{font-size:14px}
-.quick-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
-.quick-link{min-height:100px;border-radius:18px;border:2px solid #477aff;background:linear-gradient(135deg,#102d82,#07133f);color:#fff;font-size:17px;font-weight:800;box-shadow:0 0 18px #254eff55;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer}
-.quick-link span{font-size:29px}.quick-live{background:linear-gradient(135deg,#e92142,#8d092c);border-color:#ff6685}.quick-movies,.quick-events{background:linear-gradient(135deg,#ff9a00,#9e3900);border-color:#ffc044}.quick-series{background:linear-gradient(135deg,#a32bff,#42128d);border-color:#c77bff}.quick-favorites{background:linear-gradient(135deg,#087fe9,#063a8e);border-color:#28caff}.quick-radio{background:linear-gradient(135deg,#00a95b,#00552f);border-color:#00e78a}
-.remote-control{margin:30px 0 38px;padding:15px 18px;min-height:92px;display:flex;align-items:center;justify-content:space-between;gap:clamp(7px,1.4vw,18px);border:2px solid #08caff;border-radius:25px;background:linear-gradient(110deg,#0c1745,#080d2a);box-shadow:0 0 12px #00cfff99,inset 0 0 22px #184bba55}
-.remote-label{display:flex;align-items:center;gap:10px;font-size:clamp(14px,2vw,23px);white-space:nowrap}.remote-icon{font-size:30px;color:#fff}.remote-divider{height:48px;width:1px;background:#8ba9ff66}
-.remote-key{width:clamp(38px,6vw,76px);height:48px;display:grid;place-items:center;border:2px solid #8e8cff;border-radius:25px;background:linear-gradient(145deg,#1b2250,#080d29);font-size:clamp(17px,2.5vw,27px);font-weight:900;color:white;box-shadow:inset 0 0 10px #fff2,0 0 9px #625aff55;flex:none}
-.remote-play{border:3px solid #ffad16;box-shadow:0 0 14px #ff9b00aa}.remote-volume{height:10px;flex:1;max-width:180px;border-radius:10px;background:#454c7c;overflow:visible;position:relative}.remote-volume span{display:block;width:65%;height:100%;border-radius:10px;background:linear-gradient(90deg,#ff8c00,#ffbf19);position:relative}.remote-volume span:after{content:"";position:absolute;right:-7px;top:-5px;width:20px;height:20px;border-radius:50%;background:white;box-shadow:0 0 8px #fff}
-.remote-square{border-radius:13px;width:clamp(40px,6vw,70px)}
-.hero{border-color:#1263bf;background:linear-gradient(110deg,#0a2865,#0b1741 65%,#211078);box-shadow:0 0 24px #075dbe33}
-.button-primary{background:linear-gradient(110deg,#176cff,#4d28eb);box-shadow:0 0 18px #275fff66}
-@media(max-width:760px){.topbar{align-items:flex-start;flex-wrap:wrap}.main-nav{order:3;flex-basis:100%;width:100%;padding-bottom:3px}.topbar>.button{margin-left:auto}.home-live-badge{position:static;display:inline-block;margin-top:14px}.home-heading:after{right:-30%;width:60%}.remote-control{padding:12px 10px;gap:6px;overflow:hidden}.remote-label{font-size:13px;gap:5px}.remote-icon{font-size:21px}.remote-divider{height:38px}.remote-key{height:38px;width:clamp(30px,8vw,48px);font-size:16px}.remote-volume{max-width:70px;min-width:26px}.remote-square{width:34px}.home-channel-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.quick-links{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:390px){.remote-control{gap:4px}.remote-label strong{display:none}.remote-volume{max-width:38px}.remote-key{width:30px;height:34px;font-size:14px}.remote-square{width:30px}.home-channel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* FLÁVIO TV — identidade visual da tela inicial aprovada */
+:root{--bg:#050a25;--panel:#091742;--panel2:#10245b;--line:#174aa5;--text:#f7f8ff;--muted:#c2c9e5;--blue:#04c9ff;--orange:#ff9d00}
+body{background:radial-gradient(ellipse at 48% 54%,#37108a 0,transparent 36%),radial-gradient(ellipse at 12% 16%,#063d9b 0,transparent 38%),#050a25}
+.topbar{height:auto;min-height:90px;padding:12px clamp(16px,3vw,48px);gap:16px;background:#030923;border-bottom:2px solid #064eaa;box-shadow:0 8px 30px #0008}
+.brand{font-size:clamp(18px,2.1vw,29px);white-space:nowrap}.brand-mark{width:46px;height:44px;border-radius:14px;background:linear-gradient(145deg,#ffb000,#ff7600);color:#07112f;box-shadow:0 0 18px #ff9b0055}
+.main-nav{display:flex;align-items:center;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}.main-nav::-webkit-scrollbar{display:none}
+.nav-tab{border:1px solid transparent;border-radius:28px;background:transparent;color:#f1f3ff;padding:11px 13px;font:700 13px/1.2 inherit;white-space:nowrap;cursor:pointer}
+.nav-tab.active,.nav-tab:hover{background:linear-gradient(120deg,#6926ff,#2638db);border-color:#7857ff;box-shadow:0 0 20px #543aff77}
+.home-view{padding-top:0}
+.home-heading{min-height:245px;margin:0 calc((min(1160px,100vw - 36px) - 100vw)/2) 22px;padding:28px max(30px,calc((100vw - 1160px)/2));display:flex;align-items:center;justify-content:space-between;gap:20px;position:relative;overflow:hidden;border:0;border-radius:0;border-bottom:2px solid #04bfff;background:linear-gradient(110deg,#071b61 0%,#0754bb 48%,#080e45 100%);box-shadow:inset 0 -25px 50px #31008a88}
+.home-heading:before{content:"";position:absolute;inset:auto -8% -60% 42%;height:170%;border:5px solid #ff9b00;border-radius:50%;transform:rotate(-12deg);box-shadow:0 0 20px #00d9ff,0 0 38px #ff9b00;pointer-events:none}
+.home-heading:after{content:"";position:absolute;inset:auto -4% -72% 48%;height:170%;border:3px solid #04d6ff;border-radius:50%;transform:rotate(-12deg);pointer-events:none}
+.home-hero-copy{position:relative;z-index:2;max-width:520px;border-left:9px solid #ffad00;padding-left:24px}
+.home-hero-copy h1{font-size:clamp(40px,5.5vw,68px);font-weight:900;font-style:italic;line-height:1;margin:0 0 10px;color:#fff}.home-hero-copy h1 b{color:#ff9b00}.home-hero-copy p{font-size:clamp(17px,2.3vw,27px);font-weight:650;line-height:1.25;margin:0;color:#fff}
+.home-hero-art{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:12px;width:min(52%,590px);min-width:350px;height:200px}
+.hero-media-grid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,78px);gap:8px;flex:1;transform:perspective(500px) rotateY(-8deg)}
+.hero-media-grid i{display:grid;place-items:center;border:2px solid #08cfff;border-radius:8px;background:linear-gradient(135deg,#123f9b,#08143e);font-style:normal;font-size:34px;box-shadow:0 0 12px #00bfff55}
+.hero-media-grid .media-clapper{color:#1be2ff;background:linear-gradient(135deg,#2226a0,#090b37)}.hero-media-grid .media-sport{background:linear-gradient(135deg,#168a39,#062b19)}.hero-media-grid .media-game{background:linear-gradient(135deg,#064b98,#101747)}.hero-media-grid .media-popcorn{background:linear-gradient(135deg,#ff8c00,#7d1a13)}.hero-media-grid .media-concert{background:linear-gradient(135deg,#b000ff,#26066a)}.hero-media-grid .media-nature{background:linear-gradient(135deg,#ff9c25,#0875b8)}
+.hero-remote{width:82px;height:170px;flex:none;border:3px solid #06caff;border-radius:18px;background:linear-gradient(145deg,#25345d,#05091e);box-shadow:0 0 20px #00cfff99,8px 12px 0 #ff9500;transform:rotate(20deg);display:flex;flex-direction:column;align-items:center;justify-content:space-around;color:#ffb000;font-size:24px}.hero-remote span{font-size:12px;color:#fff;letter-spacing:2px}
+.home-view .section-heading{margin:20px 0 14px}.home-view .section-heading h2{font-size:clamp(22px,2.8vw,30px);font-weight:850}
+.home-view .section-heading>div{border-left:6px solid #ff9b00;padding-left:13px}.home-view .section-heading .eyebrow{display:none}
+.home-channel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:12px}
+.home-channel-grid .channel-card{min-height:135px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;border:2px solid #08bfff;border-radius:20px;background:linear-gradient(145deg,#123c9a,#06123d);box-shadow:0 0 12px #00bfff66,inset 0 0 15px #1b4abf55;padding:12px}
+.home-channel-grid .channel-logo{width:64px;height:64px;border-radius:50%;padding:5px;background:#fff}
+.home-channel-grid .channel-info{width:100%}.home-channel-grid .channel-name{font-size:15px;font-weight:800;white-space:normal}
+.quick-heading{margin-top:25px!important}.quick-links{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.quick-link{min-height:125px;border-radius:22px;border:2px solid #527cff;background:linear-gradient(135deg,#123caa,#081447);color:#fff;font-size:clamp(15px,1.8vw,22px);font-weight:850;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 0 16px #395eff66;cursor:pointer}
+.quick-link span{font-size:40px}.quick-live{background:linear-gradient(135deg,#fa263b,#9e092e);border-color:#ff7285}.quick-events{background:linear-gradient(135deg,#ff9d00,#a33a00);border-color:#ffca48}.quick-movies,.quick-series{background:linear-gradient(135deg,#a52cff,#42118b);border-color:#c778ff}.quick-favorites{background:linear-gradient(135deg,#087fe9,#063a8e);border-color:#28caff}.quick-radio{background:linear-gradient(135deg,#00b75e,#00572e);border-color:#00ed88}
+.home-view~.hero{display:none}
+.button-primary{background:linear-gradient(110deg,#176cff,#4d28eb);box-shadow:0 0 16px #275fff66}
+@media(max-width:760px){.topbar{align-items:flex-start;flex-wrap:wrap}.main-nav{order:3;flex-basis:100%;width:100%;padding-bottom:3px}.topbar>.button{margin-left:auto}.home-heading{min-height:205px;padding:24px 20px;margin-left:-18px;margin-right:-18px}.home-hero-art{min-width:0;width:44%;height:150px}.hero-media-grid{grid-template-rows:repeat(2,55px);gap:5px}.hero-media-grid i{font-size:23px}.hero-remote{width:55px;height:125px;font-size:17px}.hero-remote span{font-size:9px}.home-hero-copy{padding-left:14px;border-left-width:6px}.home-channel-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.quick-links{grid-template-columns:repeat(2,minmax(0,1fr))}.quick-link{min-height:100px}.quick-link span{font-size:32px}}
+@media(max-width:430px){.home-heading{gap:8px}.home-hero-copy h1{font-size:36px}.home-hero-copy p{font-size:15px}.home-hero-art{width:40%}.hero-media-grid{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,40px)}.hero-remote{display:none}.home-channel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.home-channel-grid .channel-card{min-height:110px}.home-channel-grid .channel-logo{width:48px;height:48px}}

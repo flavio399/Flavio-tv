@@ -18,6 +18,8 @@
   let currentChannelId = null;
   let currentSourceIndex = 0;
   let playbackAttempt = 0;
+  let playbackFallbackTriggered = false;
+  let playbackTimer = null;
   let favoriteOnly = false;
   let channelMode = "all";
 
@@ -341,6 +343,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   function stopCurrentPlayback() {
     // Encerra completamente a transmissão anterior antes de iniciar outro canal.
+    if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
     els.player.pause();
     els.player.onerror = null;
     if (hls) { try { hls.stopLoad(); hls.detachMedia(); hls.destroy(); } catch (_) {} hls=null; }
@@ -353,6 +356,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const sources = channel.sources?.length ? channel.sources : [{url:channel.url,listName:"Fonte principal"}];
     if (sourceIndex >= sources.length) { els.status.textContent="Todas as fontes falharam"; return; }
     const attempt = ++playbackAttempt;
+    playbackFallbackTriggered = false;
     stopCurrentPlayback();
     els.title.textContent=channel.name; currentChannelId=channel.id; currentSourceIndex=sourceIndex;
     updateChannelNavigation(); updateSourceButton(); els.empty.style.display="none"; render();
@@ -360,12 +364,33 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.status.textContent=isFallback?"Tentando fonte alternativa...":"Conectando...";
     els.message.textContent="Fonte "+(sourceIndex+1)+" de "+sources.length+": "+(source.listName||"Transmissão");
     const failOver=()=>{
-      if(attempt!==playbackAttempt)return;
-      if(sourceIndex+1<sources.length){els.status.textContent="Fonte indisponível; tentando alternativa...";setTimeout(()=>{if(attempt===playbackAttempt)playChannel(channel,sourceIndex+1,true);},500);}
-      else els.status.textContent="Falha nesta fonte e nas alternativas";
+      if(attempt!==playbackAttempt || playbackFallbackTriggered)return;
+      playbackFallbackTriggered = true;
+      if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
+      if(sourceIndex+1<sources.length){
+        els.status.textContent="Fonte indisponível; tentando alternativa...";
+        els.message.textContent="A fonte "+(sourceIndex+1)+" não respondeu. Testando a próxima fonte.";
+        setTimeout(()=>{if(attempt===playbackAttempt)playChannel(channel,sourceIndex+1,true);},500);
+      } else {
+        els.status.textContent="Não foi possível reproduzir";
+        els.message.textContent="Todas as "+sources.length+" fontes falharam. Verifique a conexão ou tente novamente mais tarde.";
+      }
     };
     const url=source.url;
     els.player.onerror=()=>failOver();
+    els.player.onplaying=()=>{
+      if(attempt!==playbackAttempt)return;
+      if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
+      els.status.textContent="Reproduzindo";
+      els.message.textContent="Ao vivo · "+(source.listName||"Transmissão");
+    };
+    els.player.onwaiting=()=>{
+      if(attempt===playbackAttempt && !playbackFallbackTriggered) els.status.textContent="Carregando transmissão...";
+    };
+    // Evita deixar o player preso indefinidamente numa fonte que não inicia.
+    playbackTimer=setTimeout(()=>{
+      if(attempt===playbackAttempt && els.player.readyState<2) failOver();
+    },20000);
     if(/\.mpd($|[?#])/i.test(url)&&window.dashjs){
       dash=dashjs.MediaPlayer().create();
       dash.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED,()=>{

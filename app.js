@@ -830,6 +830,22 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         return rect.width > 0 && rect.height > 0 && getComputedStyle(element).visibility !== "hidden";
       });
   }
+  // Controles explícitos de rolagem para controles de Smart TV.
+  const channelScrollControls = document.createElement("div");
+  channelScrollControls.className = "channel-scroll-controls";
+  channelScrollControls.innerHTML = '<button type="button" class="button button-outline" id="channels-scroll-up">▲ Canais anteriores</button><button type="button" class="button button-primary" id="channels-scroll-down">▼ Mais canais</button>';
+  $("channels").before(channelScrollControls);
+  const scrollChannelList = direction => {
+    const panel = $("channels");
+    if (!panel) return;
+    const amount = Math.max(220, Math.round(panel.clientHeight * 0.72));
+    panel.scrollTop = Math.max(0, Math.min(panel.scrollHeight, panel.scrollTop + direction * amount));
+    const visible = [...panel.querySelectorAll(".channel-card > button")];
+    const target = visible.find(button => { const rect = button.getBoundingClientRect(), bounds = panel.getBoundingClientRect(); return rect.bottom > bounds.top + 8 && rect.top < bounds.bottom - 8; });
+    if (target) target.focus({preventScroll:true});
+  };
+  $("channels-scroll-up").addEventListener("click", () => scrollChannelList(-1));
+  $("channels-scroll-down").addEventListener("click", () => scrollChannelList(1));
   // Mantém o canal focado visível dentro da lista rolável, inclusive em controles de Smart TV.
   $("channels").addEventListener("focusin", event => {
     const focused = event.target.closest(".channel-card");
@@ -970,6 +986,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (active?.tagName === "VIDEO") return;
       event.preventDefault();
       const direction = key.replace("Arrow","").toLowerCase();
+      const panel = $("channels");
+      if ((direction === "up" || direction === "down") && panel && !$("live-view").hidden && (panel.contains(active) || active?.closest(".channel-scroll-controls"))) {
+        scrollChannelList(direction === "down" ? 1 : -1);
+        return;
+      }
       if ((direction === "up" || direction === "down") && moveChannelRemoteFocus(direction)) return;
       moveRemoteFocus(direction);
     } else if (key === "Enter" && active && active !== document.body && active !== document.documentElement) {

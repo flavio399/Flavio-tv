@@ -351,3 +351,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* Controles da tela cheia ocultos por padrão; aparecem ao tocar/clicar e somem após inatividade */
 .player-wrap:fullscreen .fullscreen-tools,.player-wrap:-webkit-full-screen .fullscreen-tools{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility .22s ease;}
 .player-wrap:fullscreen.controls-visible .fullscreen-tools,.player-wrap:-webkit-full-screen.controls-visible .fullscreen-tools{opacity:1;visibility:visible;pointer-events:auto;}
+
+/* Visibilidade robusta dos controles em tela cheia */
+.player-wrap:fullscreen .fullscreen-tools,.player-wrap:-webkit-full-screen .fullscreen-tools{opacity:1!important;visibility:visible!important;pointer-events:auto!important;}
+.player-wrap:fullscreen.controls-hidden .fullscreen-tools,.player-wrap:-webkit-full-screen.controls-hidden .fullscreen-tools{opacity:0!important;visibility:hidden!important;pointer-events:none!important;}

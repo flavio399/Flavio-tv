@@ -478,6 +478,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const index = channels.findIndex(channel => channel.id === currentChannelId);
     if (index >= 0 && index < channels.length - 1) playChannel(channels[index + 1]);
   });
+  const playerWrap=$("player-wrap");
   let fullscreenControlsTimer = null;
   const showFullscreenControls = () => {
     if (!(document.fullscreenElement === playerWrap || playerWrap.matches(":fullscreen") || playerWrap.matches(":-webkit-full-screen"))) return;
@@ -496,7 +497,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   document.addEventListener("webkitfullscreenchange", () => {
     if (!playerWrap.matches(":-webkit-full-screen")) { playerWrap.classList.remove("controls-visible"); if (fullscreenControlsTimer) clearTimeout(fullscreenControlsTimer); }
   });
-  const playerWrap=$("player-wrap");
   $("close-player-overlay").addEventListener("click",()=>playerWrap.classList.remove("player-overlay-open"));
   $("fullscreen-open").addEventListener("click",async()=>{try{if(playerWrap.requestFullscreen)await playerWrap.requestFullscreen();else if(playerWrap.webkitRequestFullscreen)playerWrap.webkitRequestFullscreen();}catch(error){els.message.textContent="A tela cheia não está disponível neste navegador.";}});
   $("fs-exit").addEventListener("click",()=>{if(document.fullscreenElement)document.exitFullscreen?.();else playerWrap.webkitExitFullscreen?.();});

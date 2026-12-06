@@ -10,6 +10,7 @@
   let lists = load("flavio-tv-lists", []);
   let channels = load("flavio-tv-channels", []);
   let favorites = new Set(load("flavio-tv-favorites", []));
+  let categoryNames = load("flavio-tv-category-names", {});
   let hls = null;
   let dash = null;
   let currentChannelId = null;
@@ -21,6 +22,7 @@
     localStorage.setItem("flavio-tv-lists", JSON.stringify(lists));
     localStorage.setItem("flavio-tv-channels", JSON.stringify(channels));
     localStorage.setItem("flavio-tv-favorites", JSON.stringify([...favorites]));
+    localStorage.setItem("flavio-tv-category-names", JSON.stringify(categoryNames));
   }
   function safeId(value) {
     let hash = 2166136261;
@@ -147,7 +149,7 @@
     } else card.append(logo);
     const info=document.createElement("div"); info.className="channel-info";
     const title=document.createElement("div"); title.className="channel-name"; title.textContent=channel.name;
-    const meta=document.createElement("div"); meta.className="channel-meta"; meta.textContent=channel.group + ((channel.sources?.length > 1) ? " • "+channel.sources.length+" fontes" : "");
+    const meta=document.createElement("div"); meta.className="channel-meta"; meta.textContent=(categoryNames[channel.group] || channel.group) + ((channel.sources?.length > 1) ? " • "+channel.sources.length+" fontes" : "");
     info.append(title,meta);
     const play=document.createElement("button"); play.type="button"; play.className="channel-card"; play.style.cssText="padding:0;border:0;background:none;min-width:0;flex:1";
     play.append(info); play.addEventListener("click",()=>playChannel(channel));
@@ -174,7 +176,7 @@
     const currentCategory=els.category.value, currentList=els.listFilter.value;
     const groups=[...new Set(channels.map(c=>c.group))].sort((a,b)=>a.localeCompare(b));
     els.category.replaceChildren(new Option("Todas as categorias",""));
-    groups.forEach(g=>els.category.add(new Option(g,g)));
+    groups.forEach(g=>els.category.add(new Option(categoryNames[g] || g,g)));
     els.category.value=groups.includes(currentCategory)?currentCategory:"";
     els.listFilter.replaceChildren(new Option("Todas as listas",""));
     lists.forEach(l=>els.listFilter.add(new Option(l.name,l.id)));
@@ -264,7 +266,7 @@
   // Backup portátil: os dados ficam neste aparelho até serem exportados/importados.
   $("export-backup").addEventListener("click", () => {
     if (!lists.length && !channels.length) { alert("Não há listas para exportar."); return; }
-    const backup = { app: "FLAVIO-TV", version: 1, exportedAt: new Date().toISOString(), lists, channels, favorites: [...favorites] };
+    const backup = { app: "FLAVIO-TV", version: 1, exportedAt: new Date().toISOString(), lists, channels, favorites: [...favorites], categoryNames };
     const blob = new Blob([JSON.stringify(backup, null, 2)], {type:"application/json"});
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -282,7 +284,7 @@
           !Array.isArray(backup.lists) || !Array.isArray(backup.channels) ||
           !Array.isArray(backup.favorites)) throw new Error("Este arquivo não é um backup válido do FLÁVIO TV.");
       if (!confirm("A restauração substituirá as listas, os canais e os favoritos deste iPhone. Continuar?")) return;
-      lists = backup.lists; channels = backup.channels.map(channel=>({...channel,sources:channel.sources?.length?channel.sources:[{url:channel.url,listId:channel.listId,listName:backup.lists.find(item=>item.id===channel.listId)?.name||"Fonte"}]})); favorites = new Set(backup.favorites);
+      lists = backup.lists; channels = backup.channels.map(channel=>({...channel,sources:channel.sources?.length?channel.sources:[{url:channel.url,listId:channel.listId,listName:backup.lists.find(item=>item.id===channel.listId)?.name||"Fonte"}]})); favorites = new Set(backup.favorites); categoryNames = backup.categoryNames || {};
       save(); render();
       alert("Backup restaurado. Seus canais já estão disponíveis na lista.");
     } catch (error) { alert(error.message || "Não foi possível ler o backup."); }
@@ -290,6 +292,16 @@
   });
   $("search").addEventListener("input", render);
   $("category").addEventListener("change", render);
+  $("edit-category").addEventListener("click", () => {
+    const group = els.category.value;
+    if (!group) { alert("Selecione primeiro uma categoria para renomear."); return; }
+    const currentName = categoryNames[group] || group;
+    const nextName = prompt("Digite o novo nome da categoria. Deixe em branco para restaurar o nome original:", currentName);
+    if (nextName === null) return;
+    if (!nextName.trim()) delete categoryNames[group];
+    else categoryNames[group] = nextName.trim();
+    save(); render();
+  });
   $("list-filter").addEventListener("change", () => { els.search.value = ""; els.category.value = ""; render(); });
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
   render();

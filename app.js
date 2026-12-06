@@ -352,10 +352,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.player.removeAttribute("src");
     els.player.load();
   }
-  function playChannel(channel, sourceIndex = 0, isFallback = false) {
+  function playChannel(channel, sourceIndex = 0, isFallback = false, triedChannelIds = []) {
     const sources = channel.sources?.length ? channel.sources : [{url:channel.url,listName:"Fonte principal"}];
     if (sourceIndex >= sources.length) { els.status.textContent="Todas as fontes falharam"; return; }
     const attempt = ++playbackAttempt;
+    const tried = new Set([...triedChannelIds, channel.id]);
+    let playbackStarted = false;
     playbackFallbackTriggered = false;
     stopCurrentPlayback();
     els.title.textContent=channel.name; currentChannelId=channel.id; localStorage.setItem("flavio-tv-last-channel-id", channel.id); currentSourceIndex=sourceIndex;
@@ -370,10 +372,19 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if(sourceIndex+1<sources.length){
         els.status.textContent="Fonte indisponível; tentando alternativa...";
         els.message.textContent="A fonte "+(sourceIndex+1)+" não respondeu. Testando a próxima fonte.";
-        setTimeout(()=>{if(attempt===playbackAttempt)playChannel(channel,sourceIndex+1,true);},500);
+        setTimeout(()=>{if(attempt===playbackAttempt)playChannel(channel,sourceIndex+1,true,[...tried]);},500);
       } else {
-        els.status.textContent="Não foi possível reproduzir";
-        els.message.textContent="Todas as "+sources.length+" fontes falharam. Verifique a conexão ou tente novamente mais tarde.";
+        const candidates = channels.filter(item => !isAdultChannel(item) && !tried.has(item.id));
+        if (candidates.length) {
+          const currentIndex = channels.findIndex(item => item.id === channel.id);
+          const nextChannel = channels.slice(currentIndex + 1).find(item => candidates.some(candidate => candidate.id === item.id)) || candidates[0];
+          els.status.textContent="Canal indisponível; tentando outro...";
+          els.message.textContent=channel.name+" não iniciou. Testando "+nextChannel.name+".";
+          setTimeout(()=>{if(attempt===playbackAttempt)playChannel(nextChannel,0,true,[...tried]);},500);
+        } else {
+          els.status.textContent="Nenhum canal conseguiu iniciar";
+          els.message.textContent="As fontes e os canais disponíveis foram testados. Escolha outro canal ou tente novamente mais tarde.";
+        }
       }
     };
     const url=source.url;
@@ -381,6 +392,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.player.onplaying=()=>{
       if(attempt!==playbackAttempt)return;
       if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
+      playbackStarted = true;
       els.status.textContent="Reproduzindo";
       els.message.textContent="Ao vivo · "+(source.listName||"Transmissão");
     };
@@ -389,14 +401,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     };
     // Evita deixar o player preso indefinidamente numa fonte que não inicia.
     playbackTimer=setTimeout(()=>{
-      if(attempt===playbackAttempt && els.player.readyState<2) failOver();
+      if(attempt===playbackAttempt && !playbackStarted) failOver();
     },20000);
     if(/\.mpd($|[?#])/i.test(url)&&window.dashjs){
       dash=dashjs.MediaPlayer().create();
       dash.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED,()=>{
         if(attempt!==playbackAttempt)return;
-        els.status.textContent="Reproduzindo";
-        els.player.play().catch(()=>{});
+        els.player.play().catch(()=>{if(attempt===playbackAttempt)failOver();});
       });
       dash.on(dashjs.MediaPlayer.events.ERROR,()=>{if(attempt===playbackAttempt)failOver();});
       dash.initialize(els.player,url,true);
@@ -404,8 +415,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       hls=new Hls({enableWorker:true});
       hls.on(Hls.Events.MANIFEST_PARSED,()=>{
         if(attempt!==playbackAttempt)return;
-        els.status.textContent="Reproduzindo";
-        els.player.play().catch(()=>{});
+        els.player.play().catch(()=>{if(attempt===playbackAttempt)failOver();});
       });
       hls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)failOver();});
       hls.loadSource(url);
@@ -413,7 +423,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }else{
       els.player.src=url;
       els.player.play().then(()=>{
-        if(attempt===playbackAttempt)els.status.textContent="Reproduzindo";
+        // O status "Reproduzindo" só é confirmado pelo evento onplaying.
       }).catch(()=>{if(attempt===playbackAttempt)failOver();});
     }
   }

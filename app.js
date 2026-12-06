@@ -33,7 +33,8 @@
     return (hash>>>0).toString(16);
   }
   function parseM3U(text, listId, listName = "Fonte") {
-    const lines = text.replace(/^\uFEFF/,"").split(/\r?\n/);
+    const lines = text.replace(/^\uFEFF/,"").split(/\r?
+/);
     const found = [];
     let meta = null;
     for (const raw of lines) {
@@ -65,7 +66,8 @@
       channel.url = channel.sources[0].url;
       found.push(channel);
     };
-    text.replace(/^\uFEFF/, "").split(/\r?\n/).forEach(raw => {
+    text.replace(/^\uFEFF/, "").split(/\r?
+/).forEach(raw => {
       const line = raw.trim();
       if (!line || line.startsWith("#")) return;
       const colon = line.indexOf(":");
@@ -164,7 +166,8 @@
       if(!parsed.length) throw new Error("A fonte não retornou canais em formato M3U.");
       lists.push({id:"default-brazil",name:"Brasil (lista pública)",source:DEFAULT_LIST,count:parsed.length});
       mergeChannels(parsed); save(); render(); button.textContent="Lista Brasil carregada";
-    } catch(error) { alert("Não foi possível carregar a lista Brasil: "+error.message+"\\nVocê pode tentar importar o arquivo M3U manualmente."); button.disabled=false; button.textContent="Carregar lista Brasil"; }
+    } catch(error) { alert("Não foi possível carregar a lista Brasil: "+error.message+"\
+Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; button.textContent="Carregar lista Brasil"; }
   });
   ["close-dialog","cancel-dialog"].forEach(id => $(id).addEventListener("click",()=>els.dialog.close()));
   els.form.addEventListener("submit", async (event) => {
@@ -423,7 +426,7 @@
   const tmdbKey = $("tmdb-key"), catalogGrid = $("catalog-grid"), catalogMessage = $("catalog-message");
   const tmdbImage = path => path ? "https://image.tmdb.org/t/p/w500"+path : "";
   const addonUrlInput = $("addon-url"), addonMessage = $("addon-message"), addonList = $("addon-list");
-  function addonBase(url) { return url.trim().replace(/\\/+$/, "").replace(/\\/manifest\\.json$/i, ""); }
+  function addonBase(url) { return url.trim().replace(/\/+$/, "").replace(/\/manifest\.json$/i, ""); }
   function renderAddons() {
     addonList.replaceChildren();
     if (!addonSources.length) { addonMessage.textContent = "Nenhum add-on cadastrado. Adicione um endereço manifest.json autorizado."; return; }
@@ -438,7 +441,7 @@
   }
   $("add-addon").addEventListener("click",async()=>{
     const raw=addonUrlInput.value.trim();
-    if(!/^https?:\\/\\//i.test(raw)){addonMessage.textContent="Informe um endereço HTTPS ou HTTP válido do manifest.json.";return;}
+    if(!/^https?:\/\//i.test(raw)){addonMessage.textContent="Informe um endereço HTTPS ou HTTP válido do manifest.json.";return;}
     const base=addonBase(raw);
     addonMessage.textContent="Validando add-on...";
     try {
@@ -462,7 +465,7 @@
         if(!response.ok) continue;
         const data=await response.json();
         (data.streams||[]).forEach(stream=>{
-          if(stream.url && /^https?:\\/\\//i.test(stream.url)) streams.push({...stream, addonName:addon.name});
+          if(stream.url && /^https?:\/\//i.test(stream.url)) streams.push({...stream, addonName:addon.name});
         });
       } catch(error) { console.warn("Falha ao consultar add-on",addon.name,error); }
     }
@@ -546,7 +549,11 @@
       const overview=document.createElement("p"); overview.textContent=data.overview||"Sinopse não disponível.";
       const cast=document.createElement("p"); cast.className="detail-muted";
       cast.textContent="Elenco: "+(data.credits?.cast||[]).slice(0,5).map(person=>person.name).join(", ");
-      info.append(heading,tagline,facts,overviewTitle,overview,cast); layout.append(poster,info); detailBody.append(layout);\n      const externalResponse=await fetch("https://api.themoviedb.org/3/"+type+"/"+item.id+"/external_ids?api_key="+encodeURIComponent(key));\n      const externalIds=externalResponse.ok?await externalResponse.json():{};\n      if(externalIds.imdb_id) await showAddonChoices(type,externalIds.imdb_id,data.title||data.name||"Título",detailBody);\n      else { const missing=document.createElement("p"); missing.className="muted small"; missing.textContent="Não há identificador IMDb disponível para consultar os add-ons."; detailBody.append(missing); }
+      info.append(heading,tagline,facts,overviewTitle,overview,cast); layout.append(poster,info); detailBody.append(layout);
+      const externalResponse=await fetch("https://api.themoviedb.org/3/"+type+"/"+item.id+"/external_ids?api_key="+encodeURIComponent(key));
+      const externalIds=externalResponse.ok?await externalResponse.json():{};
+      if(externalIds.imdb_id) await showAddonChoices(type,externalIds.imdb_id,data.title||data.name||"Título",detailBody);
+      else { const missing=document.createElement("p"); missing.className="muted small"; missing.textContent="Não há identificador IMDb disponível para consultar os add-ons."; detailBody.append(missing); }
       if(type==="tv" && Array.isArray(data.seasons) && data.seasons.length) {
         const section=document.createElement("section"); section.className="detail-seasons";
         const seasonHeading=document.createElement("h3"); seasonHeading.textContent="Temporadas";
@@ -563,7 +570,9 @@
               const row=document.createElement("article"); row.className="episode-row";
               const name=document.createElement("strong"); name.textContent=ep.episode_number+". "+ep.name;
               const desc=document.createElement("p"); desc.textContent=ep.overview||"Descrição não disponível.";
-              const playEpisode=document.createElement("button"); playEpisode.type="button"; playEpisode.className="button button-outline episode-play"; playEpisode.textContent="Buscar reprodução";\n              playEpisode.addEventListener("click",()=>showAddonChoices("tv",externalIds.imdb_id+":"+number+":"+ep.episode_number,(data.name||"Série")+" · "+name.textContent,row));\n              row.append(name,desc,playEpisode); episodes.append(row);
+              const playEpisode=document.createElement("button"); playEpisode.type="button"; playEpisode.className="button button-outline episode-play"; playEpisode.textContent="Buscar reprodução";
+              playEpisode.addEventListener("click",()=>showAddonChoices("tv",externalIds.imdb_id+":"+number+":"+ep.episode_number,(data.name||"Série")+" · "+name.textContent,row));
+              row.append(name,desc,playEpisode); episodes.append(row);
             });
             if(!season.episodes?.length) episodes.textContent="Nenhum episódio listado para esta temporada.";
           } catch(error) { episodes.textContent=error.message; }

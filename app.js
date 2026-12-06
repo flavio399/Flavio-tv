@@ -830,6 +830,21 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         return rect.width > 0 && rect.height > 0 && getComputedStyle(element).visibility !== "hidden";
       });
   }
+  // Mantém o canal focado visível dentro da lista rolável, inclusive em controles de Smart TV.
+  $("channels").addEventListener("focusin", event => {
+    const focused = event.target.closest(".channel-card");
+    const container = $("channels");
+    if (!focused || !container) return;
+    requestAnimationFrame(() => {
+      const itemRect = focused.getBoundingClientRect();
+      const boxRect = container.getBoundingClientRect();
+      if (itemRect.bottom > boxRect.bottom) {
+        container.scrollTop += itemRect.bottom - boxRect.bottom + 18;
+      } else if (itemRect.top < boxRect.top) {
+        container.scrollTop -= boxRect.top - itemRect.top + 18;
+      }
+    });
+  });
   function moveRemoteFocus(direction) {
     const items = remoteFocusableElements();
     if (!items.length) return;

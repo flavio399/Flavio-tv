@@ -18,6 +18,7 @@
   let currentChannelId = null;
   let currentSourceIndex = 0;
   let playbackAttempt = 0;
+  let favoriteOnly = false;
 
   function load(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
   function save() {
@@ -222,7 +223,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const visible = channels.filter(c => adultUnlocked
       ? isAdultChannel(c)
       : !isAdultChannel(c) && (!term || c.name.toLocaleLowerCase("pt-BR").includes(term)) &&
-        (!category || c.group === category) && (!listId || c.listId === listId || (c.sources || []).some(source => source.listId === listId))
+        (!favoriteOnly || favorites.has(c.id)) && (!category || c.group === category) && (!listId || c.listId === listId || (c.sources || []).some(source => source.listId === listId))
     );
     els.count.textContent = channels.length+" canais";
     els.channels.replaceChildren();
@@ -231,7 +232,32 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       empty.textContent=channels.length ? "Nenhum canal corresponde aos filtros." : "Adicione uma lista M3U para carregar seus canais.";
       els.channels.append(empty);
     } else visible.forEach(channel => els.channels.append(channelCard(channel)));
-    renderLists(); renderFilters(); updateChannelNavigation();
+    renderLists(); renderFilters(); updateChannelNavigation(); renderHomeChannels();
+  }
+  function renderHomeChannels() {
+    const target = $("home-channels");
+    if (!target) return;
+    target.replaceChildren();
+    const featured = channels.filter(channel => !isAdultChannel(channel)).slice(0, 12);
+    if (!featured.length) {
+      const empty = document.createElement("div"); empty.className = "empty-state";
+      empty.textContent = "Adicione uma lista M3U para ver seus canais nesta página.";
+      target.append(empty); return;
+    }
+    featured.forEach(channel => {
+      const card = document.createElement("button"); card.type = "button"; card.className = "home-channel-card";
+      const logoWrap = document.createElement("span"); logoWrap.className = "home-channel-logo";
+      if (channel.logo) {
+        const image = document.createElement("img"); image.src = channel.logo; image.alt = ""; image.loading = "lazy";
+        image.onerror = () => { image.remove(); logoWrap.textContent = "▶"; };
+        logoWrap.append(image);
+      } else logoWrap.textContent = "▶";
+      const name = document.createElement("span"); name.className = "home-channel-name"; name.textContent = channel.name;
+      const play = document.createElement("span"); play.className = "home-channel-play"; play.textContent = "▶";
+      card.append(logoWrap, name, play);
+      card.addEventListener("click", () => { setView("live"); playChannel(channel); playerWrap.classList.add("player-overlay-open"); });
+      target.append(card);
+    });
   }
   function channelCard(channel) {
     const card=document.createElement("div"); card.className="channel-card"+(channel.id===currentChannelId?" active":"");
@@ -607,9 +633,28 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     } catch(error) { detailBody.replaceChildren(); const message=document.createElement("p");message.className="error";message.textContent=error.message;detailBody.append(message); }
   }
   function setView(view) {
+    if (view === "settings") {
+      $("lists").scrollIntoView({behavior:"smooth",block:"start"});
+      view = "home";
+    }
     const catalog = view==="movies" || view==="series";
-    $("live-view").hidden=catalog; $("catalog-view").hidden=!catalog;
-    document.querySelectorAll(".nav-tab").forEach(button=>button.classList.toggle("active",button.dataset.view===view));
+    const live = view==="live" || view==="favorites";
+    favoriteOnly = view === "favorites";
+    $("home-view").hidden = view !== "home";
+    $("live-view").hidden = !live;
+    $("catalog-view").hidden = !catalog;
+    document.querySelectorAll("[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));
+    if (view === "favorites") {
+      $("now-title").textContent = "Meus Favoritos";
+      $("search").value = "";
+      $("category").value = "";
+      $("list-filter").value = "";
+      render();
+    } else if (view === "live") {
+      $("now-title").textContent = currentChannelId ? $("now-title").textContent : "Selecione um canal";
+      $("search").value = "";
+      render();
+    }
     if(catalog) {
       catalogType=view==="movies"?"movie":"tv";
       $("catalog-heading").textContent=view==="movies"?"Filmes":"Séries";
@@ -617,7 +662,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       loadCatalog();
     }
   }
-  document.querySelectorAll(".nav-tab").forEach(button=>button.addEventListener("click",()=>setView(button.dataset.view)));
+  document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>setView(button.dataset.view)));
   $("save-tmdb-key").addEventListener("click",()=>{
     const key=tmdbKey.value.trim();
     if(!key){catalogMessage.textContent="Cole sua chave de API antes de salvar.";return;}
@@ -630,5 +675,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   $("catalog-search").addEventListener("keydown",event=>{if(event.key==="Enter")loadCatalog(event.target.value.trim());});
   $("catalog-home-button").addEventListener("click",()=>{$("catalog-search").value="";loadCatalog();});
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+  setView("home");
   render();
 })();

@@ -347,3 +347,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .player-wrap:fullscreen .fullscreen-tools,.player-wrap:-webkit-full-screen .fullscreen-tools{left:0;right:0;bottom:3px;gap:6px;justify-content:center;flex-wrap:nowrap;padding:5px 8px;z-index:10;background:linear-gradient(transparent,#020817aa);}
 .player-wrap:fullscreen .fullscreen-tools button,.player-wrap:-webkit-full-screen .fullscreen-tools button{min-height:28px;padding:4px 9px;font-size:11px;line-height:1.1;border-radius:7px;background:#07111fc9;border-color:#ffffff44;white-space:nowrap;}
 @media(max-width:700px){.player-wrap:fullscreen .fullscreen-tools,.player-wrap:-webkit-full-screen .fullscreen-tools{gap:4px;padding:4px 5px;bottom:2px}.player-wrap:fullscreen .fullscreen-tools button,.player-wrap:-webkit-full-screen .fullscreen-tools button{min-height:25px;padding:3px 6px;font-size:10px;}}
+
+/* Controles da tela cheia ocultos por padrão; aparecem ao tocar/clicar e somem após inatividade */
+.player-wrap:fullscreen .fullscreen-tools,.player-wrap:-webkit-full-screen .fullscreen-tools{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility .22s ease;}
+.player-wrap:fullscreen.controls-visible .fullscreen-tools,.player-wrap:-webkit-full-screen.controls-visible .fullscreen-tools{opacity:1;visibility:visible;pointer-events:auto;}

@@ -12,6 +12,8 @@
   let favorites = new Set(load("flavio-tv-favorites", []));
   let hls = null;
   let currentChannelId = null;
+  let currentSourceIndex = 0;
+  let playbackAttempt = 0;
 
   function load(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
   function save() {
@@ -24,7 +26,7 @@
     for (let i=0;i<value.length;i++) { hash ^= value.charCodeAt(i); hash = Math.imul(hash,16777619); }
     return (hash>>>0).toString(16);
   }
-  function parseM3U(text, listId) {
+  function parseM3U(text, listId, listName = "Fonte") {
     const lines = text.replace(/^\uFEFF/,"").split(/\r?\n/);
     const found = [];
     let meta = null;
@@ -40,11 +42,25 @@
         };
         meta = {name:name || "Canal sem nome", logo:attr("tvg-logo"), group:attr("group-title") || "Outros"};
       } else if (!line.startsWith("#") && meta) {
-        found.push({id:listId+"-"+safeId(line+"|"+meta.name), listId, name:meta.name, logo:meta.logo, group:meta.group, url:line});
+        found.push({id:listId+"-"+safeId(line+"|"+meta.name), listId, name:meta.name, logo:meta.logo, group:meta.group, url:line, sources:[{url:line,listId,listName}]});
         meta = null;
       }
     }
     return found;
+  }
+  channels = channels.map(channel => ({...channel, sources: Array.isArray(channel.sources) && channel.sources.length ? channel.sources : [{url:channel.url,listId:channel.listId,listName:lists.find(item=>item.id===channel.listId)?.name || "Fonte"}]}));
+  function channelKey(channel) {
+    const clean = value => (value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLocaleLowerCase("pt-BR");
+    return clean(channel.name) + "|" + clean(channel.group || "Outros");
+  }
+  function mergeChannels(parsed) {
+    parsed.forEach(incoming => {
+      const existing = channels.find(channel => channelKey(channel) === channelKey(incoming));
+      if (!existing) { channels.push(incoming); return; }
+      existing.sources = existing.sources || [{url:existing.url,listId:existing.listId,listName:lists.find(item=>item.id===existing.listId)?.name || "Fonte"}];
+      (incoming.sources || []).forEach(source => { if (!existing.sources.some(item=>item.url===source.url)) existing.sources.push(source); });
+      if (!existing.logo && incoming.logo) existing.logo = incoming.logo;
+    });
   }
   function openDialog() { els.error.textContent=""; els.form.reset(); els.proxy.value=localStorage.getItem("flavio-tv-proxy") || ""; els.dialog.showModal(); }
   els.proxy.addEventListener("change",()=>localStorage.setItem("flavio-tv-proxy",els.proxy.value.trim()));
@@ -54,10 +70,10 @@
     const button=$("load-brazil"); button.disabled=true; button.textContent="Carregando...";
     try {
       const text=await fetchText(DEFAULT_LIST);
-      const parsed=parseM3U(text,"default-brazil");
+      const parsed=parseM3U(text,"default-brazil","Brasil (lista pública)");
       if(!parsed.length) throw new Error("A fonte não retornou canais em formato M3U.");
       lists.push({id:"default-brazil",name:"Brasil (lista pública)",source:DEFAULT_LIST,count:parsed.length});
-      channels=channels.concat(parsed); save(); render(); button.textContent="Lista Brasil carregada";
+      mergeChannels(parsed); save(); render(); button.textContent="Lista Brasil carregada";
     } catch(error) { alert("Não foi possível carregar a lista Brasil: "+error.message+"\\nVocê pode tentar importar o arquivo M3U manualmente."); button.disabled=false; button.textContent="Carregar lista Brasil"; }
   });
   ["close-dialog","cancel-dialog"].forEach(id => $(id).addEventListener("click",()=>els.dialog.close()));
@@ -71,10 +87,10 @@
     try {
       const text = file ? await file.text() : await fetchText(url);
       const id = "list-"+Date.now();
-      const parsed = parseM3U(text,id);
+      const parsed = parseM3U(text,id,name);
       if (!parsed.length) throw new Error("Não encontrei canais no arquivo. Verifique se é uma lista M3U válida.");
       lists.push({id,name,source:file ? file.name : url,count:parsed.length});
-      channels = channels.filter(c => c.listId !== id).concat(parsed);
+      mergeChannels(parsed);
       save(); render(); els.dialog.close();
     } catch (error) { els.error.textContent = error.message || "Não foi possível importar a lista."; }
   });
@@ -97,7 +113,7 @@
     const listId = els.listFilter.value;
     const visible = channels.filter(c =>
       (!term || c.name.toLocaleLowerCase("pt-BR").includes(term)) &&
-      (!category || c.group === category) && (!listId || c.listId === listId)
+      (!category || c.group === category) && (!listId || (c.sources || []).some(source => source.listId === listId))
     );
     els.count.textContent = channels.length+" canais";
     els.channels.replaceChildren();
@@ -117,7 +133,7 @@
     } else card.append(logo);
     const info=document.createElement("div"); info.className="channel-info";
     const title=document.createElement("div"); title.className="channel-name"; title.textContent=channel.name;
-    const meta=document.createElement("div"); meta.className="channel-meta"; meta.textContent=channel.group;
+    const meta=document.createElement("div"); meta.className="channel-meta"; meta.textContent=channel.group + ((channel.sources?.length > 1) ? " • "+channel.sources.length+" fontes" : "");
     info.append(title,meta);
     const play=document.createElement("button"); play.type="button"; play.className="channel-card"; play.style.cssText="padding:0;border:0;background:none;min-width:0;flex:1";
     play.append(info); play.addEventListener("click",()=>playChannel(channel));
@@ -133,7 +149,10 @@
       const info=document.createElement("div");const title=document.createElement("strong");title.textContent=list.name;
       const detail=document.createElement("small");detail.textContent=list.count+" canais • "+list.source;info.append(title,detail);
       const remove=document.createElement("button");remove.className="remove-list";remove.textContent="Remover";
-      remove.addEventListener("click",()=>{if(!confirm("Remover esta lista e seus canais?"))return;channels=channels.filter(c=>c.listId!==list.id);lists=lists.filter(l=>l.id!==list.id);save();render();});
+      remove.addEventListener("click",()=>{if(!confirm("Remover esta lista e os endereços dela nos canais?"))return;
+        channels=channels.map(channel=>({...channel,sources:(channel.sources||[]).filter(source=>source.listId!==list.id)})).filter(channel=>channel.sources.length);
+        channels.forEach(channel=>{channel.url=channel.sources[0].url;channel.listId=channel.sources[0].listId;});
+        lists=lists.filter(l=>l.id!==list.id);save();render();});
       item.append(info,remove);els.lists.append(item);
     });
   }
@@ -147,22 +166,41 @@
     lists.forEach(l=>els.listFilter.add(new Option(l.name,l.id)));
     els.listFilter.value=lists.some(l=>l.id===currentList)?currentList:"";
   }
-  function playChannel(channel) {
+  function playChannel(channel, sourceIndex = 0, isFallback = false) {
+    const sources = channel.sources?.length ? channel.sources : [{url:channel.url,listName:"Fonte principal"}];
+    if (sourceIndex >= sources.length) { els.status.textContent="Todas as fontes falharam"; return; }
+    const attempt = ++playbackAttempt;
     if (hls) { hls.destroy(); hls=null; }
     els.player.pause(); els.player.removeAttribute("src"); els.player.load();
-    els.title.textContent=channel.name; els.status.textContent="Conectando...";
-    currentChannelId = channel.id;
-    updateChannelNavigation();
-    els.empty.style.display="none"; els.message.textContent="Se a reprodução falhar, a fonte pode estar indisponível, exigir autenticação ou bloquear este navegador.";
-    const url=channel.url;
-    if (window.Hls && Hls.isSupported() && /\.m3u8($|\?)/i.test(url)) {
-      hls=new Hls(); hls.loadSource(url); hls.attachMedia(els.player);
-      hls.on(Hls.Events.MANIFEST_PARSED,()=>{els.status.textContent="Pronto para reproduzir";els.player.play().catch(()=>{});});
-      hls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)els.status.textContent="Falha na transmissão";});
-    } else {
-      els.player.src=url; els.player.play().then(()=>els.status.textContent="Reproduzindo").catch(()=>els.status.textContent="Toque em reproduzir");
+    els.title.textContent=channel.name; currentChannelId=channel.id; currentSourceIndex=sourceIndex;
+    updateChannelNavigation(); updateSourceButton(); els.empty.style.display="none";
+    const source=sources[sourceIndex];
+    els.status.textContent=isFallback?"Tentando fonte alternativa...":"Conectando...";
+    els.message.textContent="Fonte "+(sourceIndex+1)+" de "+sources.length+": "+(source.listName||"Transmissão");
+    const failOver=()=>{
+      if(attempt!==playbackAttempt)return;
+      if(sourceIndex+1<sources.length){els.status.textContent="Fonte indisponível; tentando alternativa...";setTimeout(()=>{if(attempt===playbackAttempt)playChannel(channel,sourceIndex+1,true);},500);}
+      else els.status.textContent="Falha nesta fonte e nas alternativas";
+    };
+    const url=source.url;
+    if(window.Hls&&Hls.isSupported()&&/\\.m3u8($|\\?)/i.test(url)){
+      hls=new Hls();hls.loadSource(url);hls.attachMedia(els.player);
+      hls.on(Hls.Events.MANIFEST_PARSED,()=>{if(attempt!==playbackAttempt)return;els.status.textContent="Reproduzindo";els.player.play().catch(()=>{});});
+      hls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)failOver();});
+    }else{
+      els.player.src=url;
+      els.player.play().then(()=>{if(attempt===playbackAttempt)els.status.textContent="Reproduzindo";}).catch(()=>{if(attempt===playbackAttempt)failOver();});
+      els.player.onerror=()=>failOver();
     }
   }
+  function updateSourceButton(){
+    const button=$("switch-source"), channel=channels.find(item=>item.id===currentChannelId), total=channel?.sources?.length||1;
+    button.hidden=total<2; button.textContent="Fonte "+(currentSourceIndex+1)+"/"+total+" · Trocar";
+  }
+  $("switch-source").addEventListener("click",()=>{
+    const channel=channels.find(item=>item.id===currentChannelId);
+    if(channel?.sources?.length>1)playChannel(channel,(currentSourceIndex+1)%channel.sources.length);
+  });
   function updateChannelNavigation() {
     const index = channels.findIndex(channel => channel.id === currentChannelId);
     const previous = $("previous-channel");
@@ -171,6 +209,7 @@
     previous.disabled = index <= 0;
     next.disabled = index < 0 || index >= channels.length - 1;
     position.textContent = index < 0 ? "Nenhum canal selecionado" : (index + 1) + " de " + channels.length;
+    updateSourceButton();
   }
   $("previous-channel").addEventListener("click", () => {
     const index = channels.findIndex(channel => channel.id === currentChannelId);
@@ -204,7 +243,7 @@
           !Array.isArray(backup.lists) || !Array.isArray(backup.channels) ||
           !Array.isArray(backup.favorites)) throw new Error("Este arquivo não é um backup válido do FLÁVIO TV.");
       if (!confirm("A restauração substituirá as listas, os canais e os favoritos deste iPhone. Continuar?")) return;
-      lists = backup.lists; channels = backup.channels; favorites = new Set(backup.favorites);
+      lists = backup.lists; channels = backup.channels.map(channel=>({...channel,sources:channel.sources?.length?channel.sources:[{url:channel.url,listId:channel.listId,listName:backup.lists.find(item=>item.id===channel.listId)?.name||"Fonte"}]})); favorites = new Set(backup.favorites);
       save(); render();
       alert("Backup restaurado. Seus canais já estão disponíveis na lista.");
     } catch (error) { alert(error.message || "Não foi possível ler o backup."); }

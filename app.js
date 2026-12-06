@@ -358,7 +358,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const attempt = ++playbackAttempt;
     playbackFallbackTriggered = false;
     stopCurrentPlayback();
-    els.title.textContent=channel.name; currentChannelId=channel.id; currentSourceIndex=sourceIndex;
+    els.title.textContent=channel.name; currentChannelId=channel.id; localStorage.setItem("flavio-tv-last-channel-id", channel.id); currentSourceIndex=sourceIndex;
     updateChannelNavigation(); updateSourceButton(); els.empty.style.display="none"; render();
     const source=sources[sourceIndex];
     els.status.textContent=isFallback?"Tentando fonte alternativa...":"Conectando...";
@@ -750,11 +750,14 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       $("list-filter").value = "";
       render();
 
-      // Ao entrar em TV ao vivo, inicia automaticamente o primeiro canal disponível
-      // caso ainda não exista um canal ativo.
+      // Ao entrar em TV ao vivo, retoma o último canal assistido.
+      // Se ele não existir mais ou estiver na seção protegida, usa o primeiro canal normal.
       if (view === "live" && !channels.some(channel => channel.id === currentChannelId)) {
+        const lastChannelId = localStorage.getItem("flavio-tv-last-channel-id");
+        const lastChannel = channels.find(channel => channel.id === lastChannelId && !isAdultChannel(channel));
         const firstAvailable = channels.find(channel => !isAdultChannel(channel));
-        if (firstAvailable) playChannel(firstAvailable);
+        const channelToPlay = lastChannel || firstAvailable;
+        if (channelToPlay) playChannel(channelToPlay);
         else {
           $("now-title").textContent = "Nenhum canal disponível";
           els.status.textContent = "Adicione uma lista de canais";

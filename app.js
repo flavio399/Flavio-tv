@@ -69,7 +69,7 @@
   });
   save();
   function isAdultChannel(channel) {
-    const adultPattern = /adult|adulto|18\\+|xxx|er[oó]tic|porn/i;
+    const adultPattern = /adult|adulto|18\+|xxx|er[oó]tic|porn/i;
     const linkedLists = lists.filter(list => [list.name, list.source].some(value => adultPattern.test(value || "")));
     const linkedIds = new Set(linkedLists.map(list => list.id));
     return adultPattern.test((channel.name || "") + " " + (channel.group || "")) ||

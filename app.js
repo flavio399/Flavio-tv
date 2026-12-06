@@ -148,9 +148,17 @@
   function mergeChannels(parsed) {
     parsed.forEach(incoming => {
       const existing = channels.find(channel => channelKey(channel) === channelKey(incoming));
-      if (!existing) { channels.push(incoming); return; }
-      existing.sources = existing.sources || [{url:existing.url,listId:existing.listId,listName:lists.find(item=>item.id===existing.listId)?.name || "Fonte"}];
-      (incoming.sources || []).forEach(source => { if (!existing.sources.some(item=>item.url===source.url && item.listId===source.listId)) existing.sources.push(source); });
+      if (!existing) {
+        incoming.listIds = [...new Set([...(incoming.listIds || []), incoming.listId].filter(Boolean).map(String))];
+        channels.push(incoming); return;
+      }
+      existing.sources = existing.sources || [{url:existing.url,listId:existing.listId,listName:lists.find(item=>String(item.id)===String(existing.listId))?.name || "Fonte"}];
+      existing.listIds = [...new Set([...(existing.listIds || []), existing.listId, incoming.listId, ...(incoming.listIds || [])].filter(Boolean).map(String))];
+      (incoming.sources || []).forEach(source => {
+        const sourceListId = source.listId == null ? incoming.listId : source.listId;
+        const normalizedSource = {...source, listId:sourceListId, listName:source.listName || lists.find(item=>String(item.id)===String(sourceListId))?.name || "Fonte"};
+        if (!existing.sources.some(item=>item.url===normalizedSource.url && String(item.listId||"")===String(normalizedSource.listId||""))) existing.sources.push(normalizedSource);
+      });
       if (!existing.logo && incoming.logo) existing.logo = incoming.logo;
     });
   }
@@ -221,6 +229,16 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const term = els.search.value.trim().toLocaleLowerCase("pt-BR");
     const category = els.category.value;
     const listId = els.listFilter.value;
+    const selectedList = lists.find(list => String(list.id) === String(listId));
+    const belongsToSelectedList = channel => {
+      if (!listId) return true;
+      if (String(channel.listId || "") === String(listId)) return true;
+      if ((channel.listIds || []).some(id => String(id) === String(listId))) return true;
+      return (channel.sources || []).some(source =>
+        String(source.listId || "") === String(listId) ||
+        (!!selectedList && source.listName === selectedList.name)
+      );
+    };
     const radioPattern = /radio|rádio|\bfm\b|\bam\b/i;
     const eventPattern = /evento|eventos|esporte|esportes|sport|sports|\bppv\b|pay.?per.?view|futebol/i;
     const visible = channels.filter(c => {
@@ -231,7 +249,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         : channelMode === "events" ? eventPattern.test(searchable) : true;
       return modeMatch && (!term || c.name.toLocaleLowerCase("pt-BR").includes(term)) &&
         (!favoriteOnly || favorites.has(c.id)) && (!category || c.group === category) &&
-        (!listId || c.listId === listId || (c.sources || []).some(source => source.listId === listId));
+        belongsToSelectedList(c);
     });
     els.count.textContent = visible.length+" canais";
     const sectionTitle = $("channel-section-title");
@@ -461,7 +479,14 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     else categoryNames[group] = nextName.trim();
     save(); render();
   });
-  $("list-filter").addEventListener("change", () => { els.search.value = ""; els.category.value = ""; render(); });
+  $("list-filter").addEventListener("change", () => {
+    els.search.value = "";
+    els.category.value = "";
+    favoriteOnly = false;
+    channelMode = "all";
+    $("now-title").textContent = "Selecione um canal";
+    render();
+  });
 
   // Catálogo TMDB com integração opcional a add-ons Stremio autorizados.
   let addonSources = load("flavio-tv-addons", []);

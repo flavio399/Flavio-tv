@@ -24,7 +24,8 @@
       </div>
       <div class="hero-art" aria-hidden="true"><span>▶</span><i></i><i></i><i></i></div>
     </section>
-    <section class="player-section">
+    <div class="watch-layout">
+<section class="player-section">
       <div class="section-heading"><div><p class="eyebrow">REPRODUÇÃO</p><h2 id="now-title">Selecione um canal</h2></div><span id="player-status" class="status">Aguardando canal</span></div>
       <div class="player-wrap" id="player-wrap"><video id="player" controls controlsList="nofullscreen" playsinline></video><div id="player-empty" class="player-empty"><span>▶</span><p>Escolha um canal para começar</p></div><button id="fullscreen-open" class="fullscreen-open" type="button" aria-label="Abrir tela cheia">⛶</button><div class="fullscreen-tools"><button id="fs-previous" type="button">‹ Anterior</button><button id="fs-next" type="button">Próximo ›</button><button id="fs-source" type="button">Trocar fonte</button><button id="fs-list" type="button">Canais</button><button id="fs-exit" type="button">Sair da tela cheia</button></div></div>
       <div class="channel-navigation"><button id="previous-channel" class="button button-outline" type="button" disabled>‹ Anterior</button><span id="channel-position" class="muted small">Nenhum canal selecionado</span><button id="next-channel" class="button button-primary" type="button" disabled>Próximo ›</button></div>
@@ -36,6 +37,7 @@
       <div class="toolbar"><input id="search" type="search" placeholder="Buscar canal..." aria-label="Buscar canal"><select id="category"><option value="">Todas as categorias</option></select><select id="list-filter"><option value="">Todas as listas</option></select></div>
       <div id="channels" class="channel-grid"><div class="empty-state">Adicione uma lista M3U para carregar seus canais.</div></div>
     </section>
+  </div>
     <section class="lists-section">
       <div class="section-heading"><div><p class="eyebrow">GERENCIAMENTO</p><h2>Minhas listas</h2></div><div class="hero-actions"><button id="export-backup" class="button button-outline" type="button">Exportar backup</button><button id="import-backup" class="button button-outline" type="button">Importar backup</button><button id="add-list-bottom" class="button button-outline">＋ Nova lista</button></div></div>
       <input id="backup-file" type="file" accept="application/json,.json" hidden>

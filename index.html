@@ -15,6 +15,7 @@
     <button id="add-list-top" class="button button-primary">＋ Adicionar lista</button>
   </header>
   <main>
+  <nav class="main-nav" aria-label="Seções"><button class="nav-tab active" data-view="live" type="button">📺 TV ao vivo</button><button class="nav-tab" data-view="movies" type="button">🎬 Filmes</button><button class="nav-tab" data-view="series" type="button">📚 Séries</button></nav>
     <section class="hero">
       <div>
         <p class="eyebrow">SEU CENTRO DE ENTRETENIMENTO</p>
@@ -24,7 +25,15 @@
       </div>
       <div class="hero-art" aria-hidden="true"><span>▶</span><i></i><i></i><i></i></div>
     </section>
-    <div class="watch-layout">
+
+    <section id="catalog-view" class="catalog-view" hidden>
+      <div class="section-heading"><div><p class="eyebrow">CATÁLOGO</p><h2 id="catalog-heading">Filmes</h2></div><span id="catalog-count" class="count">Descubra títulos</span></div>
+      <div class="catalog-toolbar"><input id="catalog-search" type="search" placeholder="Buscar filme ou série..." aria-label="Buscar no catálogo"><button id="catalog-search-button" class="button button-primary" type="button">Buscar</button><button id="catalog-home-button" class="button button-outline" type="button">Em destaque</button></div>
+      <div class="catalog-settings"><label for="tmdb-key">Chave de API do TMDB</label><input id="tmdb-key" type="password" autocomplete="off" placeholder="Cole aqui sua chave de API do TMDB"><button id="save-tmdb-key" class="button button-outline" type="button">Salvar chave</button><p class="muted small">O catálogo usa dados e capas do TMDB. A chave fica salva somente neste navegador. Esta área é apenas para consultar filmes e séries; não reproduz vídeos.</p></div>
+      <div id="catalog-message" class="muted small" role="status">Informe sua chave gratuita do TMDB para carregar o catálogo.</div>
+      <div id="catalog-grid" class="catalog-grid"></div>
+    </section>
+    <div class="watch-layout" id="live-view">
 <section class="player-section">
       <div class="section-heading"><div><p class="eyebrow">REPRODUÇÃO</p><h2 id="now-title">Selecione um canal</h2></div><span id="player-status" class="status">Aguardando canal</span></div>
       <div class="player-wrap" id="player-wrap"><video id="player" controls controlsList="nofullscreen" playsinline></video><div id="player-empty" class="player-empty"><span>▶</span><p>Escolha um canal para começar</p></div><button id="fullscreen-open" class="fullscreen-open" type="button" aria-label="Abrir tela cheia">⛶</button><div class="fullscreen-tools"><button id="fs-previous" type="button">‹ Anterior</button><button id="fs-next" type="button">Próximo ›</button><button id="fs-source" type="button">Trocar fonte</button><button id="fs-list" type="button">Canais</button><button id="fs-exit" type="button">Sair da tela cheia</button></div></div>

@@ -3,8 +3,17 @@
   "short_name": "FLÁVIO TV",
   "description": "Player pessoal para listas M3U autorizadas",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#07111f",
   "theme_color": "#081426",
-  "icons": []
+  "icons": [
+    {
+      "src": "./icons/flavio-tv.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }

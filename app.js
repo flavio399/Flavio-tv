@@ -852,7 +852,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const items = [...container.querySelectorAll(".channel-card > button")]
       .filter(item => item.getBoundingClientRect().width > 0 && item.getBoundingClientRect().height > 0);
     if (!items.length) return false;
-    const current = active.closest(".channel-card > button");
+    const current = items.find(item => item === active || item.contains(active));
     if (!current) return false;
     const from = current.getBoundingClientRect();
     const cx = from.left + from.width / 2;
@@ -870,11 +870,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (score < best) { best = score; next = item; }
     }
     if (!next) return false;
-    next.focus({preventScroll:true});
+    next.focus();
+    // Força a rolagem do próprio painel; não depende do scrollIntoView da TV.
     const itemRect = next.getBoundingClientRect();
     const boxRect = container.getBoundingClientRect();
-    if (itemRect.bottom > boxRect.bottom) container.scrollTop += itemRect.bottom - boxRect.bottom + 24;
-    else if (itemRect.top < boxRect.top) container.scrollTop -= boxRect.top - itemRect.top + 24;
+    if (itemRect.bottom > boxRect.bottom - 12) {
+      container.scrollTop = container.scrollTop + itemRect.bottom - boxRect.bottom + 36;
+    } else if (itemRect.top < boxRect.top + 12) {
+      container.scrollTop = Math.max(0, container.scrollTop - (boxRect.top - itemRect.top + 36));
+    }
     return true;
   }
   function moveRemoteFocus(direction) {

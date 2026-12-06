@@ -336,3 +336,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 520px) {
   .watch-layout #channels { height: min(58vh, 480px); max-height: min(58vh, 480px); }
 }
+
+.channel-scroll-controls{display:flex;gap:10px;margin:0 0 12px;}
+.channel-scroll-controls .button{flex:1;min-height:46px;font-weight:800;}
+.watch-layout #channels{height:clamp(360px,68vh,720px);max-height:none;overflow-y:auto!important;overscroll-behavior:contain;}
+@media(max-width:900px){.watch-layout #channels{height:clamp(320px,62vh,620px);}}
+@media(max-width:520px){.channel-scroll-controls{gap:7px}.channel-scroll-controls .button{padding:9px 6px;font-size:12px}.watch-layout #channels{height:clamp(280px,58vh,480px);}}

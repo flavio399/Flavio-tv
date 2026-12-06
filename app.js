@@ -820,7 +820,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
 
   // Navegação por controle remoto (TV): setas movem o foco, OK ativa e Voltar retorna ao início.
   function remoteFocusableElements() {
-    return [...document.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+    const overlay = document.querySelector(".tv-select-overlay");
+    const scope = overlay || document;
+    return [...scope.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')]
       .filter(element => {
         if (element.closest("dialog") && !element.closest("dialog").open) return false;
         if (element.closest("[hidden]")) return false;

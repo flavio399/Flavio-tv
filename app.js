@@ -330,9 +330,16 @@
   $("search").addEventListener("input", render);
   $("category").addEventListener("change", render);
   $("adult-mode").addEventListener("click", async () => {
-    if (adultUnlocked) { adultUnlocked = false; render(); return; }
-    try { await openAdultSection(); }
-    catch (error) { alert("Não foi possível validar a senha neste navegador. Atualize o navegador e tente novamente."); }
+    if (adultUnlocked) {
+      adultUnlocked = false;
+      $("adult-mode").textContent = "🔒 ADULTO";
+      render();
+      return;
+    }
+    try {
+      await openAdultSection();
+      if (adultUnlocked) $("adult-mode").textContent = "🔓 ADULTO — FECHAR";
+    } catch (error) { alert("Não foi possível validar a senha neste navegador. Atualize o navegador e tente novamente."); }
   });
   $("edit-category").addEventListener("click", () => {
     const group = els.category.value;

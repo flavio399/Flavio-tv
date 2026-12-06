@@ -416,6 +416,60 @@
     save(); render();
   });
   $("list-filter").addEventListener("change", () => { els.search.value = ""; els.category.value = ""; render(); });
+
+  // Catálogo informativo de filmes e séries via API oficial do TMDB (sem reprodução).
+  let catalogType = "movie";
+  const tmdbKey = $("tmdb-key"), catalogGrid = $("catalog-grid"), catalogMessage = $("catalog-message");
+  const tmdbImage = path => path ? "https://image.tmdb.org/t/p/w500"+path : "";
+  async function loadCatalog(query = "") {
+    const key = (tmdbKey.value || localStorage.getItem("flavio-tv-tmdb-key") || "").trim();
+    if (!key) { catalogMessage.textContent = "Cole sua chave de API do TMDB e clique em Salvar chave."; return; }
+    catalogMessage.textContent = "Carregando catálogo...";
+    catalogGrid.replaceChildren();
+    const endpoint = query
+      ? "https://api.themoviedb.org/3/search/"+(catalogType==="movie"?"movie":"tv")+"?api_key="+encodeURIComponent(key)+"&language=pt-BR&query="+encodeURIComponent(query)
+      : "https://api.themoviedb.org/3/trending/"+(catalogType==="movie"?"movie":"tv")+"/week?api_key="+encodeURIComponent(key)+"&language=pt-BR";
+    try {
+      const response = await fetch(endpoint);
+      if (!response.ok) throw new Error(response.status===401 ? "Chave TMDB inválida. Confira a chave e salve novamente." : "Não foi possível consultar o TMDB (HTTP "+response.status+").");
+      const data = await response.json(), results = (data.results||[]).filter(item=>item.poster_path);
+      $("catalog-count").textContent = results.length+" títulos";
+      if (!results.length) { catalogMessage.textContent = "Nenhum título encontrado."; return; }
+      catalogMessage.textContent = query ? "Resultados da busca." : "Em alta nesta semana.";
+      results.forEach(item => {
+        const card=document.createElement("article"); card.className="catalog-card";
+        const poster=document.createElement("img"); poster.className="catalog-poster"; poster.loading="lazy"; poster.alt="Capa de "+(item.title||item.name||""); poster.src=tmdbImage(item.poster_path);
+        const info=document.createElement("div"); info.className="catalog-card-info";
+        const title=document.createElement("h3"); title.textContent=item.title||item.name||"Sem título";
+        const date=document.createElement("p"); date.className="catalog-year"; date.textContent=(item.release_date||item.first_air_date||"").slice(0,4)||"Ano não informado";
+        const overview=document.createElement("p"); overview.className="catalog-overview"; overview.textContent=item.overview||"Sinopse não disponível.";
+        info.append(title,date,overview); card.append(poster,info); catalogGrid.append(card);
+      });
+    } catch(error) { catalogMessage.textContent=error.message||"Erro ao carregar catálogo."; }
+  }
+  function setView(view) {
+    const catalog = view==="movies" || view==="series";
+    $("live-view").hidden=catalog; $("catalog-view").hidden=!catalog;
+    document.querySelectorAll(".nav-tab").forEach(button=>button.classList.toggle("active",button.dataset.view===view));
+    if(catalog) {
+      catalogType=view==="movies"?"movie":"tv";
+      $("catalog-heading").textContent=view==="movies"?"Filmes":"Séries";
+      $("catalog-search").value="";
+      loadCatalog();
+    }
+  }
+  document.querySelectorAll(".nav-tab").forEach(button=>button.addEventListener("click",()=>setView(button.dataset.view)));
+  $("save-tmdb-key").addEventListener("click",()=>{
+    const key=tmdbKey.value.trim();
+    if(!key){catalogMessage.textContent="Cole sua chave de API antes de salvar.";return;}
+    localStorage.setItem("flavio-tv-tmdb-key",key);
+    catalogMessage.textContent="Chave salva neste navegador.";
+    loadCatalog();
+  });
+  tmdbKey.value=localStorage.getItem("flavio-tv-tmdb-key")||"";
+  $("catalog-search-button").addEventListener("click",()=>loadCatalog($("catalog-search").value.trim()));
+  $("catalog-search").addEventListener("keydown",event=>{if(event.key==="Enter")loadCatalog(event.target.value.trim());});
+  $("catalog-home-button").addEventListener("click",()=>{$("catalog-search").value="";loadCatalog();});
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
   render();
 })();

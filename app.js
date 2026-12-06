@@ -62,6 +62,7 @@
       });
     });
   });
+  save();
   function channelKey(channel) {
     const clean = value => (value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLocaleLowerCase("pt-BR");
     return clean(channel.name) + "|" + clean(channel.group || "Outros");

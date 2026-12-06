@@ -450,7 +450,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const manifest=await response.json();
       if(!manifest.id || !Array.isArray(manifest.resources) || !manifest.resources.includes("stream")) throw new Error("Este endereço não parece ser um add-on Stremio com recurso de streams.");
       if(!Array.isArray(manifest.types) || !manifest.types.some(type=>["movie","series"].includes(type))) throw new Error("O add-on não declara suporte a filmes ou séries.");
-      if(!addonSources.some(item=>item.base===base)) addonSources.push({base,name:manifest.name||manifest.id, id:manifest.id});
+      if(!addonSources.some(item=>item.base===base)) addonSources.push({base,manifestUrl,name:manifest.name||manifest.id,id:manifest.id,version:manifest.version||""});
       localStorage.setItem("flavio-tv-addons",JSON.stringify(addonSources));
       addonUrlInput.value=""; renderAddons();
     } catch(error) { addonMessage.textContent="Não foi possível validar: "+(error.message||"erro de conexão/CORS"); }
@@ -483,7 +483,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     area.append(heading,status); container.append(area);
     if(!addonSources.length)return;
     const streams=await getAddonStreams(type,contentId);
-    status.textContent=streams.length?streams.length+" fonte(s) direta(s) encontrada(s).":"Nenhuma fonte direta disponível. O add-on pode não suportar este título, exigir outro serviço ou retornar fontes não reproduzíveis diretamente.";
+    status.textContent=streams.length?streams.length+" fonte(s) direta(s) encontrada(s).":"Nenhuma fonte direta compatível encontrada. O add-on pode não oferecer este título, exigir configuração/serviço externo ou bloquear acesso pelo navegador.";
     streams.forEach(stream=>{
       const button=document.createElement("button"); button.type="button"; button.className="button button-primary addon-stream";
       button.textContent=(stream.title||stream.name||stream.addonName||"Reproduzir fonte")+(stream.behaviorHints?.notWebReady?" · pode não funcionar no navegador":"");

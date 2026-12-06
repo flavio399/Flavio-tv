@@ -50,6 +50,18 @@
     return found;
   }
   channels = channels.map(channel => ({...channel, sources: Array.isArray(channel.sources) && channel.sources.length ? channel.sources : [{url:channel.url,listId:channel.listId,listName:lists.find(item=>item.id===channel.listId)?.name || "Fonte"}]}));
+  // Recupera associações perdidas quando a mesma URL M3U foi adicionada com nomes diferentes.
+  lists.forEach(list => {
+    if (!/^https?:\/\//i.test(list.source || "")) return;
+    lists.filter(other => other.id !== list.id && other.source === list.source).forEach(other => {
+      channels.forEach(channel => {
+        const source = (channel.sources || []).find(item => item.listId === other.id);
+        if (source && !channel.sources.some(item => item.listId === list.id)) {
+          channel.sources.push({...source, listId:list.id, listName:list.name});
+        }
+      });
+    });
+  });
   function channelKey(channel) {
     const clean = value => (value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLocaleLowerCase("pt-BR");
     return clean(channel.name) + "|" + clean(channel.group || "Outros");
@@ -59,7 +71,7 @@
       const existing = channels.find(channel => channelKey(channel) === channelKey(incoming));
       if (!existing) { channels.push(incoming); return; }
       existing.sources = existing.sources || [{url:existing.url,listId:existing.listId,listName:lists.find(item=>item.id===existing.listId)?.name || "Fonte"}];
-      (incoming.sources || []).forEach(source => { if (!existing.sources.some(item=>item.url===source.url)) existing.sources.push(source); });
+      (incoming.sources || []).forEach(source => { if (!existing.sources.some(item=>item.url===source.url && item.listId===source.listId)) existing.sources.push(source); });
       if (!existing.logo && incoming.logo) existing.logo = incoming.logo;
     });
   }

@@ -50,6 +50,7 @@
     <form id="list-form" method="dialog">
       <div class="dialog-heading"><div><p class="eyebrow">NOVA FONTE</p><h2>Adicionar lista M3U</h2></div><button type="button" id="close-dialog" class="icon-button" aria-label="Fechar">✕</button></div>
       <label for="list-name">Nome da lista</label><input id="list-name" placeholder="Ex.: Minha lista" required>
+      <label for="list-destination">Direcionar esta lista para</label><select id="list-destination"><option value="tv">TV / Canais normais</option><option value="adult">🔒 ADULTO (protegido por senha)</option></select>
       <label for="list-url">Endereço da lista M3U</label><input id="list-url" type="url" placeholder="https://...">
       <label for="proxy-url">Serviço intermediário CORS (opcional)</label><input id="proxy-url" type="url" placeholder="https://seu-worker.workers.dev"><p class="muted small">Configure um Worker próprio para importar URLs de servidores que não liberam CORS. O endereço fica salvo neste dispositivo.</p>
       <div class="or">ou selecione um arquivo .m3u / .m3u8</div>
@@ -61,6 +62,6 @@
   </dialog>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/dashjs@4.7.4/dist/dash.all.min.js"></script>
-  <script src="./app.js?v=20261206-11"></script>
+  <script src="./app.js?v=20261206-12"></script>
 </body>
 </html>

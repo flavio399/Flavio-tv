@@ -443,9 +443,69 @@
         const title=document.createElement("h3"); title.textContent=item.title||item.name||"Sem título";
         const date=document.createElement("p"); date.className="catalog-year"; date.textContent=(item.release_date||item.first_air_date||"").slice(0,4)||"Ano não informado";
         const overview=document.createElement("p"); overview.className="catalog-overview"; overview.textContent=item.overview||"Sinopse não disponível.";
-        info.append(title,date,overview); card.append(poster,info); catalogGrid.append(card);
+        info.append(title,date,overview); card.append(poster,info);
+        card.tabIndex=0; card.setAttribute("role","button"); card.setAttribute("aria-label","Ver detalhes de "+(item.title||item.name||""));
+        card.addEventListener("click",()=>openCatalogDetails(item));
+        card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openCatalogDetails(item);}});
+        catalogGrid.append(card);
       });
     } catch(error) { catalogMessage.textContent=error.message||"Erro ao carregar catálogo."; }
+  }
+  const detailDialog=$("catalog-detail-dialog"), detailBody=$("catalog-detail-body");
+  $("catalog-detail-close").addEventListener("click",()=>detailDialog.close());
+  async function openCatalogDetails(item) {
+    const key=(tmdbKey.value||localStorage.getItem("flavio-tv-tmdb-key")||"").trim();
+    const type=catalogType==="movie"?"movie":"tv";
+    detailBody.replaceChildren();
+    const loading=document.createElement("p"); loading.className="muted"; loading.textContent="Carregando detalhes..."; detailBody.append(loading);
+    detailDialog.showModal();
+    try {
+      const response=await fetch("https://api.themoviedb.org/3/"+type+"/"+item.id+"?api_key="+encodeURIComponent(key)+"&language=pt-BR&append_to_response=credits");
+      if(!response.ok) throw new Error("Não foi possível carregar os detalhes (HTTP "+response.status+").");
+      const data=await response.json();
+      detailBody.replaceChildren();
+      const layout=document.createElement("div"); layout.className="detail-layout";
+      const poster=document.createElement("img"); poster.className="detail-poster"; poster.alt="Pôster de "+(data.title||data.name||""); poster.src=tmdbImage(data.poster_path||data.backdrop_path);
+      const info=document.createElement("div"); info.className="detail-info";
+      const heading=document.createElement("h2"); heading.textContent=data.title||data.name||"Sem título";
+      const tagline=document.createElement("p"); tagline.className="detail-tagline"; tagline.textContent=data.tagline||"";
+      const facts=document.createElement("p"); facts.className="detail-facts";
+      const year=(data.release_date||data.first_air_date||"").slice(0,4);
+      const genres=(data.genres||[]).map(g=>g.name).join(" • ");
+      facts.textContent=[year,genres,data.runtime?data.runtime+" min":(data.number_of_seasons?data.number_of_seasons+" temporadas":""),data.vote_average?"Nota TMDB: "+data.vote_average.toFixed(1)+"/10":""].filter(Boolean).join("  |  ");
+      const overviewTitle=document.createElement("h3"); overviewTitle.textContent="Sinopse";
+      const overview=document.createElement("p"); overview.textContent=data.overview||"Sinopse não disponível.";
+      const cast=document.createElement("p"); cast.className="detail-muted";
+      cast.textContent="Elenco: "+(data.credits?.cast||[]).slice(0,5).map(person=>person.name).join(", ");
+      info.append(heading,tagline,facts,overviewTitle,overview,cast); layout.append(poster,info); detailBody.append(layout);
+      if(type==="tv" && Array.isArray(data.seasons) && data.seasons.length) {
+        const section=document.createElement("section"); section.className="detail-seasons";
+        const seasonHeading=document.createElement("h3"); seasonHeading.textContent="Temporadas";
+        const select=document.createElement("select"); select.setAttribute("aria-label","Escolher temporada");
+        data.seasons.filter(season=>season.season_number>=0).forEach(season=>{const option=document.createElement("option");option.value=season.season_number;option.textContent=season.name+" ("+season.episode_count+" episódios)";select.append(option);});
+        const episodes=document.createElement("div"); episodes.className="episode-list";
+        const loadSeason=async number=>{
+          episodes.textContent="Carregando episódios...";
+          try {
+            const res=await fetch("https://api.themoviedb.org/3/tv/"+data.id+"/season/"+number+"?api_key="+encodeURIComponent(key)+"&language=pt-BR");
+            if(!res.ok) throw new Error("Falha ao consultar episódios.");
+            const season=await res.json(); episodes.replaceChildren();
+            (season.episodes||[]).forEach(ep=>{
+              const row=document.createElement("article"); row.className="episode-row";
+              const name=document.createElement("strong"); name.textContent=ep.episode_number+". "+ep.name;
+              const desc=document.createElement("p"); desc.textContent=ep.overview||"Descrição não disponível.";
+              row.append(name,desc); episodes.append(row);
+            });
+            if(!season.episodes?.length) episodes.textContent="Nenhum episódio listado para esta temporada.";
+          } catch(error) { episodes.textContent=error.message; }
+        };
+        select.addEventListener("change",()=>loadSeason(select.value));
+        section.append(seasonHeading,select,episodes); detailBody.append(section);
+        if(select.options.length) loadSeason(select.value);
+      }
+      const note=document.createElement("p"); note.className="detail-attribution"; note.textContent="Dados e imagens fornecidos por TMDB. Este catálogo é informativo e não reproduz vídeos.";
+      detailBody.append(note);
+    } catch(error) { detailBody.replaceChildren(); const message=document.createElement("p");message.className="error";message.textContent=error.message;detailBody.append(message); }
   }
   function setView(view) {
     const catalog = view==="movies" || view==="series";

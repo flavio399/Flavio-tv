@@ -54,6 +54,44 @@
     }
     return found;
   }
+  function parseSaimoCatalog(text, listId, listName = "Saimo TV") {
+    const found = [];
+    let channel = null;
+    let source = null;
+    const finish = () => {
+      if (!channel || !channel.sources.length) return;
+      channel.id = listId + "-" + safeId(channel.name + "|" + channel.group);
+      channel.listId = listId;
+      channel.url = channel.sources[0].url;
+      found.push(channel);
+    };
+    text.replace(/^\\uFEFF/, "").split(/\\r?\\n/).forEach(raw => {
+      const line = raw.trim();
+      if (!line || line.startsWith("#")) return;
+      const colon = line.indexOf(":");
+      if (colon < 1) return;
+      const key = line.slice(0, colon).trim().toLowerCase();
+      const value = line.slice(colon + 1).trim();
+      if (key === "canal") {
+        finish();
+        channel = {name:value || "Canal sem nome", group:"Outros", logo:"", listId, sources:[]};
+        source = null;
+      } else if (channel) {
+        if (key === "categoria") channel.group = value || "Outros";
+        else if (key === "logo") channel.logo = value;
+        else if (key === "fonte" && /^https?:\\/\\//i.test(value)) {
+          source = {url:value,listId,listName,sourceName:"",quality:"",referer:"",userAgent:"",key:""};
+          channel.sources.push(source);
+        } else if (source && key === "nome") source.sourceName = value;
+        else if (source && key === "qualidade") source.quality = value;
+        else if (source && key === "referer") source.referer = value;
+        else if (source && key === "agente") source.userAgent = value;
+        else if (source && key === "chave") source.key = value;
+      }
+    });
+    finish();
+    return found;
+  }
   channels = channels.map(channel => ({...channel, sources: Array.isArray(channel.sources) && channel.sources.length ? channel.sources : [{url:channel.url,listId:channel.listId,listName:lists.find(item=>item.id===channel.listId)?.name || "Fonte"}]}));
   // Recupera associações perdidas quando a mesma URL M3U foi adicionada com nomes diferentes.
   lists.forEach(list => {
@@ -140,9 +178,12 @@
     try {
       const text = file ? await file.text() : await fetchText(url);
       const id = "list-"+Date.now();
-      const parsed = parseM3U(text,id,name);
-      if (!parsed.length) throw new Error("Não encontrei canais no arquivo. Verifique se é uma lista M3U válida.");
-      lists.push({id,name,source:file ? file.name : url,count:parsed.length,adult});
+      const format = $("list-format").value;
+      const parsed = format === "saimo" ? parseSaimoCatalog(text,id,name) : parseM3U(text,id,name);
+      if (!parsed.length) throw new Error(format === "saimo"
+        ? "Não encontrei canais no catálogo Saimo. Confira se o endereço aponta para catalogo.txt."
+        : "Não encontrei canais no arquivo. Verifique se é uma lista M3U válida.");
+      lists.push({id,name,source:file ? file.name : url,count:parsed.length,adult,format});
       mergeChannels(parsed);
       save(); render(); els.dialog.close();
     } catch (error) { els.error.textContent = error.message || "Não foi possível importar a lista."; }

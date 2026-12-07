@@ -418,3 +418,5 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 /* Abertura da fonte do add-on em player externo no Android */
 .addon-external-player{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;min-height:48px}
+
+.ondemand-addon-player .addon-external-player{position:relative;z-index:5;display:flex!important;visibility:visible!important;opacity:1!important;width:100%;min-height:54px;padding:14px 18px;margin:4px 0;background:#0875df!important;color:#fff!important;border:2px solid #8bc5ff!important;border-radius:10px;font-size:16px;font-weight:800;cursor:pointer}

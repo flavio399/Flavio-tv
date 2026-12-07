@@ -787,9 +787,23 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     return streams;
   }
   function playAddonStream(stream,title) {
-    const channel={id:"addon-"+Date.now(),name:title+" · "+(stream.addonName||"Add-on"),url:stream.url,sources:[{url:stream.url,listName:stream.addonName||"Add-on"}]};
-    detailDialog.close(); setView("live"); playChannel(channel);
-    els.message.textContent="Reprodução iniciada por fonte externa. A disponibilidade depende do add-on e do formato.";
+    const previous=detailBody.querySelector(".ondemand-addon-player");
+    if(previous){const oldVideo=previous.querySelector("video");if(oldVideo){oldVideo.pause();oldVideo.removeAttribute("src");oldVideo.load();}previous.remove();}
+    const area=document.createElement("section");area.className="ondemand-addon-player";
+    const heading=document.createElement("h3");heading.textContent="Reproduzindo: "+title;
+    const video=document.createElement("video");video.className="ondemand-addon-video";video.controls=true;video.playsInline=true;video.preload="metadata";video.setAttribute("aria-label","Reprodutor de "+title);
+    const status=document.createElement("p");status.className="muted small ondemand-addon-status";status.textContent="Carregando vídeo...";
+    const close=document.createElement("button");close.type="button";close.className="button button-outline";close.textContent="Fechar vídeo";
+    close.addEventListener("click",()=>{video.pause();video.removeAttribute("src");video.load();area.remove();});
+    video.addEventListener("playing",()=>{status.textContent="Reproduzindo no On Demand.";});
+    video.addEventListener("waiting",()=>{status.textContent="Carregando transmissão...";});
+    video.addEventListener("error",()=>{status.textContent="Não foi possível reproduzir esta fonte neste navegador. Tente outra qualidade ou formato compatível.";});
+    area.append(heading,video,status,close);
+    const addonArea=detailBody.querySelector(".addon-playback");
+    if(addonArea)addonArea.insertAdjacentElement("afterend",area);else detailBody.append(area);
+    video.src=stream.url;
+    const playPromise=video.play();
+    if(playPromise&&typeof playPromise.catch==="function")playPromise.catch(()=>{status.textContent="Toque no botão de reprodução do vídeo para iniciar.";});
   }
   async function showAddonChoices(type,contentId,title,container) {
     const area=document.createElement("section"); area.className="addon-playback";

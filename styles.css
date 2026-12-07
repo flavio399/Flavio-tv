@@ -435,8 +435,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .archive-player .button{display:flex;justify-content:center;align-items:center}
 
 
-/* Preview lateral opcional: ao desativar, mantém o catálogo e permite abrir o player em tela separada */
-.watch-layout.preview-disabled .player-wrap:not(.player-overlay-open) {
+/* Preview lateral: o player permanece integrado ao catálogo; clicar em um canal só troca a reprodução */
+.watch-layout.preview-disabled .player-wrap {
   display: none !important;
 }
 .watch-layout.preview-disabled .player-section {
@@ -453,9 +453,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .watch-layout .section-heading > div {
   min-width: 0;
-}
-.player-wrap.player-overlay-open {
-  display: block !important;
 }
 @media (max-width: 600px) {
   .preview-toggle {

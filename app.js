@@ -872,7 +872,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     return streams;
   }
   function playAddonStream(stream,title,container) {
-    const scope=container||detailBody;\n    const previous=scope.querySelector(".ondemand-addon-player");
+    const scope=container||detailBody;
+    const previous=scope.querySelector(".ondemand-addon-player");
     if(previous){const oldVideo=previous.querySelector("video");if(oldVideo){oldVideo.pause();oldVideo.removeAttribute("src");oldVideo.load();}previous.remove();}
     const area=document.createElement("section");area.className="ondemand-addon-player";
     const heading=document.createElement("h3");heading.textContent="Reproduzindo: "+title;
@@ -897,8 +898,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     video.addEventListener("error",()=>{status.textContent="Não foi possível reproduzir esta fonte neste navegador. Tente outra qualidade ou formato compatível.";});
     area.append(heading,externalLink,video,status,close);
     externalLink.hidden=false;
-    const addonArea=detailBody.querySelector(".addon-playback");
-    if(addonArea)addonArea.insertAdjacentElement("afterend",area);else detailBody.append(area);
+    const addonArea=scope.classList&&scope.classList.contains("addon-playback")?scope:scope.querySelector(".addon-playback");
+    if(addonArea)addonArea.insertAdjacentElement("afterend",area);else scope.append(area);
     video.src=stream.url;
     const playPromise=video.play();
     if(playPromise&&typeof playPromise.catch==="function")playPromise.catch(()=>{status.textContent="Toque no botão de reprodução do vídeo para iniciar.";});

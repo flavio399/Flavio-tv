@@ -365,10 +365,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     info.append(title,meta);
     const play=document.createElement("button"); play.type="button"; play.className="channel-play-button"; play.style.cssText="padding:0;border:0;background:transparent;color:inherit;min-width:0;min-height:48px;flex:1;display:flex;align-items:center;text-align:left;cursor:pointer";
     play.append(logo,info);
-    card.addEventListener("click",event=>{
-      if (event.target.closest(".channel-card-actions")) return;
-      playChannel(channel);
-      playerWrap.classList.add("player-overlay-open");
+    play.setAttribute("aria-label","Abrir canal "+channel.name);
+    play.addEventListener("click",event=>{
+      event.preventDefault();
+      event.stopPropagation();
+      try {
+        playChannel(channel);
+        playerWrap.classList.add("player-overlay-open");
+      } catch (error) {
+        els.status.textContent="Não foi possível abrir este canal.";
+        els.message.textContent=error?.message || "Tente novamente.";
+      }
     });
     const actions=document.createElement("div"); actions.className="channel-card-actions";
     const fav=document.createElement("button"); fav.type="button"; fav.className="favorite"+(favorites.has(channel.id)?" active":""); fav.textContent=favorites.has(channel.id)?"★":"☆"; fav.setAttribute("aria-label","Favoritar "+channel.name);

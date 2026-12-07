@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icons/flavio-tv.svg">
   <link rel="apple-touch-icon" href="./icons/flavio-tv.svg">
-  <link rel="stylesheet" href="./styles.css?v=20261206-27">
+  <link rel="stylesheet" href="./styles.css?v=20261206-28">
   <title>FLÁVIO TV</title>
 </head>
 <body>
@@ -80,6 +80,24 @@
   </div>
     <section id="settings-view" class="lists-section" hidden>
       <div class="section-heading"><div><p class="eyebrow">GERENCIAMENTO</p><h2>Minhas listas</h2></div><div class="hero-actions"><button id="export-backup" class="button button-outline" type="button">Exportar backup</button><button id="import-backup" class="button button-outline" type="button">Importar backup</button><button id="add-list-bottom" class="button button-outline">＋ Nova lista</button></div></div>
+
+      <section class="sync-panel">
+        <div class="section-heading"><div><p class="eyebrow">SEUS DISPOSITIVOS</p><h2>Sincronização PC ↔ TV</h2></div><span class="count">Manual e criptografada</span></div>
+        <p class="muted small">Use a mesma conta no computador e na TV. Envie um backup no primeiro aparelho e baixe no outro quando desejar. As listas, favoritos, add-ons e chaves de API são criptografados antes do envio.</p>
+        <div id="sync-account-label" class="sync-account-label">Não conectado</div>
+        <div id="sync-auth-actions" class="sync-form">
+          <label for="sync-email">E-mail</label><input id="sync-email" type="email" autocomplete="username" placeholder="seu@email.com">
+          <label for="sync-login-password">Senha da conta</label><input id="sync-login-password" type="password" autocomplete="current-password" placeholder="Mínimo de 8 caracteres">
+          <div class="sync-buttons"><button id="sync-signup" class="button button-outline" type="button">Criar conta</button><button id="sync-login" class="button button-primary" type="button">Entrar</button></div>
+        </div>
+        <div id="sync-account-actions" hidden>
+          <label for="sync-encryption-password">Senha de criptografia</label><input id="sync-encryption-password" type="password" autocomplete="new-password" placeholder="Use a mesma senha nos dois dispositivos">
+          <p class="muted small">Crie uma senha exclusiva com pelo menos 10 caracteres e guarde-a. Ela não é enviada ao Supabase e não pode ser recuperada. Sem ela, não será possível abrir o backup.</p>
+          <div class="sync-buttons"><button id="sync-upload" class="button button-primary" type="button">↑ Enviar backup</button><button id="sync-download" class="button button-outline" type="button">↓ Baixar backup</button><button id="sync-logout" class="button button-outline" type="button">Sair</button></div>
+        </div>
+        <p id="sync-status" class="sync-status" role="status">Entre com seu e-mail para começar.</p>
+      </section>
+
       <input id="backup-file" type="file" accept="application/json,.json" hidden>
       <p class="muted small">Para levar seus canais a outro celular, exporte o backup aqui e importe o arquivo no outro aparelho.</p>
       <div id="lists" class="list-grid"><div class="empty-state">Nenhuma lista adicionada.</div></div>
@@ -109,6 +127,6 @@
   </dialog>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/dashjs@4.7.4/dist/dash.all.min.js"></script>
-  <script src="./app.js?v=20261206-46"></script>
+  <script src="./app.js?v=20261206-47"></script>
 </body>
 </html>

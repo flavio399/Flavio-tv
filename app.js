@@ -1,4 +1,6 @@
 (() => {
+  // Remove qualquer menu remoto residual antes de inicializar a interface.
+  document.querySelectorAll(".tv-select-overlay").forEach(overlay => overlay.remove());
   const DEFAULT_LIST = "https://github.com/iptv-com/iptv/raw/refs/heads/main/lists/brazil.m3u";
   const $ = (id) => document.getElementById(id);
   const els = {

@@ -803,8 +803,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const targets=addonSources.filter(item=>item.kind==="stremio");
     addonCatalogGrid.replaceChildren();
     if(!targets.length){addonCatalogMessage.textContent="Nenhum complemento Stremio instalado.";return;}
-    addonCatalogMessage.textContent="Atualizando manifestos e consultando catálogos...";
-    let total=0, failures=[];
+    addonCatalogMessage.textContent="Consultando os catálogos principais...";
+    let total=0;
+    const failures=[];
     for(const addon of targets){
       if(!Array.isArray(addon.catalogs)||!addon.catalogs.length){
         try{
@@ -815,23 +816,38 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           addon.types=manifest.types||addon.types||[];
           addon.name=manifest.name||addon.name;
           localStorage.setItem("flavio-tv-addons",JSON.stringify(addonSources));
-        }catch(error){failures.push((addon.name||"Add-on")+": falha ao atualizar manifesto ("+(error.message||"erro")+")");continue;}
+        }catch(error){
+          failures.push((addon.name||"Add-on")+": "+(error.message||"falha ao atualizar manifesto"));
+          continue;
+        }
       }
-      for(const catalog of addon.catalogs){
-        if(!catalog?.id||!catalog?.type)continue;
+      const catalogs=[];
+      for(const type of ["movie","series"]){
+        const catalog=addon.catalogs.find(item=>item&&item.type===type&&item.id);
+        if(catalog)catalogs.push(catalog);
+      }
+      if(!catalogs.length){
+        failures.push((addon.name||"Add-on")+": manifesto sem catálogo de filmes ou séries.");
+        continue;
+      }
+      for(const catalog of catalogs){
         try{
-          const endpoint=addon.base+"/catalog/"+encodeURIComponent(catalog.type)+"/"+encodeURIComponent(catalog.id)+".json?skip=0";
+          const supportsSkip=Array.isArray(catalog.extraSupported)&&catalog.extraSupported.includes("skip");
+          const endpoint=addon.base+"/catalog/"+encodeURIComponent(catalog.type)+"/"+encodeURIComponent(catalog.id)+(supportsSkip?"/skip=0":"")+".json";
           const response=await fetch(endpoint,{headers:{Accept:"application/json"}});
-          if(response.status===429)throw new Error("HTTP 429: o servidor limitou as consultas. Aguarde e tente novamente.");
+          if(response.status===429)throw new Error("HTTP 429: limite de consultas atingido.");
           if(!response.ok)throw new Error("HTTP "+response.status);
           const data=await response.json();
           const metas=Array.isArray(data.metas)?data.metas:[];
           renderAddonMetaCards(metas,addon.name||"Add-on");
           total+=metas.length;
-        }catch(error){failures.push((addon.name||"Add-on")+" / "+(catalog.name||catalog.id)+": "+(error.message||"falha de conexão"));}
+          if(!metas.length)failures.push((addon.name||"Add-on")+" / "+(catalog.name||catalog.id)+": catálogo respondeu sem títulos.");
+        }catch(error){
+          failures.push((addon.name||"Add-on")+" / "+(catalog.name||catalog.id)+": "+(error.message||"falha de conexão/CORS"));
+        }
       }
     }
-    addonCatalogMessage.textContent=total+" título(s) carregado(s)."+(failures.length?" Falhas: "+failures.join(" | "):total?"":" Nenhum catálogo retornou títulos.");
+    addonCatalogMessage.textContent=total+" título(s) carregado(s)."+(failures.length?" Detalhes: "+failures.join(" | "):total?"":" Nenhum catálogo retornou títulos.");
   });
   async function installOfficialAddon(manifestUrl) {
     addonTypeInput.value="stremio";

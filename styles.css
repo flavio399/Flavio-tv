@@ -497,3 +497,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
  #live-view.watch-layout>.player-section>#player-message{order:5!important}
  #live-view.watch-layout>.player-section>#player-wrap>video{display:block!important;width:100%!important;height:100%!important;min-height:220px!important;object-fit:contain!important}
 }
+
+
+/* Catálogo sempre acima de camadas do player e totalmente clicável */
+#live-view .channels-section{position:relative!important;z-index:30!important;pointer-events:auto!important;isolation:isolate}
+#live-view #channels{position:relative!important;z-index:31!important;pointer-events:auto!important;overflow-y:auto!important}
+#live-view #channels .channel-card{position:relative!important;z-index:32!important;pointer-events:auto!important;isolation:isolate}
+#live-view #channels .channel-play-button,#live-view #channels .channel-card-actions,#live-view #channels .channel-card-actions button{position:relative!important;z-index:33!important;pointer-events:auto!important;cursor:pointer!important}
+#live-view #channels .channel-play-button>*{pointer-events:none!important}
+#live-view .player-section{position:relative;z-index:1}

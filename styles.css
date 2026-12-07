@@ -453,3 +453,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 @media(min-width:901px) and (max-width:1100px){.watch-layout{grid-template-columns:minmax(0,1fr) minmax(0,.9fr)!important;gap:16px!important}}
 @media(max-width:900px){.watch-layout{grid-template-columns:minmax(0,1fr)!important}.watch-layout .player-wrap{max-height:none!important}}
+
+
+/* Catálogo completo (busca, filtros, ações e ícones) ao lado do preview */
+@media(min-width:561px){
+ .watch-layout{display:grid!important;grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr)!important;gap:14px!important;align-items:start!important}
+ .watch-layout>.player-section,.watch-layout>.channels-section{min-width:0!important;width:auto!important;margin:0!important}
+ .watch-layout .player-wrap{width:100%!important;aspect-ratio:16/9!important;height:auto!important;max-height:none!important}
+ .watch-layout .player-wrap video{width:100%!important;height:100%!important;object-fit:contain!important}
+ .watch-layout .toolbar{grid-template-columns:minmax(0,1fr)!important;gap:7px!important}
+ .watch-layout .toolbar input{grid-column:auto!important}
+ .watch-layout .category-actions{gap:6px!important}
+ .watch-layout .category-actions .button{font-size:11px!important;padding:8px 7px!important;min-width:0!important}
+ .watch-layout .channel-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .watch-layout #channels{min-width:0!important}
+}
+@media(max-width:560px){.watch-layout{grid-template-columns:minmax(0,1fr)!important}.watch-layout .player-wrap{max-height:none!important}}

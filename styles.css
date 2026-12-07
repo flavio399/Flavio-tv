@@ -411,3 +411,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .channel-grid .channel-logo{width:62px;height:62px;border-radius:12px;padding:5px}
 .channel-card-actions .remove-channel{min-width:25px;min-height:25px;width:25px;height:25px;padding:1px 3px;font-size:12px;line-height:1;border-radius:6px}
 @media(max-width:650px){.channel-grid .channel-logo{width:50px;height:50px}.channel-card-actions .remove-channel{min-width:24px;min-height:24px;width:24px;height:24px;font-size:11px}}
+
+
+/* Player de add-on dentro dos detalhes do On Demand */
+.ondemand-addon-player{display:grid;gap:12px;margin:18px 0;padding:14px;border:1px solid #2874d7;border-radius:14px;background:#07152d}.ondemand-addon-player h3{margin:0}.ondemand-addon-video{display:block;width:100%;max-height:65vh;aspect-ratio:16/9;background:#000;border-radius:10px}.ondemand-addon-status{min-height:24px;margin:0}

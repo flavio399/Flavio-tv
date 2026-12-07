@@ -365,9 +365,66 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     info.append(title,meta);
     const play=document.createElement("button"); play.type="button"; play.className="channel-card"; play.style.cssText="padding:0;border:0;background:none;min-width:0;flex:1";
     play.append(info); play.addEventListener("click",()=>{playChannel(channel); playerWrap.classList.add("player-overlay-open");});
+    const actions=document.createElement("div"); actions.className="channel-card-actions";
     const fav=document.createElement("button"); fav.type="button"; fav.className="favorite"+(favorites.has(channel.id)?" active":""); fav.textContent=favorites.has(channel.id)?"★":"☆"; fav.setAttribute("aria-label","Favoritar "+channel.name);
     fav.addEventListener("click",()=>{favorites.has(channel.id)?favorites.delete(channel.id):favorites.add(channel.id);save();render();});
-    card.append(play,fav); return card;
+    const remove=document.createElement("button"); remove.type="button"; remove.className="remove-channel"; remove.textContent="🗑"; remove.title="Excluir canal"; remove.setAttribute("aria-label","Excluir "+channel.name);
+    remove.addEventListener("click",()=>removeChannel(channel));
+    actions.append(fav,remove); card.append(play,actions); return card;
+  }
+  function removeChannel(channel) {
+    if (!confirm("Excluir \"" + channel.name + "\" da sua grade? Essa ação remove o canal de todas as listas deste dispositivo.")) return;
+    if (currentChannelId === channel.id) {
+      playbackAttempt++;
+      stopCurrentPlayback();
+      currentChannelId = null;
+      els.title.textContent = "Selecione um canal";
+      els.status.textContent = "Canal removido da grade.";
+      els.empty.style.display = "";
+    }
+    channels = channels.filter(item => item.id !== channel.id);
+    favorites.delete(channel.id);
+    if (localStorage.getItem("flavio-tv-last-channel-id") === channel.id) localStorage.removeItem("flavio-tv-last-channel-id");
+    save();
+    render();
+  }
+  async function verifyChannels() {
+    const candidates = channels.filter(channel => adultUnlocked || !isAdultChannel(channel));
+    if (!candidates.length) { alert("Não há canais nesta seção para verificar."); return; }
+    if (!confirm("Verificar " + candidates.length + " canais? A verificação testa o acesso aos endereços. Alguns servidores bloqueiam testes pelo navegador; nesses casos o resultado será inconclusivo.")) return;
+    const failed = [], unknown = [];
+    const button = $("verify-channels");
+    if (button) { button.disabled = true; button.textContent = "Verificando..."; }
+    try {
+      for (let i = 0; i < candidates.length; i++) {
+        const channel = candidates[i];
+        let result = "unknown";
+        for (const source of (channel.sources?.length ? channel.sources : [{url:channel.url}])) {
+          if (!source.url || !/^https?:\\/\\//i.test(source.url)) continue;
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 7000);
+          try {
+            const response = await fetch(source.url, {method:"HEAD", mode:"cors", cache:"no-store", signal:controller.signal});
+            if (response.ok) { result = "ok"; break; }
+            if (response.status >= 400 && result !== "ok") result = "failed";
+          } catch (_) {
+            if (result !== "failed") result = "unknown";
+          } finally { clearTimeout(timer); }
+        }
+        if (result === "failed") failed.push(channel);
+        else if (result === "unknown") unknown.push(channel);
+        if (button) button.textContent = "Verificando " + (i + 1) + "/" + candidates.length;
+      }
+      let message = "Verificação concluída.\\n\\nLinks que responderam com erro HTTP: " + failed.length + "\\nNão foi possível verificar (CORS/servidor): " + unknown.length + "\\nLinks que responderam: " + (candidates.length - failed.length - unknown.length);
+      if (failed.length && confirm(message + "\\n\\nDeseja revisar e excluir os canais que responderam com erro?")) {
+        for (const channel of failed) {
+          if (!channels.some(item => item.id === channel.id)) continue;
+          if (confirm("Excluir \"" + channel.name + "\"?")) removeChannel(channel);
+        }
+      } else alert(message);
+    } finally {
+      if (button) { button.disabled = false; button.textContent = "🔎 Verificar canais"; }
+    }
   }
   function renderLists() {
     els.lists.replaceChildren();
@@ -574,6 +631,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
   });
   $("category").addEventListener("change", render);
+  $("verify-channels").addEventListener("click", verifyChannels);
   $("adult-mode").addEventListener("click", async () => {
     if (adultUnlocked) {
       adultUnlocked = false;

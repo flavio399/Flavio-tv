@@ -348,7 +348,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const name = document.createElement("span"); name.className = "home-channel-name"; name.textContent = channel.name;
       const play = document.createElement("span"); play.className = "home-channel-play"; play.textContent = "▶";
       card.append(logoWrap, name, play);
-      card.addEventListener("click", () => { setView("live"); playChannel(channel); playerWrap.classList.add("player-overlay-open"); });
+      card.addEventListener("click", () => { setView("live"); playChannel(channel); });
       target.append(card);
     });
   }
@@ -371,7 +371,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       event.stopPropagation();
       try {
         playChannel(channel);
-        playerWrap.classList.add("player-overlay-open");
       } catch (error) {
         els.status.textContent="Não foi possível abrir este canal.";
         els.message.textContent=error?.message || "Tente novamente.";
@@ -613,7 +612,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   document.addEventListener("pointerdown", () => showFullscreenControls(), true);
   document.addEventListener("mousemove", () => showFullscreenControls(), true);
   document.addEventListener("keydown", event => { if (isPlayerFullscreen() && ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter"," "].includes(event.key)) showFullscreenControls(); }, true);
-  $("close-player-overlay").addEventListener("click",()=>playerWrap.classList.remove("player-overlay-open"));
   $("fullscreen-open").addEventListener("click",async()=>{try{if(playerWrap.requestFullscreen)await playerWrap.requestFullscreen();else if(playerWrap.webkitRequestFullscreen)playerWrap.webkitRequestFullscreen();}catch(error){els.message.textContent="A tela cheia não está disponível neste navegador.";}});
   $("fs-exit").addEventListener("click",()=>{if(document.fullscreenElement)document.exitFullscreen?.();else playerWrap.webkitExitFullscreen?.();});
   $("fs-previous").addEventListener("click",()=>$("previous-channel").click());

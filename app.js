@@ -1059,7 +1059,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const view=button.dataset.view;
     if(!["home","live","movies","series","events","radio","favorites","settings"].includes(view)) return;
     event.preventDefault();
-    event.stopImmediatePropagation();
     try {
       setView(view);
       window.scrollTo({top:0,behavior:"smooth"});

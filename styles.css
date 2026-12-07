@@ -22,7 +22,7 @@
 .addon-settings{margin:18px 0 22px;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:13px}.addon-settings h3,.addon-playback h3{margin:0 0 6px}.addon-settings p{margin:4px 0 10px}.addon-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px}.addon-list{display:grid;gap:8px}.addon-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 11px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;min-width:0}.addon-row span{overflow-wrap:anywhere;font-size:12px}.addon-row button{flex:none;padding:7px 10px;font-size:12px}.addon-playback{margin:18px 0;padding:15px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.addon-stream{display:block;width:100%;text-align:left;margin-top:8px}.episode-play{margin-top:10px;padding:8px 12px;font-size:12px}@media(max-width:600px){.addon-entry{grid-template-columns:1fr}.addon-row{align-items:flex-start}.episode-play{width:100%}}
 
 /* Player flutuante ao selecionar um canal */
-body:has(.player-wrap.player-overlay-open)::after{content:"";position:fixed;inset:0;background:#000c;backdrop-filter:blur(5px);z-index:998}.player-wrap.player-overlay-open{position:fixed!important;z-index:999;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1100px,94vw);height:auto;max-height:86vh;aspect-ratio:16/9;border:1px solid #4776a5;border-radius:16px;box-shadow:0 24px 100px #000e;overflow:visible}.player-wrap.player-overlay-open video{width:100%;height:100%;object-fit:contain;border-radius:16px}.player-wrap.player-overlay-open .player-empty{border-radius:16px}.close-player-overlay{display:none;position:absolute;right:12px;top:12px;z-index:1001;width:42px;height:42px;border:1px solid #ffffff66;border-radius:50%;background:#07111fee;color:#fff;font-size:22px;cursor:pointer}.player-wrap.player-overlay-open .close-player-overlay{display:block}.player-wrap.player-overlay-open .fullscreen-open{right:62px;top:12px}@media(max-width:600px){.player-wrap.player-overlay-open{width:96vw;max-height:60vh;top:38%;border-radius:12px}.player-wrap.player-overlay-open video{border-radius:12px}.player-wrap.player-overlay-open .close-player-overlay{right:8px;top:8px;width:36px;height:36px}.player-wrap.player-overlay-open .fullscreen-open{right:52px;top:8px}}
+
 
 /* Interface FLÁVIO TV: início com canais reais da lista M3U */
 :root{--bg:#05091d;--panel:#0b1530;--panel2:#101d3e;--line:#233b78;--blue:#168cff;--orange:#ff941f}
@@ -435,29 +435,3 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .archive-player .button{display:flex;justify-content:center;align-items:center}
 
 
-/* Preview lateral: o player permanece integrado ao catálogo; clicar em um canal só troca a reprodução */
-.watch-layout.preview-disabled .player-wrap {
-  display: none !important;
-}
-.watch-layout.preview-disabled .player-section {
-  min-height: 0;
-}
-.preview-toggle {
-  min-height: 36px;
-  padding: 7px 11px;
-  white-space: nowrap;
-  font-size: 12px;
-}
-.watch-layout .section-heading {
-  flex-wrap: wrap;
-}
-.watch-layout .section-heading > div {
-  min-width: 0;
-}
-@media (max-width: 600px) {
-  .preview-toggle {
-    min-height: 40px;
-    font-size: 11px;
-    padding: 7px 9px;
-  }
-}

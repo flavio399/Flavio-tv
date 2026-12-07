@@ -871,8 +871,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
     return streams;
   }
-  function playAddonStream(stream,title) {
-    const previous=detailBody.querySelector(".ondemand-addon-player");
+  function playAddonStream(stream,title,container) {
+    const scope=container||detailBody;\n    const previous=scope.querySelector(".ondemand-addon-player");
     if(previous){const oldVideo=previous.querySelector("video");if(oldVideo){oldVideo.pause();oldVideo.removeAttribute("src");oldVideo.load();}previous.remove();}
     const area=document.createElement("section");area.className="ondemand-addon-player";
     const heading=document.createElement("h3");heading.textContent="Reproduzindo: "+title;
@@ -914,7 +914,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     streams.forEach(stream=>{
       const button=document.createElement("button"); button.type="button"; button.className="button button-primary addon-stream";
       button.textContent=(stream.title||stream.name||stream.addonName||"Reproduzir fonte")+(stream.behaviorHints?.notWebReady?" · pode não funcionar no navegador":"");
-      button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();playAddonStream(stream,title);}); area.append(button);
+      button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();playAddonStream(stream,title,area);}); area.append(button);
     });
   }
   // Catálogo de filmes identificados como domínio público no Internet Archive.

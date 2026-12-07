@@ -37,8 +37,7 @@
     return (hash>>>0).toString(16);
   }
   function parseM3U(text, listId, listName = "Fonte") {
-    const lines = text.replace(/^\uFEFF/,"").split(/\r?
-/);
+    const lines = text.replace(/^\uFEFF/,"").split(/\r?\n/);
     const found = [];
     let meta = null;
     for (const raw of lines) {
@@ -70,8 +69,7 @@
       channel.url = channel.sources[0].url;
       found.push(channel);
     };
-    text.replace(/^\uFEFF/, "").split(/\r?
-/).forEach(raw => {
+    text.replace(/^\uFEFF/, "").split(/\r?\n/).forEach(raw => {
       const line = raw.trim();
       if (!line || line.startsWith("#")) return;
       const colon = line.indexOf(":");
@@ -417,14 +415,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         else if (result === "unknown") unknown.push(channel);
         if (button) button.textContent = "Verificando " + (i + 1) + "/" + candidates.length;
       }
-      let message = "Verificação concluída.
-
-Links que responderam com erro HTTP: " + failed.length + "
-Não foi possível verificar (CORS/servidor): " + unknown.length + "
-Links que responderam: " + (candidates.length - failed.length - unknown.length);
-      if (failed.length && confirm(message + "
-
-Deseja revisar e excluir os canais que responderam com erro?")) {
+      let message = "Verificação concluída.\n\nLinks que responderam com erro HTTP: " + failed.length + "\nNão foi possível verificar (CORS/servidor): " + unknown.length + "\nLinks que responderam: " + (candidates.length - failed.length - unknown.length);
+      if (failed.length && confirm(message + "\n\nDeseja revisar e excluir os canais que responderam com erro?")) {
         for (const channel of failed) {
           if (!channels.some(item => item.id === channel.id)) continue;
           if (confirm("Excluir \"" + channel.name + "\"?")) removeChannel(channel);
@@ -809,7 +801,7 @@ Deseja revisar e excluir os canais que responderam com erro?")) {
     externalLink.setAttribute("aria-label","Abrir esta fonte em outro aplicativo");
     externalLink.style.cssText="display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:20!important;width:100%!important;min-height:58px!important;margin:8px 0 14px!important;padding:14px!important;background:#0875df!important;color:#ffffff!important;border:2px solid #8bc5ff!important;border-radius:12px!important;font-size:17px!important;font-weight:800!important;line-height:1.3!important;text-align:center!important;justify-content:center!important;align-items:center!important;cursor:pointer!important";
     externalLink.addEventListener("click",()=>{
-      status.textContent="Abrindo a fonte em outra janela. Se o Android perguntar, escolha seu reprodutor de vídeo.";
+      status.textContent="Abrindo a fonte em outra janela. Se o Android perguntar, escolha seu reprodutor de vídeo."; 
       const opened=window.open(externalUrl,"_blank");
       if(!opened) window.location.href=externalUrl;
     });

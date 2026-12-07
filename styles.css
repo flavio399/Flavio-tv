@@ -469,3 +469,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
  .watch-layout #channels{min-width:0!important}
 }
 @media(max-width:560px){.watch-layout{grid-template-columns:minmax(0,1fr)!important}.watch-layout .player-wrap{max-height:none!important}}
+
+
+/* Correção estrutural: separar player e catálogo completo em duas áreas explícitas */
+@media(min-width:761px){
+ #live-view.watch-layout:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-areas:"player catalog"!important;align-items:start!important;gap:18px!important;width:100%!important}
+ #live-view.watch-layout>.player-section{grid-area:player!important;min-width:0!important;width:100%!important;margin:0!important}
+ #live-view.watch-layout>.channels-section{grid-area:catalog!important;min-width:0!important;width:100%!important;margin:0!important}
+ #live-view.watch-layout .player-wrap{width:100%!important;max-height:none!important;aspect-ratio:16/9!important}
+ #live-view.watch-layout .player-wrap video{width:100%!important;height:100%!important;object-fit:contain!important}
+ #live-view.watch-layout .toolbar{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+ #live-view.watch-layout .toolbar input{grid-column:1!important}
+ #live-view.watch-layout .category-actions{display:flex!important;flex-wrap:wrap!important;gap:8px!important}
+ #live-view.watch-layout .category-actions .button{min-width:0!important;max-width:100%!important}
+ #live-view.watch-layout #channels{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;min-width:0!important}
+}
+@media(max-width:760px){#live-view.watch-layout:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"player" "catalog"!important}#live-view.watch-layout>.player-section{grid-area:player!important}#live-view.watch-layout>.channels-section{grid-area:catalog!important}}

@@ -433,3 +433,34 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .archive-player select{width:100%;min-height:44px;padding:10px;border-radius:8px;background:#10213d;color:#fff;border:1px solid #2863ae}
 .archive-video{width:100%;max-height:65vh;aspect-ratio:16/9;background:#000;border-radius:10px}
 .archive-player .button{display:flex;justify-content:center;align-items:center}
+
+
+/* Preview lateral opcional: ao desativar, mantém o catálogo e permite abrir o player em tela separada */
+.watch-layout.preview-disabled .player-wrap:not(.player-overlay-open) {
+  display: none !important;
+}
+.watch-layout.preview-disabled .player-section {
+  min-height: 0;
+}
+.preview-toggle {
+  min-height: 36px;
+  padding: 7px 11px;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.watch-layout .section-heading {
+  flex-wrap: wrap;
+}
+.watch-layout .section-heading > div {
+  min-width: 0;
+}
+.player-wrap.player-overlay-open {
+  display: block !important;
+}
+@media (max-width: 600px) {
+  .preview-toggle {
+    min-height: 40px;
+    font-size: 11px;
+    padding: 7px 9px;
+  }
+}

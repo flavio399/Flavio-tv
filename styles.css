@@ -379,3 +379,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .sync-status{min-height:24px;margin:14px 0 0;color:#9de6ff;font-weight:700}
 .sync-status[data-state="error"]{color:#ff9b9b}
 @media(max-width:560px){.sync-panel{padding:15px}.sync-buttons .button{flex:1 1 100%}}
+
+/* Painel de senha adulto compatível com controles remotos */
+.adult-auth-overlay{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px;background:#000d}
+.adult-auth-overlay[hidden]{display:none!important}
+.adult-auth-card{width:min(100%,440px);padding:24px;border:2px solid #2787f5;border-radius:16px;background:#0e1c2e;color:#f4f7fb;box-shadow:0 18px 60px #000b}
+.adult-auth-card h2{margin:0 0 8px;font-size:22px}
+.adult-auth-card p{color:#c1d2e6}
+.adult-auth-card label{display:block;margin:12px 0 6px;font-weight:750}
+.adult-auth-card input{width:100%;min-height:52px;padding:12px;border:2px solid #3973c7;border-radius:9px;background:#06132e;color:#fff;font-size:18px}
+.adult-auth-card input:focus,.adult-auth-card button:focus{outline:4px solid #ffb000;outline-offset:3px}
+.adult-auth-error{min-height:24px;color:#ff9b9b!important;font-weight:750}
+.adult-auth-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:12px;margin-top:16px}
+.adult-auth-actions button{min-width:120px;min-height:48px}

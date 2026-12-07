@@ -400,7 +400,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         const channel = candidates[i];
         let result = "unknown";
         for (const source of (channel.sources?.length ? channel.sources : [{url:channel.url}])) {
-          if (!source.url || !/^https?:\\/\\//i.test(source.url)) continue;
+          if (!source.url || !/^https?:\/\//i.test(source.url)) continue;
           const controller = new AbortController();
           const timer = setTimeout(() => controller.abort(), 7000);
           try {
@@ -415,8 +415,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         else if (result === "unknown") unknown.push(channel);
         if (button) button.textContent = "Verificando " + (i + 1) + "/" + candidates.length;
       }
-      let message = "Verificação concluída.\\n\\nLinks que responderam com erro HTTP: " + failed.length + "\\nNão foi possível verificar (CORS/servidor): " + unknown.length + "\\nLinks que responderam: " + (candidates.length - failed.length - unknown.length);
-      if (failed.length && confirm(message + "\\n\\nDeseja revisar e excluir os canais que responderam com erro?")) {
+      let message = "Verificação concluída.\n\nLinks que responderam com erro HTTP: " + failed.length + "\nNão foi possível verificar (CORS/servidor): " + unknown.length + "\nLinks que responderam: " + (candidates.length - failed.length - unknown.length);
+      if (failed.length && confirm(message + "\n\nDeseja revisar e excluir os canais que responderam com erro?")) {
         for (const channel of failed) {
           if (!channels.some(item => item.id === channel.id)) continue;
           if (confirm("Excluir \"" + channel.name + "\"?")) removeChannel(channel);

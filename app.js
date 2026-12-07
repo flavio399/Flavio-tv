@@ -775,7 +775,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         if(!Array.isArray(manifest.types)||!manifest.types.some(type=>["movie","series"].includes(type)))throw new Error("Este complemento não declara suporte a filmes ou séries.");
         const base=addonBase(url);
         if(addonSources.some(item=>item.kind==="stremio"&&item.base===base))throw new Error("Este complemento já está instalado.");
-        addonSources.push({kind:"stremio",base,manifestUrl:url,name:manifest.name||manifest.id,id:manifest.id,version:manifest.version||"",installedAt:new Date().toISOString()});
+        addonSources.push({kind:"stremio",base,manifestUrl:url,name:manifest.name||manifest.id,id:manifest.id,version:manifest.version||"",types:manifest.types||[],catalogs:Array.isArray(manifest.catalogs)?manifest.catalogs:[],installedAt:new Date().toISOString()});
       }
       localStorage.setItem("flavio-tv-addons",JSON.stringify(addonSources));
       addonUrlInput.value="";renderAddons();
@@ -783,6 +783,45 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }catch(error){addonMessage.textContent="Não foi possível instalar: "+(error.message||"erro de conexão/CORS");}
   });
   renderAddons();
+  const addonCatalogGrid=$("addon-catalog-grid"), addonCatalogMessage=$("addon-catalog-message");
+  function renderAddonMetaCards(metas, addonName) {
+    metas.forEach(meta=>{
+      if(!meta||!meta.id)return;
+      const card=document.createElement("article");card.className="catalog-card";
+      const poster=document.createElement("img");poster.className="catalog-poster";poster.loading="lazy";poster.alt="Capa de "+(meta.name||"");poster.src=meta.poster||meta.background||"";
+      poster.onerror=()=>{poster.style.display="none";};
+      const info=document.createElement("div");info.className="catalog-card-info";
+      const title=document.createElement("h3");title.textContent=meta.name||meta.id;
+      const type=document.createElement("p");type.className="catalog-year";type.textContent=(meta.type==="series"?"Série":"Filme")+" · "+addonName;
+      const overview=document.createElement("p");overview.className="catalog-overview";overview.textContent=meta.description||meta.releaseInfo||"";
+      const button=document.createElement("button");button.type="button";button.className="button button-primary";button.textContent="Consultar fontes";
+      button.addEventListener("click",()=>showAddonChoices(meta.type||"movie",meta.id,meta.name||meta.id,info));
+      info.append(title,type,overview,button);card.append(poster,info);addonCatalogGrid.append(card);
+    });
+  }
+  $("load-addon-catalogs").addEventListener("click",async()=>{
+    const targets=addonSources.filter(item=>item.kind==="stremio"&&Array.isArray(item.catalogs)&&item.catalogs.length);
+    addonCatalogGrid.replaceChildren();
+    if(!targets.length){addonCatalogMessage.textContent="Nenhum add-on instalado declara catálogos. Reinstale o complemento para atualizar o manifesto.";return;}
+    addonCatalogMessage.textContent="Consultando catálogos...";
+    let total=0, failures=[];
+    for(const addon of targets){
+      for(const catalog of addon.catalogs){
+        if(!catalog?.id||!catalog?.type)continue;
+        try{
+          const endpoint=addon.base+"/catalog/"+encodeURIComponent(catalog.type)+"/"+encodeURIComponent(catalog.id)+".json?skip=0";
+          const response=await fetch(endpoint,{headers:{Accept:"application/json"}});
+          if(response.status===429)throw new Error("HTTP 429: o servidor limitou as consultas. Aguarde e tente novamente.");
+          if(!response.ok)throw new Error("HTTP "+response.status);
+          const data=await response.json();
+          const metas=Array.isArray(data.metas)?data.metas:[];
+          renderAddonMetaCards(metas,addon.name||"Add-on");
+          total+=metas.length;
+        }catch(error){failures.push((addon.name||"Add-on")+" / "+(catalog.name||catalog.id)+": "+(error.message||"falha de conexão"));}
+      }
+    }
+    addonCatalogMessage.textContent=total+" título(s) carregado(s)."+(failures.length?" Falhas: "+failures.join(" | "):total?"":" Nenhum catálogo retornou títulos.");
+  });
   async function installOfficialAddon(manifestUrl) {
     addonTypeInput.value="stremio";
     addonUrlInput.value=manifestUrl;

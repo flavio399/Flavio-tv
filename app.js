@@ -1052,7 +1052,23 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       loadCatalog();
     }
   }
-  document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>setView(button.dataset.view)));
+  // Delegação em captura: garante que os botões de navegação funcionem em navegadores móveis.
+  document.addEventListener("click",event=>{
+    const button=event.target.closest("[data-view]");
+    if(!button || !document.body.contains(button)) return;
+    const view=button.dataset.view;
+    if(!["home","live","movies","series","events","radio","favorites","settings"].includes(view)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    try {
+      setView(view);
+      window.scrollTo({top:0,behavior:"smooth"});
+    } catch(error) {
+      console.error("Falha ao abrir a seção "+view,error);
+      const message=$("catalog-message");
+      if(message) message.textContent="A seção abriu, mas houve uma falha ao carregar os dados. Atualize a página e tente novamente.";
+    }
+  },true);
 
   // Navegação por controle remoto (TV): setas movem o foco, OK ativa e Voltar retorna ao início.
   function remoteFocusableElements() {

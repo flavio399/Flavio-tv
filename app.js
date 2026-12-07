@@ -858,7 +858,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     archiveGrid.replaceChildren();
     try {
       const terms=['mediatype:movies','licenseurl:*publicdomain*'];
-      if(query.trim()) terms.push('title:('+query.trim().replace(/[+-&|!(){}\[\]^"~*?:\\/]/g," ").replace(/\s+/g," ").trim()+')');
+      if(query.trim()) terms.push('title:('+query.trim().replace(/[+\-&|!(){}\[\]^"~*?:\\/]/g," ").replace(/\s+/g," ").trim()+')');
       const params=new URLSearchParams();
       params.set("q",terms.join(" AND "));
       ["identifier","title","year","description","licenseurl"].forEach(field=>params.append("fl[]",field));

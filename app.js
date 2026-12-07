@@ -966,34 +966,88 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     } catch(error) {archiveMessage.textContent="Não foi possível consultar o acervo: "+(error.message||"falha de conexão/CORS")+". Tente novamente mais tarde.";}
   }
   async function playArchiveItem(item,card) {
-    const previous=card.querySelector(".archive-player");if(previous)previous.remove();
-    const area=document.createElement("section");area.className="archive-player";
+    const previous=card.querySelector(".archive-player");
+    if(previous) previous.remove();
+    const area=document.createElement("section");
+    area.className="archive-player";
     area.textContent="Verificando arquivos de vídeo...";
     card.append(area);
     try {
       const response=await fetch("https://archive.org/metadata/"+encodeURIComponent(item.identifier)+"/files");
-      if(!response.ok)throw new Error("HTTP "+response.status);
+      if(!response.ok) throw new Error("Internet Archive respondeu HTTP "+response.status+".");
       const payload=await response.json();
       const files=payload.result||payload.files||[];
       const videos=files.filter(file=>file.name&&/\.(mp4|m4v|webm|ogv)$/i.test(file.name)&&!file.name.includes("__ia_thumb")&&!file.name.includes("_thumb"));
-      if(!videos.length)throw new Error("Este item não possui arquivo de vídeo compatível para reprodução direta.");
-      videos.sort((a,b)=>{
-        const score=f=>((/\.mp4$/i.test(f.name)?100:0)+(/_ia\.mp4$/i.test(f.name)?30:0)+(Number(f.height)||0)/1000);
-        return score(b)-score(a);
-      });
+      if(!videos.length) throw new Error("Este item não possui arquivo MP4, M4V, WebM ou OGV para reprodução direta.");
+      const formatRank=file=>/\.mp4$/i.test(file.name)?0:/\.m4v$/i.test(file.name)?1:/\.webm$/i.test(file.name)?2:3;
+      videos.sort((a,b)=>formatRank(a)-formatRank(b)||(Number(b.height)||0)-(Number(a.height)||0)||(Number(a.size)||0)-(Number(b.size)||0));
+      const formatSize=value=>{
+        const bytes=Number(value);
+        if(!Number.isFinite(bytes)||bytes<=0) return "";
+        const units=["B","KB","MB","GB"];
+        const index=Math.min(Math.floor(Math.log(bytes)/Math.log(1024)),3);
+        return (bytes/Math.pow(1024,index)).toFixed(index>1?1:0)+" "+units[index];
+      };
       area.replaceChildren();
-      const label=document.createElement("p");label.textContent="Vídeos disponíveis neste item:";
-      const select=document.createElement("select");select.setAttribute("aria-label","Escolher arquivo de vídeo");
-      videos.forEach(file=>{const option=document.createElement("option");option.value=file.name;option.textContent=file.name+" · "+(file.format||"vídeo")+(file.height?" · "+file.height+"p":"");select.append(option);});
-      const video=document.createElement("video");video.controls=true;video.playsInline=true;video.preload="metadata";video.className="archive-video";
-      const playSelected=()=>{video.pause();video.src="https://archive.org/download/"+encodeURIComponent(item.identifier)+"/"+select.value.split("/").map(encodeURIComponent).join("/");video.load();};
+      const label=document.createElement("p");
+      label.textContent=videos.length+" arquivo(s) de vídeo encontrado(s). MP4 aparece primeiro quando disponível.";
+      const select=document.createElement("select");
+      select.setAttribute("aria-label","Escolher arquivo de vídeo");
+      videos.forEach(file=>{
+        const option=document.createElement("option");
+        option.value=file.name;
+        option.textContent=file.name+" · "+(file.format||file.name.split(".").pop().toUpperCase())+(file.height?" · "+file.height+"p":"")+(formatSize(file.size)?" · "+formatSize(file.size):"");
+        select.append(option);
+      });
+      const video=document.createElement("video");
+      video.controls=true;
+      video.playsInline=true;
+      video.preload="metadata";
+      video.className="archive-video";
+      video.setAttribute("aria-label","Reprodutor do acervo Internet Archive");
+      const status=document.createElement("p");
+      status.className="muted small";
+      status.setAttribute("role","status");
+      status.textContent="Preparando o primeiro arquivo. Pressione Play quando estiver pronto.";
+      const fileUrl=()=> "https://archive.org/download/"+encodeURIComponent(item.identifier)+"/"+select.value.split("/").map(encodeURIComponent).join("/");
+      const link=document.createElement("a");
+      link.className="button button-outline";
+      link.target="_blank";
+      link.rel="noopener noreferrer";
+      link.textContent="Abrir arquivo em outro aplicativo";
+      const updateLink=()=>{link.href=fileUrl();};
+      const playSelected=()=>{
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+        video.src=fileUrl();
+        updateLink();
+        status.textContent="Carregando "+select.value+"...";
+        video.load();
+      };
+      video.addEventListener("loadedmetadata",()=>{
+        const dimensions=video.videoWidth&&video.videoHeight?" ("+video.videoWidth+" × "+video.videoHeight+")":"";
+        status.textContent="Arquivo carregado"+dimensions+". Pressione Play para assistir.";
+      });
+      video.addEventListener("canplay",()=>{status.textContent="Vídeo pronto para reprodução.";});
+      video.addEventListener("playing",()=>{status.textContent="Reproduzindo no FLÁVIO TV.";});
+      video.addEventListener("waiting",()=>{status.textContent="Carregando vídeo...";});
+      video.addEventListener("error",()=>{
+        const code=video.error?video.error.code:0;
+        const reason=code===2?"falha de rede":code===3?"formato ou decodificação não compatível":code===4?"arquivo ou formato não suportado":"erro não identificado";
+        status.textContent="Não foi possível reproduzir este arquivo ("+reason+"). Escolha outro arquivo na lista.";
+      });
       select.addEventListener("change",playSelected);
-      const link=document.createElement("a");link.className="button button-outline";link.target="_blank";link.rel="noopener noreferrer";link.textContent="Abrir arquivo em outro aplicativo";
-      const updateLink=()=>{link.href=video.src;};select.addEventListener("change",updateLink);
-      playSelected();updateLink();
-      const rights=document.createElement("a");rights.href="https://archive.org/details/"+encodeURIComponent(item.identifier);rights.target="_blank";rights.rel="noopener noreferrer";rights.textContent="Consultar página e licença do filme";
-      area.append(label,select,video,link,rights);
-    } catch(error){area.textContent="Não foi possível carregar um vídeo direto: "+(error.message||"erro desconhecido")+". Consulte a página do item no Internet Archive.";}
+      const rights=document.createElement("a");
+      rights.href="https://archive.org/details/"+encodeURIComponent(item.identifier);
+      rights.target="_blank";
+      rights.rel="noopener noreferrer";
+      rights.textContent="Consultar página e licença do filme";
+      area.append(label,select,video,status,link,rights);
+      playSelected();
+    } catch(error) {
+      area.textContent="Não foi possível carregar os arquivos de vídeo: "+(error.message||"erro desconhecido")+". Consulte a página do item no Internet Archive.";
+    }
   }
   $("archive-search-button").addEventListener("click",()=>searchArchiveMovies(archiveSearch.value));
   archiveSearch.addEventListener("keydown",event=>{if(event.key==="Enter")searchArchiveMovies(archiveSearch.value);});

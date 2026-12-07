@@ -506,3 +506,31 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 #live-view #channels .channel-play-button,#live-view #channels .channel-card-actions,#live-view #channels .channel-card-actions button{position:relative!important;z-index:33!important;pointer-events:auto!important;cursor:pointer!important}
 #live-view #channels .channel-play-button>*{pointer-events:none!important}
 #live-view .player-section{position:relative;z-index:1}
+
+
+/* Preview preenche a coluna esquerda abaixo dos controles, ao lado do catálogo */
+@media(min-width:761px){
+  #live-view.watch-layout:not([hidden]){align-items:stretch!important}
+  #live-view.watch-layout>.player-section{
+    display:flex!important;
+    flex-direction:column!important;
+    align-self:stretch!important;
+    height:100%!important;
+    min-height:0!important;
+  }
+  #live-view.watch-layout>.player-section>#player-wrap{
+    flex:1 1 auto!important;
+    width:100%!important;
+    min-height:420px!important;
+    height:auto!important;
+    max-height:none!important;
+    aspect-ratio:auto!important;
+    margin:0 0 12px!important;
+  }
+  #live-view.watch-layout>.player-section>#player-wrap>video{
+    width:100%!important;
+    height:100%!important;
+    min-height:420px!important;
+    object-fit:contain!important;
+  }
+}

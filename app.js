@@ -364,7 +364,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const meta=document.createElement("div"); meta.className="channel-meta"; meta.textContent=(categoryNames[channel.group] || channel.group) + ((channel.sources?.length > 1) ? " • "+channel.sources.length+" fontes" : "");
     info.append(title,meta);
     const play=document.createElement("button"); play.type="button"; play.className="channel-play-button"; play.style.cssText="padding:0;border:0;background:transparent;color:inherit;min-width:0;min-height:48px;flex:1;display:flex;align-items:center;text-align:left;cursor:pointer";
-    play.append(logo,info); play.addEventListener("click",()=>{playChannel(channel); playerWrap.classList.add("player-overlay-open");});
+    play.append(logo,info);
+    card.addEventListener("click",event=>{
+      if (event.target.closest(".channel-card-actions")) return;
+      playChannel(channel);
+      playerWrap.classList.add("player-overlay-open");
+    });
     const actions=document.createElement("div"); actions.className="channel-card-actions";
     const fav=document.createElement("button"); fav.type="button"; fav.className="favorite"+(favorites.has(channel.id)?" active":""); fav.textContent=favorites.has(channel.id)?"★":"☆"; fav.setAttribute("aria-label","Favoritar "+channel.name);
     fav.addEventListener("click",()=>{favorites.has(channel.id)?favorites.delete(channel.id):favorites.add(channel.id);save();render();});

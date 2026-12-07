@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icons/flavio-tv.svg">
   <link rel="apple-touch-icon" href="./icons/flavio-tv.svg">
-  <link rel="stylesheet" href="./styles.css?v=20261206-28">
+  <link rel="stylesheet" href="./styles.css?v=20261206-29">
   <title>FLÁVIO TV</title>
 </head>
 <body>
@@ -125,8 +125,25 @@
       <div id="catalog-detail-body"></div>
     </div>
   </dialog>
+  <div id="adult-auth-overlay" class="adult-auth-overlay" hidden>
+    <section class="adult-auth-card" role="dialog" aria-modal="true" aria-labelledby="adult-auth-title">
+      <h2 id="adult-auth-title">Acessar seção ADULTO</h2>
+      <p id="adult-auth-help">Digite sua senha para liberar os canais.</p>
+      <label for="adult-auth-password">Senha</label>
+      <input id="adult-auth-password" type="password" autocomplete="off" />
+      <div id="adult-auth-confirm-wrap">
+        <label for="adult-auth-confirm">Confirmar senha</label>
+        <input id="adult-auth-confirm" type="password" autocomplete="off" />
+      </div>
+      <p id="adult-auth-error" class="adult-auth-error" role="alert"></p>
+      <div class="adult-auth-actions">
+        <button id="adult-auth-cancel-button" class="button button-outline" type="button">Cancelar</button>
+        <button id="adult-auth-confirm-button" class="button button-primary" type="button">Confirmar</button>
+      </div>
+    </section>
+  </div>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/dashjs@4.7.4/dist/dash.all.min.js"></script>
-  <script src="./app.js?v=20261206-47"></script>
+  <script src="./app.js?v=20261206-48"></script>
 </body>
 </html>

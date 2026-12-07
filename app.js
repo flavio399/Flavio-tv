@@ -577,6 +577,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   $("adult-mode").addEventListener("click", async () => {
     if (adultUnlocked) {
       adultUnlocked = false;
+      stopCurrentPlayback();
+      currentChannelId = null;
+      $("now-title").textContent = "Selecione um canal";
+      $("player-status").textContent = "Reprodução encerrada ao fechar a seção ADULTO.";
       $("adult-mode").textContent = "🔒 ADULTO";
       render();
       return;

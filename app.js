@@ -816,7 +816,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     streams.forEach(stream=>{
       const button=document.createElement("button"); button.type="button"; button.className="button button-primary addon-stream";
       button.textContent=(stream.title||stream.name||stream.addonName||"Reproduzir fonte")+(stream.behaviorHints?.notWebReady?" · pode não funcionar no navegador":"");
-      button.addEventListener("click",()=>playAddonStream(stream,title)); area.append(button);
+      button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();playAddonStream(stream,title);}); area.append(button);
     });
   }
   async function loadCatalog(query = "") {

@@ -485,3 +485,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
  #live-view.watch-layout #channels{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;min-width:0!important}
 }
 @media(max-width:760px){#live-view.watch-layout:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"player" "catalog"!important}#live-view.watch-layout>.player-section{grid-area:player!important}#live-view.watch-layout>.channels-section{grid-area:catalog!important}}
+
+
+/* Preview no espaço livre logo abaixo do botão “Ver todos os canais” */
+@media(min-width:761px){
+ #live-view.watch-layout:not([hidden])>.player-section{display:flex!important;flex-direction:column!important;align-items:stretch!important;min-width:0!important}
+ #live-view.watch-layout>.player-section>.section-heading{order:1!important}
+ #live-view.watch-layout>.player-section>.player-actions{order:2!important;margin:0 0 12px!important}
+ #live-view.watch-layout>.player-section>#player-wrap{order:3!important;display:block!important;width:100%!important;height:auto!important;min-height:220px!important;aspect-ratio:16/9!important;max-height:none!important;margin:0 0 12px!important}
+ #live-view.watch-layout>.player-section>.channel-navigation{order:4!important}
+ #live-view.watch-layout>.player-section>#player-message{order:5!important}
+ #live-view.watch-layout>.player-section>#player-wrap>video{display:block!important;width:100%!important;height:100%!important;min-height:220px!important;object-fit:contain!important}
+}

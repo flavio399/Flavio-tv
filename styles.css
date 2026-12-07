@@ -401,3 +401,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .channel-card-actions button:focus-visible{outline:3px solid #ffd43b;outline-offset:2px}
 .category-actions{display:flex;flex-wrap:wrap;gap:9px;margin:8px 0 12px}
 @media(max-width:520px){.channel-card-actions{gap:3px}.channel-card-actions .favorite,.channel-card-actions .remove-channel{min-width:32px;padding:4px 6px}}
+
+.channel-card > .channel-play-button{appearance:none;-webkit-appearance:none;display:flex;flex:1 1 auto;align-items:center;gap:12px;min-width:0;min-height:48px;width:auto;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.channel-card > .channel-play-button:hover{background:transparent;border:0}
+.channel-card > .channel-play-button .channel-info{min-width:0;flex:1}
+.channel-card-actions{position:relative;z-index:2}

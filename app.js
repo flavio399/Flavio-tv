@@ -150,7 +150,7 @@
     confirmInput.value = "";
     error.textContent = "";
     overlay.hidden = false;
-    await new Promise(resolve => {
+    const accepted = await new Promise(resolve => {
       const finish = value => {
         overlay.hidden = true;
         ok.removeEventListener("click", submit);
@@ -175,10 +175,7 @@
       confirmInput.addEventListener("keydown", onEnter);
       setTimeout(() => firstInput.focus(), 80);
     });
-    if (creating && !adultPasswordHash) return;
-    if (!creating && !adultUnlocked) {
-      // A senha foi validada pelo painel personalizado.
-    }
+    if (!accepted) return;
     adultUnlocked = true;
     els.search.value = "";
     els.category.value = "";

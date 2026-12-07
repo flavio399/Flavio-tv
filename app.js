@@ -363,7 +363,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const title=document.createElement("div"); title.className="channel-name"; title.textContent=channel.name;
     const meta=document.createElement("div"); meta.className="channel-meta"; meta.textContent=(categoryNames[channel.group] || channel.group) + ((channel.sources?.length > 1) ? " • "+channel.sources.length+" fontes" : "");
     info.append(title,meta);
-    const play=document.createElement("button"); play.type="button"; play.className="channel-card"; play.style.cssText="padding:0;border:0;background:none;min-width:0;flex:1";
+    const play=document.createElement("button"); play.type="button"; play.className="channel-play-button"; play.style.cssText="padding:0;border:0;background:transparent;color:inherit;min-width:0;min-height:48px;flex:1;display:flex;align-items:center;text-align:left;cursor:pointer";
     play.append(info); play.addEventListener("click",()=>{playChannel(channel); playerWrap.classList.add("player-overlay-open");});
     const actions=document.createElement("div"); actions.className="channel-card-actions";
     const fav=document.createElement("button"); fav.type="button"; fav.className="favorite"+(favorites.has(channel.id)?" active":""); fav.textContent=favorites.has(channel.id)?"★":"☆"; fav.setAttribute("aria-label","Favoritar "+channel.name);
@@ -949,7 +949,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (!panel) return;
     const amount = Math.max(220, Math.round(panel.clientHeight * 0.72));
     panel.scrollTop = Math.max(0, Math.min(panel.scrollHeight, panel.scrollTop + direction * amount));
-    const visible = [...panel.querySelectorAll(".channel-card > button")];
+    const visible = [...panel.querySelectorAll(".channel-card > .channel-play-button")];
     const target = visible.find(button => { const rect = button.getBoundingClientRect(), bounds = panel.getBoundingClientRect(); return rect.bottom > bounds.top + 8 && rect.top < bounds.bottom - 8; });
     if (target) target.focus({preventScroll:true});
   };
@@ -974,7 +974,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const container = $("channels");
     const active = document.activeElement;
     if (!container || !active || !container.contains(active)) return false;
-    const items = [...container.querySelectorAll(".channel-card > button")]
+    const items = [...container.querySelectorAll(".channel-card > .channel-play-button")]
       .filter(item => item.getBoundingClientRect().width > 0 && item.getBoundingClientRect().height > 0);
     if (!items.length) return false;
     const current = items.find(item => item === active || item.contains(active));

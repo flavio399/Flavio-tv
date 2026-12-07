@@ -800,12 +800,23 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     });
   }
   $("load-addon-catalogs").addEventListener("click",async()=>{
-    const targets=addonSources.filter(item=>item.kind==="stremio"&&Array.isArray(item.catalogs)&&item.catalogs.length);
+    const targets=addonSources.filter(item=>item.kind==="stremio");
     addonCatalogGrid.replaceChildren();
-    if(!targets.length){addonCatalogMessage.textContent="Nenhum add-on instalado declara catálogos. Reinstale o complemento para atualizar o manifesto.";return;}
-    addonCatalogMessage.textContent="Consultando catálogos...";
+    if(!targets.length){addonCatalogMessage.textContent="Nenhum complemento Stremio instalado.";return;}
+    addonCatalogMessage.textContent="Atualizando manifestos e consultando catálogos...";
     let total=0, failures=[];
     for(const addon of targets){
+      if(!Array.isArray(addon.catalogs)||!addon.catalogs.length){
+        try{
+          const manifestResponse=await fetch(addon.manifestUrl,{headers:{Accept:"application/json"}});
+          if(!manifestResponse.ok)throw new Error("Manifesto HTTP "+manifestResponse.status);
+          const manifest=await manifestResponse.json();
+          addon.catalogs=Array.isArray(manifest.catalogs)?manifest.catalogs:[];
+          addon.types=manifest.types||addon.types||[];
+          addon.name=manifest.name||addon.name;
+          localStorage.setItem("flavio-tv-addons",JSON.stringify(addonSources));
+        }catch(error){failures.push((addon.name||"Add-on")+": falha ao atualizar manifesto ("+(error.message||"erro")+")");continue;}
+      }
       for(const catalog of addon.catalogs){
         if(!catalog?.id||!catalog?.type)continue;
         try{

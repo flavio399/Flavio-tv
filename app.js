@@ -133,20 +133,51 @@
     return btoa(String.fromCharCode(...new Uint8Array(digest)));
   }
   async function openAdultSection() {
-    if (!adultPasswordHash) {
-      const first = prompt("Crie uma senha para proteger a seção ADULTO:");
-      if (first === null) return;
-      if (first.length < 4) { alert("A senha precisa ter pelo menos 4 caracteres."); return; }
-      const second = prompt("Digite novamente a senha para confirmar:");
-      if (second !== first) { alert("As senhas não conferem. Tente novamente."); return; }
-      adultPasswordHash = await hashAdultPassword(first);
-      save();
-    } else {
-      const entered = prompt("Digite a senha para liberar a seção ADULTO:");
-      if (entered === null || await hashAdultPassword(entered) !== adultPasswordHash) {
-        if (entered !== null) alert("Senha incorreta.");
-        return;
-      }
+    const overlay = $("adult-auth-overlay");
+    const title = $("adult-auth-title");
+    const help = $("adult-auth-help");
+    const firstInput = $("adult-auth-password");
+    const confirmWrap = $("adult-auth-confirm-wrap");
+    const confirmInput = $("adult-auth-confirm");
+    const error = $("adult-auth-error");
+    const ok = $("adult-auth-confirm-button");
+    const cancel = $("adult-auth-cancel-button");
+    const creating = !adultPasswordHash;
+    title.textContent = creating ? "Criar senha ADULTO" : "Acessar seção ADULTO";
+    help.textContent = creating ? "Crie uma senha com pelo menos 4 caracteres." : "Digite sua senha para liberar os canais.";
+    confirmWrap.hidden = !creating;
+    firstInput.value = "";
+    confirmInput.value = "";
+    error.textContent = "";
+    overlay.hidden = false;
+    await new Promise(resolve => {
+      const finish = value => {
+        overlay.hidden = true;
+        ok.removeEventListener("click", submit);
+        cancel.removeEventListener("click", cancelAction);
+        firstInput.removeEventListener("keydown", onEnter);
+        confirmInput.removeEventListener("keydown", onEnter);
+        resolve(value);
+      };
+      const cancelAction = () => finish(null);
+      const onEnter = event => { if (event.key === "Enter") { event.preventDefault(); submit(); } };
+      const submit = async () => {
+        const first = firstInput.value;
+        if (first.length < 4) { error.textContent = "A senha precisa ter pelo menos 4 caracteres."; firstInput.focus(); return; }
+        if (creating && confirmInput.value !== first) { error.textContent = "As senhas não conferem. Digite novamente."; confirmInput.focus(); return; }
+        if (!creating && await hashAdultPassword(first) !== adultPasswordHash) { error.textContent = "Senha incorreta. Tente novamente."; firstInput.value = ""; firstInput.focus(); return; }
+        if (creating) { adultPasswordHash = await hashAdultPassword(first); save(); }
+        finish(true);
+      };
+      ok.addEventListener("click", submit);
+      cancel.addEventListener("click", cancelAction);
+      firstInput.addEventListener("keydown", onEnter);
+      confirmInput.addEventListener("keydown", onEnter);
+      setTimeout(() => firstInput.focus(), 80);
+    });
+    if (creating && !adultPasswordHash) return;
+    if (!creating && !adultUnlocked) {
+      // A senha foi validada pelo painel personalizado.
     }
     adultUnlocked = true;
     els.search.value = "";

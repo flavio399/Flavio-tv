@@ -37,7 +37,8 @@
     return (hash>>>0).toString(16);
   }
   function parseM3U(text, listId, listName = "Fonte") {
-    const lines = text.replace(/^\uFEFF/,"").split(/\r?\n/);
+    const lines = text.replace(/^\uFEFF/,"").split(/\r?
+/);
     const found = [];
     let meta = null;
     for (const raw of lines) {
@@ -69,7 +70,8 @@
       channel.url = channel.sources[0].url;
       found.push(channel);
     };
-    text.replace(/^\uFEFF/, "").split(/\r?\n/).forEach(raw => {
+    text.replace(/^\uFEFF/, "").split(/\r?
+/).forEach(raw => {
       const line = raw.trim();
       if (!line || line.startsWith("#")) return;
       const colon = line.indexOf(":");
@@ -415,8 +417,14 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         else if (result === "unknown") unknown.push(channel);
         if (button) button.textContent = "Verificando " + (i + 1) + "/" + candidates.length;
       }
-      let message = "Verificação concluída.\n\nLinks que responderam com erro HTTP: " + failed.length + "\nNão foi possível verificar (CORS/servidor): " + unknown.length + "\nLinks que responderam: " + (candidates.length - failed.length - unknown.length);
-      if (failed.length && confirm(message + "\n\nDeseja revisar e excluir os canais que responderam com erro?")) {
+      let message = "Verificação concluída.
+
+Links que responderam com erro HTTP: " + failed.length + "
+Não foi possível verificar (CORS/servidor): " + unknown.length + "
+Links que responderam: " + (candidates.length - failed.length - unknown.length);
+      if (failed.length && confirm(message + "
+
+Deseja revisar e excluir os canais que responderam com erro?")) {
         for (const channel of failed) {
           if (!channels.some(item => item.id === channel.id)) continue;
           if (confirm("Excluir \"" + channel.name + "\"?")) removeChannel(channel);
@@ -810,7 +818,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     video.addEventListener("playing",()=>{status.textContent="Reproduzindo no On Demand.";});
     video.addEventListener("waiting",()=>{status.textContent="Carregando transmissão...";});
     video.addEventListener("error",()=>{status.textContent="Não foi possível reproduzir esta fonte neste navegador. Tente outra qualidade ou formato compatível.";});
-    area.append(heading,externalLink,video,status,close);\n    externalLink.hidden=false;
+    area.append(heading,externalLink,video,status,close);
+    externalLink.hidden=false;
     const addonArea=detailBody.querySelector(".addon-playback");
     if(addonArea)addonArea.insertAdjacentElement("afterend",area);else detailBody.append(area);
     video.src=stream.url;

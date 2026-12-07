@@ -801,7 +801,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     video.addEventListener("playing",()=>{status.textContent="Reproduzindo no On Demand.";});
     video.addEventListener("waiting",()=>{status.textContent="Carregando transmissão...";});
     video.addEventListener("error",()=>{status.textContent="Não foi possível reproduzir esta fonte neste navegador. Tente outra qualidade ou formato compatível.";});
-    area.append(heading,video,status,externalLink,close);
+    area.append(heading,externalLink,video,status,close);
     const addonArea=detailBody.querySelector(".addon-playback");
     if(addonArea)addonArea.insertAdjacentElement("afterend",area);else detailBody.append(area);
     video.src=stream.url;

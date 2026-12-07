@@ -771,6 +771,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }catch(error){addonMessage.textContent="Não foi possível instalar: "+(error.message||"erro de conexão/CORS");}
   });
   renderAddons();
+  async function installOfficialAddon(manifestUrl) {
+    addonTypeInput.value="stremio";
+    addonUrlInput.value=manifestUrl;
+    $("add-addon").click();
+  }
+  $("install-public-domain-addon").addEventListener("click",()=>installOfficialAddon("https://caching.stremio.net/publicdomainmovies.now.sh/manifest.json"));
+  $("install-watchhub-addon").addEventListener("click",()=>installOfficialAddon("https://watchhub.strem.io/manifest.json"));
   async function getAddonStreams(type, contentId) {
     const streams=[];
     for(const addon of addonSources.filter(item=>item.kind==="stremio")) {

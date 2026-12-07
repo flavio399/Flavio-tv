@@ -7,6 +7,12 @@
     listFilter:$("list-filter"), count:$("channel-count"), player:$("player"), empty:$("player-empty"),
     title:$("now-title"), status:$("player-status"), message:$("player-message")
   };
+  // Mantém o elemento real do vídeo imediatamente abaixo do botão "Ver todos os canais".
+  const playerActions = document.querySelector("#live-view .player-actions");
+  const playerWrap = $("player-wrap");
+  if (playerActions && playerWrap && playerActions.parentElement) {
+    playerActions.insertAdjacentElement("afterend", playerWrap);
+  }
   let lists = load("flavio-tv-lists", []);
   let channels = load("flavio-tv-channels", []);
   let favorites = new Set(load("flavio-tv-favorites", []));

@@ -1039,6 +1039,149 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   $("catalog-search-button").addEventListener("click",()=>loadCatalog($("catalog-search").value.trim()));
   $("catalog-search").addEventListener("keydown",event=>{if(event.key==="Enter")loadCatalog(event.target.value.trim());});
   $("catalog-home-button").addEventListener("click",()=>{$("catalog-search").value="";loadCatalog();});
+
+  // Sincronização manual criptografada entre dispositivos via Supabase.
+  const SYNC_SUPABASE_URL = "https://xoozoafuwfymchvfdoms.supabase.co";
+  const SYNC_SUPABASE_KEY = "sb_publishable_ULm3ClL2Hdi4HYtglo6bLg_-g4hg0fO";
+  const syncSessionKey = "flavio-tv-sync-session";
+  const syncStoredKeys = [
+    "flavio-tv-lists","flavio-tv-channels","flavio-tv-favorites",
+    "flavio-tv-category-names","flavio-tv-adult-password-hash",
+    "flavio-tv-addons","flavio-tv-tmdb-key","flavio-tv-proxy"
+  ];
+  const syncEmail = $("sync-email"), syncPassword = $("sync-login-password");
+  const syncPassphrase = $("sync-encryption-password");
+  const syncStatus = $("sync-status");
+  let syncSession = load(syncSessionKey, null);
+  function syncMessage(message, isError=false) {
+    if (syncStatus) { syncStatus.textContent=message; syncStatus.dataset.state=isError?"error":"ok"; }
+  }
+  function syncHeaders(token) {
+    return {"Content-Type":"application/json","apikey":SYNC_SUPABASE_KEY,"Authorization":"Bearer "+(token||SYNC_SUPABASE_KEY)};
+  }
+  async function syncAuthRequest(path, body) {
+    const response=await fetch(SYNC_SUPABASE_URL+"/auth/v1/"+path,{
+      method:"POST",headers:{"Content-Type":"application/json","apikey":SYNC_SUPABASE_KEY},body:JSON.stringify(body)
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(data.msg||data.message||data.error_description||data.error||"Falha na autenticação (HTTP "+response.status+").");
+    return data;
+  }
+  function saveSyncSession(session) {
+    syncSession={...session,expires_at:Date.now()+((session.expires_in||3600)*1000)};
+    localStorage.setItem(syncSessionKey,JSON.stringify(syncSession));
+    updateSyncUI();
+  }
+  function updateSyncUI() {
+    const logged=!!(syncSession&&syncSession.access_token);
+    $("sync-auth-actions").hidden=logged;
+    $("sync-account-actions").hidden=!logged;
+    $("sync-account-label").textContent=logged?"Conectado: "+(syncSession.user?.email||"conta autenticada"):"Não conectado";
+  }
+  async function getSyncAccessToken() {
+    if(!syncSession?.access_token) throw new Error("Entre na sua conta antes de sincronizar.");
+    if(syncSession.expires_at>Date.now()+60000) return syncSession.access_token;
+    if(!syncSession.refresh_token) throw new Error("Sua sessão expirou. Entre novamente.");
+    const refreshed=await syncAuthRequest("token?grant_type=refresh_token",{refresh_token:syncSession.refresh_token});
+    saveSyncSession(refreshed);
+    return syncSession.access_token;
+  }
+  function bytesToBase64(bytes) {
+    let binary=""; new Uint8Array(bytes).forEach(byte=>binary+=String.fromCharCode(byte)); return btoa(binary);
+  }
+  function base64ToBytes(value) {
+    return Uint8Array.from(atob(value),char=>char.charCodeAt(0));
+  }
+  async function deriveSyncKey(passphrase,salt) {
+    const material=await crypto.subtle.importKey("raw",new TextEncoder().encode(passphrase),"PBKDF2",false,["deriveKey"]);
+    return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:310000,hash:"SHA-256"},material,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+  }
+  async function encryptSyncPayload(payload,passphrase) {
+    const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+    const key=await deriveSyncKey(passphrase,salt);
+    const cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(payload)));
+    return {version:1,algorithm:"AES-GCM",kdf:"PBKDF2-SHA256",iterations:310000,salt:bytesToBase64(salt),iv:bytesToBase64(iv),ciphertext:bytesToBase64(cipher)};
+  }
+  async function decryptSyncPayload(envelope,passphrase) {
+    if(envelope.version!==1||envelope.algorithm!=="AES-GCM") throw new Error("Formato de backup não reconhecido.");
+    const key=await deriveSyncKey(passphrase,base64ToBytes(envelope.salt));
+    const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:base64ToBytes(envelope.iv)},key,base64ToBytes(envelope.ciphertext));
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+  function collectSyncPayload() {
+    const data={};
+    syncStoredKeys.forEach(key=>{const value=localStorage.getItem(key);if(value!==null)data[key]=value;});
+    return {format:"flavio-tv-sync-v1",created_at:new Date().toISOString(),data};
+  }
+  async function uploadSync() {
+    const pass=syncPassphrase.value;
+    if(!pass||pass.length<10){syncMessage("Crie uma senha de criptografia com pelo menos 10 caracteres.",true);syncPassphrase.focus();return;}
+    try {
+      const token=await getSyncAccessToken();
+      syncMessage("Criptografando seus dados...");
+      const payload=await encryptSyncPayload(collectSyncPayload(),pass);
+      const query=SYNC_SUPABASE_URL+"/rest/v1/flavio_tv_sync?select=id,user_id,updated_at";
+      const headers={...syncHeaders(token),"Prefer":"return=representation"};
+      const lookup=await fetch(query+"&user_id=eq."+encodeURIComponent(syncSession.user.id),{headers:syncHeaders(token)});
+      if(!lookup.ok) throw new Error("Não foi possível consultar a sincronização (HTTP "+lookup.status+").");
+      const rows=await lookup.json();
+      let response;
+      if(rows.length){
+        response=await fetch(query+"&user_id=eq."+encodeURIComponent(syncSession.user.id),{method:"PATCH",headers,body:JSON.stringify({payload,updated_at:new Date().toISOString()})});
+      } else {
+        response=await fetch(query,{method:"POST",headers,body:JSON.stringify({user_id:syncSession.user.id,payload})});
+      }
+      if(!response.ok){const error=await response.json().catch(()=>({}));throw new Error(error.message||"Falha ao enviar dados (HTTP "+response.status+").");}
+      syncMessage("Backup criptografado enviado. Você já pode baixá-lo no outro dispositivo.");
+    } catch(error) {syncMessage(error.message||"Não foi possível enviar a sincronização.",true);}
+  }
+  async function downloadSync() {
+    const pass=syncPassphrase.value;
+    if(!pass){syncMessage("Digite a senha de criptografia usada no envio.",true);syncPassphrase.focus();return;}
+    if(!confirm("Baixar e substituir neste dispositivo as listas, favoritos, add-ons e configurações atuais?")) return;
+    try {
+      const token=await getSyncAccessToken();
+      syncMessage("Buscando backup...");
+      const response=await fetch(SYNC_SUPABASE_URL+"/rest/v1/flavio_tv_sync?select=payload&user_id=eq."+encodeURIComponent(syncSession.user.id)+"&limit=1",{headers:syncHeaders(token)});
+      if(!response.ok) throw new Error("Falha ao buscar backup (HTTP "+response.status+").");
+      const rows=await response.json();
+      if(!rows.length) throw new Error("Ainda não existe backup para esta conta. Envie primeiro pelo dispositivo que contém seus dados.");
+      syncMessage("Descriptografando backup...");
+      const restored=await decryptSyncPayload(rows[0].payload,pass);
+      if(restored.format!=="flavio-tv-sync-v1"||!restored.data) throw new Error("O conteúdo do backup não é válido.");
+      syncStoredKeys.forEach(key=>localStorage.removeItem(key));
+      Object.entries(restored.data).forEach(([key,value])=>{if(syncStoredKeys.includes(key)&&typeof value==="string")localStorage.setItem(key,value);});
+      syncMessage("Backup restaurado. Atualizando o FLÁVIO TV...");
+      location.reload();
+    } catch(error) {syncMessage(error.name==="OperationError"?"Senha de criptografia incorreta ou backup danificado.":(error.message||"Não foi possível baixar o backup."),true);}
+  }
+  $("sync-signup").addEventListener("click",async()=>{
+    try {
+      const email=syncEmail.value.trim(),password=syncPassword.value;
+      if(!email||password.length<8) throw new Error("Informe e-mail e senha com pelo menos 8 caracteres.");
+      syncMessage("Criando conta...");
+      const result=await syncAuthRequest("signup",{email,password});
+      if(result.access_token){saveSyncSession(result);syncMessage("Conta criada e conectada.");}
+      else syncMessage("Conta criada. Confira seu e-mail para confirmar o cadastro e depois entre.");
+    } catch(error){syncMessage(error.message,true);}
+  });
+  $("sync-login").addEventListener("click",async()=>{
+    try {
+      const email=syncEmail.value.trim(),password=syncPassword.value;
+      if(!email||!password) throw new Error("Informe seu e-mail e sua senha.");
+      syncMessage("Entrando...");
+      saveSyncSession(await syncAuthRequest("token?grant_type=password",{email,password}));
+      syncMessage("Conectado. Você pode enviar ou baixar seu backup.");
+    } catch(error){syncMessage(error.message,true);}
+  });
+  $("sync-logout").addEventListener("click",async()=>{
+    try {if(syncSession?.access_token) await fetch(SYNC_SUPABASE_URL+"/auth/v1/logout",{method:"POST",headers:syncHeaders(await getSyncAccessToken())});}catch(_){}
+    syncSession=null;localStorage.removeItem(syncSessionKey);updateSyncUI();syncMessage("Sessão encerrada neste dispositivo.");
+  });
+  $("sync-upload").addEventListener("click",uploadSync);
+  $("sync-download").addEventListener("click",downloadSync);
+  updateSyncUI();
+
   let deferredInstallPrompt = null;
   const installButton = $("install-app");
   if (installButton) {

@@ -692,59 +692,86 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     render();
   });
 
-  // Catálogo TMDB com integração opcional a add-ons Stremio autorizados.
+  // Gerenciador de complementos: Stremio e listas IPTV M3U/M3U8.
   let addonSources = load("flavio-tv-addons", []);
   let catalogType = "movie";
   const tmdbKey = $("tmdb-key"), catalogGrid = $("catalog-grid"), catalogMessage = $("catalog-message");
   const tmdbImage = path => path ? "https://image.tmdb.org/t/p/w500"+path : "";
   const addonUrlInput = $("addon-url"), addonMessage = $("addon-message"), addonList = $("addon-list");
-  function normalizeAddonManifestUrl(value) {
-    let raw = value.trim();
-    if (/^stremio:\/\//i.test(raw)) raw = raw.replace(/^stremio:\/\//i, "https://");
-    if (!/^https?:\/\//i.test(raw)) throw new Error("Use um endereço HTTPS ou stremio:// válido.");
-    const parsed = new URL(raw);
-    if (parsed.username || parsed.password) throw new Error("Remova usuário e senha do endereço antes de cadastrar.");
-    if (!/\/manifest\.json$/i.test(parsed.pathname)) parsed.pathname = parsed.pathname.replace(/\/$/, "") + "/manifest.json";
+  const addonTypeInput = $("addon-type");
+  function normalizeAddonUrl(value, kind) {
+    let raw=value.trim();
+    if(kind==="stremio" && /^stremio:\/\//i.test(raw)) raw=raw.replace(/^stremio:\/\//i,"https://");
+    if(!/^https?:\/\//i.test(raw)) throw new Error("Use um endereço HTTPS válido.");
+    const parsed=new URL(raw);
+    if(parsed.username||parsed.password) throw new Error("Não coloque usuário ou senha dentro do endereço.");
+    const host=parsed.hostname.toLowerCase();
+    if(host==="localhost"||host.endsWith(".localhost")||host.endsWith(".local")||/^(127\.|10\.|192\.168\.|169\.254\.)/.test(host)||/^172\.(1[6-9]|2\d|3[01])\./.test(host)) throw new Error("Endereços locais ou privados não são permitidos.");
+    if(kind==="stremio" && !/\/manifest\.json$/i.test(parsed.pathname)) parsed.pathname=parsed.pathname.replace(/\/$/,"")+"/manifest.json";
     return parsed.toString();
   }
   function addonBase(manifestUrl) {
-    const parsed = new URL(manifestUrl);
-    parsed.pathname = parsed.pathname.replace(/\/manifest\.json$/i, "").replace(/\/$/, "");
-    return parsed.toString().replace(/\/$/, "");
+    const parsed=new URL(manifestUrl);
+    parsed.pathname=parsed.pathname.replace(/\/manifest\.json$/i,"").replace(/\/$/,"");
+    return parsed.toString().replace(/\/$/,"");
   }
   function renderAddons() {
     addonList.replaceChildren();
-    if (!addonSources.length) { addonMessage.textContent = "Nenhum add-on cadastrado. Adicione um endereço manifest.json autorizado."; return; }
-    addonMessage.textContent = addonSources.length + " add-on(s) cadastrado(s).";
-    addonSources.forEach((addon,index) => {
-      const row=document.createElement("div"); row.className="addon-row";
-      const name=document.createElement("span"); name.textContent=addon.name+" · "+addon.base;
-      const remove=document.createElement("button"); remove.type="button"; remove.className="button button-outline"; remove.textContent="Remover";
-      remove.addEventListener("click",()=>{addonSources.splice(index,1);localStorage.setItem("flavio-tv-addons",JSON.stringify(addonSources));renderAddons();});
-      row.append(name,remove); addonList.append(row);
+    if(!addonSources.length){addonMessage.textContent="Nenhum complemento instalado.";return;}
+    addonMessage.textContent=addonSources.length+" complemento(s) instalado(s).";
+    addonSources.forEach((addon,index)=>{
+      const row=document.createElement("div");row.className="addon-row";
+      const info=document.createElement("span");
+      info.textContent=(addon.name||"Complemento")+" · "+(addon.kind==="stremio"?"Stremio": "Lista IPTV")+" · "+(addon.base||addon.url);
+      const remove=document.createElement("button");remove.type="button";remove.className="button button-outline";remove.textContent="Remover";
+      remove.addEventListener("click",()=>{
+        if(!confirm("Remover "+(addon.name||"este complemento")+"?"))return;
+        if(addon.kind==="m3u" && addon.listId){
+          channels=channels.map(channel=>({...channel,sources:(channel.sources||[]).filter(source=>String(source.listId)!==String(addon.listId))})).filter(channel=>channel.sources.length);
+          channels.forEach(channel=>{channel.url=channel.sources[0].url;channel.listId=channel.sources[0].listId;});
+          lists=lists.filter(list=>String(list.id)!==String(addon.listId));save();render();
+        }
+        addonSources.splice(index,1);localStorage.setItem("flavio-tv-addons",JSON.stringify(addonSources));renderAddons();
+      });
+      row.append(info,remove);addonList.append(row);
     });
   }
   $("add-addon").addEventListener("click",async()=>{
-    const raw=addonUrlInput.value.trim();
-    let manifestUrl, base;
-    try { manifestUrl=normalizeAddonManifestUrl(raw); base=addonBase(manifestUrl); }
-    catch(error) { addonMessage.textContent=error.message; return; }
-    addonMessage.textContent="Validando add-on...";
-    try {
-      const response=await fetch(manifestUrl,{headers:{Accept:"application/json"}});
-      if(!response.ok) throw new Error("O servidor respondeu HTTP "+response.status+".");
-      const manifest=await response.json();
-      if(!manifest.id || !Array.isArray(manifest.resources) || !manifest.resources.includes("stream")) throw new Error("Este endereço não parece ser um add-on Stremio com recurso de streams.");
-      if(!Array.isArray(manifest.types) || !manifest.types.some(type=>["movie","series"].includes(type))) throw new Error("O add-on não declara suporte a filmes ou séries.");
-      if(!addonSources.some(item=>item.base===base)) addonSources.push({base,manifestUrl,name:manifest.name||manifest.id,id:manifest.id,version:manifest.version||""});
+    const kind=addonTypeInput.value,raw=addonUrlInput.value.trim();
+    let url;
+    try{url=normalizeAddonUrl(raw,kind);}catch(error){addonMessage.textContent=error.message;return;}
+    addonMessage.textContent="Validando complemento...";
+    try{
+      if(kind==="m3u"){
+        const body=await fetchText(url);
+        const id="addon-m3u-"+safeId(url);
+        const name="IPTV · "+new URL(url).hostname;
+        const parsed=parseM3U(body,id,name);
+        if(!parsed.length)throw new Error("O endereço não retornou uma lista M3U válida.");
+        if(lists.some(item=>item.id===id))throw new Error("Esta lista já está instalada.");
+        lists.push({id,name,source:url,count:parsed.length,format:"m3u",addon:true});
+        mergeChannels(parsed);
+        addonSources.push({kind:"m3u",url,name,listId:id,installedAt:new Date().toISOString()});
+        save();render();
+      }else{
+        const response=await fetch(url,{headers:{Accept:"application/json"}});
+        if(!response.ok)throw new Error("O servidor respondeu HTTP "+response.status+".");
+        const manifest=await response.json();
+        if(!manifest.id||!Array.isArray(manifest.resources)||!manifest.resources.includes("stream"))throw new Error("Manifesto inválido: o complemento precisa declarar o recurso stream.");
+        if(!Array.isArray(manifest.types)||!manifest.types.some(type=>["movie","series"].includes(type)))throw new Error("Este complemento não declara suporte a filmes ou séries.");
+        const base=addonBase(url);
+        if(addonSources.some(item=>item.kind==="stremio"&&item.base===base))throw new Error("Este complemento já está instalado.");
+        addonSources.push({kind:"stremio",base,manifestUrl:url,name:manifest.name||manifest.id,id:manifest.id,version:manifest.version||"",installedAt:new Date().toISOString()});
+      }
       localStorage.setItem("flavio-tv-addons",JSON.stringify(addonSources));
-      addonUrlInput.value=""; renderAddons();
-    } catch(error) { addonMessage.textContent="Não foi possível validar: "+(error.message||"erro de conexão/CORS"); }
+      addonUrlInput.value="";renderAddons();
+      addonMessage.textContent="Complemento instalado com sucesso.";
+    }catch(error){addonMessage.textContent="Não foi possível instalar: "+(error.message||"erro de conexão/CORS");}
   });
   renderAddons();
   async function getAddonStreams(type, contentId) {
     const streams=[];
-    for(const addon of addonSources) {
+    for(const addon of addonSources.filter(item=>item.kind==="stremio")) {
       const url=addon.base+"/stream/"+(type==="tv"?"series":"movie")+"/"+encodeURIComponent(contentId).replace(/%3A/gi,":")+".json";
       try {
         const response=await fetch(url);

@@ -392,3 +392,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .adult-auth-error{min-height:24px;color:#ff9b9b!important;font-weight:750}
 .adult-auth-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:12px;margin-top:16px}
 .adult-auth-actions button{min-width:120px;min-height:48px}
+
+
+/* Ações individuais para organizar a grade de canais */
+.channel-card-actions{display:flex;align-items:center;gap:5px;flex:none}
+.channel-card-actions .favorite,.channel-card-actions .remove-channel{min-width:34px;min-height:38px;padding:5px 8px;border:1px solid #3973c7;border-radius:8px;background:#0b2450;color:#fff;font-size:17px;cursor:pointer}
+.channel-card-actions .remove-channel{border-color:#a84455;background:#481b32;color:#ffdce2}
+.channel-card-actions button:focus-visible{outline:3px solid #ffd43b;outline-offset:2px}
+.category-actions{display:flex;flex-wrap:wrap;gap:9px;margin:8px 0 12px}
+@media(max-width:520px){.channel-card-actions{gap:3px}.channel-card-actions .favorite,.channel-card-actions .remove-channel{min-width:32px;padding:4px 6px}}

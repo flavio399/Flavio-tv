@@ -918,6 +918,22 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();playAddonStream(stream,title,area);}); area.append(button);
     });
   }
+  const testVideoContainer=$("test-video-container"), testVideoMessage=$("test-video-message");
+  $("test-public-video").addEventListener("click",()=>{
+    testVideoContainer.replaceChildren();
+    const video=document.createElement("video");
+    video.controls=true;
+    video.muted=true;
+    video.playsInline=true;
+    video.preload="metadata";
+    video.style.cssText="display:block;width:100%;max-width:720px;max-height:60vh;margin:12px auto;background:#000;border-radius:12px";
+    video.src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
+    video.addEventListener("playing",()=>{testVideoMessage.textContent="Vídeo de teste reproduzindo corretamente.";});
+    video.addEventListener("error",()=>{testVideoMessage.textContent="O navegador não conseguiu reproduzir o arquivo de teste. Código: "+(video.error?video.error.code:"desconhecido");});
+    testVideoContainer.append(video);
+    testVideoMessage.textContent="Carregando vídeo público de demonstração...";
+    video.play().catch(error=>{testVideoMessage.textContent="Toque em Play no vídeo para iniciar. "+(error.message||"");});
+  });
   // Catálogo de filmes identificados como domínio público no Internet Archive.
   const archiveGrid=$("archive-grid"), archiveMessage=$("archive-message"), archiveSearch=$("archive-search");
   async function searchArchiveMovies(query="") {

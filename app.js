@@ -582,7 +582,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const index = channels.findIndex(channel => channel.id === currentChannelId);
     if (index >= 0 && index < channels.length - 1) playChannel(channels[index + 1]);
   });
-  const playerWrap=$("player-wrap");
   let fullscreenControlsTimer = null;
   const isPlayerFullscreen = () => document.fullscreenElement === playerWrap || playerWrap.matches(":fullscreen") || playerWrap.matches(":-webkit-full-screen");
   const showFullscreenControls = () => {

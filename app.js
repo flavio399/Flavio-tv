@@ -575,24 +575,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (index >= 0 && index < channels.length - 1) playChannel(channels[index + 1]);
   });
   const playerWrap=$("player-wrap");
-  const watchLayout = $("live-view");
-  const previewToggle = $("toggle-preview");
-  let previewEnabled = localStorage.getItem("flavio-tv-preview-enabled") !== "false";
-  function applyPreviewPreference() {
-    if (!watchLayout || !previewToggle) return;
-    watchLayout.classList.toggle("preview-disabled", !previewEnabled);
-    previewToggle.textContent = previewEnabled ? "Ocultar preview" : "Mostrar preview";
-    previewToggle.setAttribute("aria-pressed", String(previewEnabled));
-    previewToggle.setAttribute("aria-label", previewEnabled ? "Desativar preview lateral" : "Ativar preview lateral");
-  }
-  if (previewToggle) {
-    previewToggle.addEventListener("click", () => {
-      previewEnabled = !previewEnabled;
-      localStorage.setItem("flavio-tv-preview-enabled", String(previewEnabled));
-      applyPreviewPreference();
-    });
-  }
-  applyPreviewPreference();
   let fullscreenControlsTimer = null;
   const isPlayerFullscreen = () => document.fullscreenElement === playerWrap || playerWrap.matches(":fullscreen") || playerWrap.matches(":-webkit-full-screen");
   const showFullscreenControls = () => {

@@ -839,6 +839,70 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();playAddonStream(stream,title);}); area.append(button);
     });
   }
+  // Catálogo de filmes identificados como domínio público no Internet Archive.
+  const archiveGrid=$("archive-grid"), archiveMessage=$("archive-message"), archiveSearch=$("archive-search");
+  async function searchArchiveMovies(query="") {
+    archiveMessage.textContent="Consultando o acervo de domínio público...";
+    archiveGrid.replaceChildren();
+    try {
+      const terms=['mediatype:movies','licenseurl:*publicdomain*'];
+      if(query.trim()) terms.push('title:('+query.trim().replace(/[+-&|!(){}\[\]^"~*?:\\/]/g," ").replace(/\s+/g," ").trim()+')');
+      const params=new URLSearchParams();
+      params.set("q",terms.join(" AND "));
+      ["identifier","title","year","description","licenseurl"].forEach(field=>params.append("fl[]",field));
+      params.set("rows","18"); params.set("page","1"); params.set("output","json");
+      const response=await fetch("https://archive.org/advancedsearch.php?"+params.toString());
+      if(!response.ok) throw new Error("Internet Archive respondeu HTTP "+response.status+".");
+      const data=await response.json(), items=data.response?.docs||[];
+      if(!items.length){archiveMessage.textContent="Nenhum filme encontrado com esse termo. Tente outra busca.";return;}
+      archiveMessage.textContent=items.length+" filme(s) encontrado(s). Selecione um título para verificar o vídeo disponível.";
+      items.forEach(item=>{
+        const card=document.createElement("article");card.className="catalog-card";
+        const poster=document.createElement("img");poster.className="catalog-poster";poster.loading="lazy";poster.alt="Imagem do filme "+(item.title||"");poster.src="https://archive.org/services/img/"+encodeURIComponent(item.identifier);
+        const info=document.createElement("div");info.className="catalog-card-info";
+        const title=document.createElement("h3");title.textContent=item.title||item.identifier;
+        const year=document.createElement("p");year.className="catalog-year";year.textContent=item.year||"Ano não informado";
+        const description=document.createElement("p");description.className="catalog-overview";description.textContent=typeof item.description==="string"?item.description.slice(0,180):"Item do acervo Internet Archive.";
+        const play=document.createElement("button");play.type="button";play.className="button button-primary";play.textContent="Ver opções de vídeo";
+        play.addEventListener("click",()=>playArchiveItem(item,card));
+        const source=document.createElement("a");source.href="https://archive.org/details/"+encodeURIComponent(item.identifier);source.target="_blank";source.rel="noopener noreferrer";source.textContent="Ver direitos e detalhes no acervo";source.className="archive-source-link";
+        info.append(title,year,description,play,source);card.append(poster,info);archiveGrid.append(card);
+      });
+    } catch(error) {archiveMessage.textContent="Não foi possível consultar o acervo: "+(error.message||"falha de conexão/CORS")+". Tente novamente mais tarde.";}
+  }
+  async function playArchiveItem(item,card) {
+    const previous=card.querySelector(".archive-player");if(previous)previous.remove();
+    const area=document.createElement("section");area.className="archive-player";
+    area.textContent="Verificando arquivos de vídeo...";
+    card.append(area);
+    try {
+      const response=await fetch("https://archive.org/metadata/"+encodeURIComponent(item.identifier)+"/files");
+      if(!response.ok)throw new Error("HTTP "+response.status);
+      const payload=await response.json();
+      const files=payload.result||payload.files||[];
+      const videos=files.filter(file=>file.name&&/\.(mp4|m4v|webm|ogv)$/i.test(file.name)&&!file.name.includes("__ia_thumb")&&!file.name.includes("_thumb"));
+      if(!videos.length)throw new Error("Este item não possui arquivo de vídeo compatível para reprodução direta.");
+      videos.sort((a,b)=>{
+        const score=f=>((/\.mp4$/i.test(f.name)?100:0)+(/_ia\.mp4$/i.test(f.name)?30:0)+(Number(f.height)||0)/1000);
+        return score(b)-score(a);
+      });
+      area.replaceChildren();
+      const label=document.createElement("p");label.textContent="Vídeos disponíveis neste item:";
+      const select=document.createElement("select");select.setAttribute("aria-label","Escolher arquivo de vídeo");
+      videos.forEach(file=>{const option=document.createElement("option");option.value=file.name;option.textContent=file.name+" · "+(file.format||"vídeo")+(file.height?" · "+file.height+"p":"");select.append(option);});
+      const video=document.createElement("video");video.controls=true;video.playsInline=true;video.preload="metadata";video.className="archive-video";
+      const playSelected=()=>{video.pause();video.src="https://archive.org/download/"+encodeURIComponent(item.identifier)+"/"+select.value.split("/").map(encodeURIComponent).join("/");video.load();};
+      select.addEventListener("change",playSelected);
+      const link=document.createElement("a");link.className="button button-outline";link.target="_blank";link.rel="noopener noreferrer";link.textContent="Abrir arquivo em outro aplicativo";
+      const updateLink=()=>{link.href=video.src;};select.addEventListener("change",updateLink);
+      playSelected();updateLink();
+      const rights=document.createElement("a");rights.href="https://archive.org/details/"+encodeURIComponent(item.identifier);rights.target="_blank";rights.rel="noopener noreferrer";rights.textContent="Consultar página e licença do filme";
+      area.append(label,select,video,link,rights);
+    } catch(error){area.textContent="Não foi possível carregar um vídeo direto: "+(error.message||"erro desconhecido")+". Consulte a página do item no Internet Archive.";}
+  }
+  $("archive-search-button").addEventListener("click",()=>searchArchiveMovies(archiveSearch.value));
+  archiveSearch.addEventListener("keydown",event=>{if(event.key==="Enter")searchArchiveMovies(archiveSearch.value);});
+
   async function loadCatalog(query = "") {
     const key = (tmdbKey.value || localStorage.getItem("flavio-tv-tmdb-key") || "").trim();
     if (!key) { catalogMessage.textContent = "Cole sua chave de API do TMDB e clique em Salvar chave."; return; }

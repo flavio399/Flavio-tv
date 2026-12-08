@@ -78,6 +78,14 @@
           <input id="brazuca-xml-url" type="url" spellcheck="false" placeholder="https://.../catalogo.xml" value="https://gist.githubusercontent.com/skyrisk/16070347f20c87c72540f9f805b57a66/raw/channels.xml">
           <div class="addon-presets"><button id="brazuca-xml-import" class="button button-primary" type="button">Analisar e importar canais compatíveis</button></div>
           <p id="brazuca-xml-status" class="muted small" role="status">Pronto para analisar o catálogo. Nenhuma lista existente será removida.</p>
+          <div id="brazuca-catalog-browser" class="brazuca-catalog-browser" hidden>
+            <div class="brazuca-catalog-summary"><strong id="brazuca-catalog-count">Catálogo</strong><span>Itens do catálogo Kodi — consulta, não reprodução</span></div>
+            <div class="brazuca-catalog-toolbar">
+              <input id="brazuca-catalog-search" type="search" placeholder="Pesquisar canal..." aria-label="Pesquisar canal do catálogo">
+              <select id="brazuca-catalog-category" aria-label="Filtrar categoria"><option value="">Todas as categorias</option></select>
+            </div>
+            <div id="brazuca-catalog-grid" class="brazuca-catalog-grid"></div>
+          </div>
         </div>
         <p class="muted small">A integração não executa código do Kodi, não contorna autenticação ou DRM e não transforma automaticamente links protegidos em transmissões diretas. Importe somente fontes que você tenha autorização para utilizar.</p>
         <p id="play-extra-status" class="muted small" role="status">Importador pronto. Suas listas atuais serão preservadas.</p>

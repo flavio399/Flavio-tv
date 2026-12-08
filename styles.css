@@ -647,220 +647,40 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 
-/* Ajuste solicitado: preview compacto para reduzir a área preta visível */
+
+/* Preview proporcional ao formato padrão de vídeo 16:9 */
 @media(min-width:761px){
   #live-view.watch-layout:not([hidden])>.player-section>#player-wrap{
-    flex:0 0 220px!important;
-    height:220px!important;
-    min-height:220px!important;
-    max-height:220px!important;
-    aspect-ratio:auto!important;
+    flex:0 0 auto!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    aspect-ratio:16/9!important;
+    overflow:hidden!important;
   }
   #live-view.watch-layout:not([hidden])>.player-section>#player-wrap>video{
+    display:block!important;
+    width:100%!important;
     height:100%!important;
     min-height:0!important;
-    max-height:220px!important;
-    width:100%!important;
+    max-height:none!important;
     object-fit:contain!important;
   }
 }
-
-
-/* Diretório de serviços externos com tentativa de incorporação autorizada e fallback oficial */
-.services-view>p{max-width:900px;margin:0 0 22px}
-.service-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:22px 0}
-.service-card{overflow:hidden;min-width:0;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,var(--panel2),var(--panel))}
-.service-card-art{height:116px;display:grid;place-items:center;font-size:clamp(24px,4vw,34px);font-weight:900;letter-spacing:.08em;color:#fff;text-shadow:0 2px 12px #0008}
-.service-pluto{background:linear-gradient(130deg,#f04a25,#6d1db7 60%,#152c72)}
-.service-plex{background:linear-gradient(130deg,#171717,#3d3d3d 55%,#d58b22)}
-.service-libreflix{background:linear-gradient(130deg,#087b55,#1c443b 60%,#102b26)}
-.service-card-body{padding:16px}
-.service-card-body h3{margin:0 0 6px;font-size:19px}
-.service-card-body p{min-height:58px;margin:0 0 14px;color:var(--muted);font-size:13px}
-.service-card-actions{display:flex;flex-wrap:wrap;gap:8px}
-.service-card-actions .button{font-size:12px;padding:9px 11px;text-decoration:none}
-.service-player-panel{scroll-margin-top:92px}
-.service-player-panel .section-heading{align-items:center}
-.service-player-panel h3{margin:0}
-#service-player-frame{display:block;width:100%;height:min(68vh,680px);min-height:320px;border:1px solid var(--line);border-radius:12px;background:#000;margin:14px 0}
-@media(max-width:600px){.service-cards{grid-template-columns:1fr}.service-card-body p{min-height:0}.service-card-actions{display:grid;grid-template-columns:1fr 1fr}.service-card-actions .button{text-align:center;padding:9px 7px;font-size:11px}#service-player-frame{height:58vh;min-height:260px}}
-
-
-/* Aviso acessível para quando a página externa abre, mas o vídeo não inicia */
-.service-player-help{margin:10px 0;padding:12px 14px;border:1px solid #b87927;border-radius:10px;background:#38280f;color:#ffe2a8!important;font-size:13px;line-height:1.5}
-#service-player-external{display:inline-flex;align-items:center;justify-content:center;min-height:48px;margin:4px 0 12px;font-weight:800}
-
-
-/* Mini Guia de Canais: navegue sem interromper a transmissão atual */
-#player-wrap{position:relative}
-.mini-guide-trigger{font-weight:800}
-.mini-channel-guide{position:absolute;z-index:80;top:10px;right:10px;bottom:10px;width:min(340px,calc(100% - 20px));display:flex;flex-direction:column;gap:9px;padding:12px;border:1px solid #5b8fca;border-radius:13px;background:rgba(5,16,34,.96);box-shadow:0 12px 40px #000b;color:#fff;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.mini-channel-guide[hidden]{display:none!important}
-.mini-guide-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.mini-guide-heading>div{display:flex;flex-direction:column;gap:3px;min-width:0}
-.mini-guide-heading strong{font-size:15px}
-.mini-guide-heading span{font-size:11px;color:#a9c9ed;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mini-guide-heading button{flex:none;width:34px;height:34px;border:1px solid #45668e;border-radius:8px;background:#172d4b;color:#fff;font-size:16px;cursor:pointer}
-#mini-guide-search{flex:none;width:100%;min-height:38px;padding:8px 10px;border:1px solid #385a83;border-radius:8px;background:#0b203b;color:#fff}
-.mini-guide-list{display:flex;flex-direction:column;gap:5px;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
-.mini-guide-item{display:flex;align-items:center;gap:9px;flex:none;width:100%;min-height:54px;padding:6px 8px;border:1px solid transparent;border-radius:9px;background:#102744;color:#fff;text-align:left;cursor:pointer}
-.mini-guide-item:hover,.mini-guide-item:focus-visible{border-color:#75b8ff;outline:none;background:#17395f}
-.mini-guide-item.active{border-color:#29b77a;background:#123d38}
-.mini-guide-item img,.mini-guide-placeholder{width:40px;height:40px;flex:none;object-fit:contain;border-radius:7px;background:#071321;padding:3px}
-.mini-guide-placeholder{display:grid;place-items:center;color:#a9d2ff}
-.mini-guide-info{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
-.mini-guide-info strong{font-size:12px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mini-guide-info small{font-size:10px;color:#aac0d9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mini-guide-state{flex:none;font-size:9px;font-weight:900;color:#a8d2ff}
-.mini-guide-item.active .mini-guide-state{color:#8ef0bd}
-.mini-guide-empty{margin:8px;color:#b9cce2;font-size:12px}
-@media(max-width:760px){.mini-channel-guide{top:6px;right:6px;bottom:6px;width:min(310px,calc(100% - 12px));padding:9px}.mini-guide-trigger{min-height:40px}.mini-guide-item{min-height:50px}}
-/* No modo tela cheia, o guia permanece sobre o vídeo e o toque não troca de canal sem seleção */
-#player-wrap:fullscreen .mini-channel-guide,#player-wrap:-webkit-full-screen .mini-channel-guide{top:14px;right:14px;bottom:14px;width:min(360px,42vw)}
-@media(max-width:600px){#player-wrap:fullscreen .mini-channel-guide,#player-wrap:-webkit-full-screen .mini-channel-guide{width:min(320px,88vw)}}
-
-/* Destaque persistente do canal selecionado na grade Ao Vivo */
-#live-view #channels .channel-card.active {
-  border: 2px solid #ff9a32 !important;
-  background: linear-gradient(135deg, #263f5b, #17324e) !important;
-  box-shadow: inset 4px 0 #ff9a32, 0 0 0 1px #ff9a3244 !important;
-}
-#live-view #channels .channel-card.active .channel-name::after {
-  content: " • AO VIVO";
-  color: #ffad55;
-  font-size: 10px;
-  font-weight: 800;
-}
-
-/* Ao selecionar um canal, o player retorna à área visível sem ficar sob o cabeçalho fixo. */
-#live-view #player-wrap { scroll-margin-top: 88px; }
-
-
-/* Picture-in-picture interno: o player permanece visível enquanto a grade é rolada. */
-#live-view #player-wrap.is-floating {
-  position: fixed !important;
-  right: 14px !important;
-  bottom: 16px !important;
-  left: auto !important;
-  top: auto !important;
-  width: min(360px, calc(100vw - 28px)) !important;
-  height: auto !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  aspect-ratio: 16 / 9 !important;
-  margin: 0 !important;
-  z-index: 1000 !important;
-  border: 2px solid var(--blue) !important;
-  border-radius: 12px !important;
-  overflow: hidden !important;
-  box-shadow: 0 12px 40px #000b !important;
-}
-#live-view #player-wrap.is-floating > video {
-  display: block !important;
-  width: 100% !important;
-  height: 100% !important;
-  min-height: 0 !important;
-  object-fit: contain !important;
-}
-#live-view #player-wrap.is-floating .floating-player-return {
-  display: block !important;
-}
-.floating-player-return {
-  display: none;
-  position: absolute;
-  z-index: 1005;
-  top: 7px;
-  right: 7px;
-  border: 1px solid #ffffff66;
-  border-radius: 7px;
-  padding: 6px 9px;
-  background: #07111fee;
-  color: #fff;
-  font: 700 11px/1.2 system-ui, sans-serif;
-  cursor: pointer;
-}
-@media (max-width: 600px) {
-  #live-view #player-wrap.is-floating {
-    right: 10px !important;
-    bottom: 14px !important;
-    width: min(280px, calc(100vw - 20px)) !important;
+@media(max-width:760px){
+  #live-view.watch-layout:not([hidden])>.player-section>#player-wrap{
+    flex:0 0 auto!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    aspect-ratio:16/9!important;
   }
-}
-/* Mantém o player flutuante acima da grade de canais no celular. */
-#live-view:has(#player-wrap.is-floating) .player-section {
-  position: relative !important;
-  z-index: 40 !important;
-}
-/* A janela flutuante precisa ficar acima de todos os cards da grade no celular. */
-#live-view .player-section {
-  position: relative !important;
-  z-index: 100 !important;
-}
-#live-view .channels-section {
-  position: relative !important;
-  z-index: 1 !important;
-}
-#live-view #player-wrap.is-floating {
-  z-index: 2147483000 !important;
-}
-
-/* Player destacado no body: não fica preso ao contexto de camadas da grade. */
-#player-wrap.is-floating {
-  position: fixed !important;
-  right: 10px !important;
-  bottom: 14px !important;
-  left: auto !important;
-  top: auto !important;
-  width: min(280px, calc(100vw - 20px)) !important;
-  height: auto !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  aspect-ratio: 16 / 9 !important;
-  margin: 0 !important;
-  z-index: 2147483000 !important;
-  border: 2px solid var(--blue) !important;
-  border-radius: 12px !important;
-  overflow: hidden !important;
-  box-shadow: 0 12px 40px #000b !important;
-}
-#player-wrap.is-floating > video {
-  display: block !important;
-  width: 100% !important;
-  height: 100% !important;
-  min-height: 0 !important;
-  object-fit: contain !important;
-}
-#player-wrap.is-floating .floating-player-return {
-  display: block !important;
-}
-
-/* Controles compactos e separados na janela flutuante. */
-#player-wrap.is-floating .floating-player-return {
-  top: 7px !important;
-  right: auto !important;
-  left: 7px !important;
-  width: 29px !important;
-  height: 29px !important;
-  min-width: 29px !important;
-  padding: 0 !important;
-  display: grid !important;
-  place-items: center !important;
-  font-size: 19px !important;
-  line-height: 1 !important;
-  border-radius: 50% !important;
-}
-#player-wrap.is-floating .fullscreen-open {
-  top: auto !important;
-  right: 7px !important;
-  bottom: 7px !important;
-  width: 27px !important;
-  height: 27px !important;
-  min-width: 27px !important;
-  padding: 0 !important;
-  display: grid !important;
-  place-items: center !important;
-  font-size: 15px !important;
-  line-height: 1 !important;
-  border-radius: 7px !important;
-  z-index: 1006 !important;
+  #live-view.watch-layout:not([hidden])>.player-section>#player-wrap>video{
+    width:100%!important;
+    height:100%!important;
+    min-height:0!important;
+    object-fit:contain!important;
+  }
 }

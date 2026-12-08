@@ -212,8 +212,9 @@
     });
   }
   function openDialog() { els.error.textContent=""; els.form.reset(); els.proxy.value=localStorage.getItem("flavio-tv-proxy") || ""; els.dialog.showModal(); }
-  // Importador independente para catálogos XML do Brazuca Play.
-  // Só aceita URLs de mídia diretas; não executa resolvedores/código do Kodi.
+  // Importador de catálogo XML do Brazuca Play.
+  // Mantém o catálogo separado das listas reproduzíveis: chresolver1 é um identificador
+  // interno do Kodi, não uma URL de mídia e não deve ser enviado ao player HTML5.
   const brazucaXmlButton = $("brazuca-xml-import");
   if (brazucaXmlButton) {
     brazucaXmlButton.addEventListener("click", async () => {
@@ -224,71 +225,72 @@
       let catalogUrl;
       try {
         catalogUrl = new URL(rawUrl);
-        if (!/^https?:$/.test(catalogUrl.protocol) || catalogUrl.username || catalogUrl.password) throw new Error();
-        if (["localhost", "127.0.0.1"].includes(catalogUrl.hostname)) throw new Error();
+        if (!/^https?:$/.test(catalogUrl.protocol) || catalogUrl.username || catalogUrl.password ||
+            ["localhost", "127.0.0.1", "::1"].includes(catalogUrl.hostname)) throw new Error();
       } catch (_) { status.textContent = "Endereço inválido. Use uma URL HTTP ou HTTPS pública."; return; }
       brazucaXmlButton.disabled = true;
+      const originalText = brazucaXmlButton.textContent;
       brazucaXmlButton.textContent = "Analisando catálogo...";
-      status.textContent = "Consultando catálogo XML e verificando links diretos...";
-      const listId = "brazuca-xml-" + safeId(catalogUrl.href);
-      const listName = "Brazuca Play · XML";
-      const found = [];
-      const visited = new Set();
-      const mediaPattern = /\.(?:m3u8?|mpd|mp4|webm|ts)(?:$|[?#])/i;
-      const isPublicHttp = value => {
-        try {
-          const u = new URL(value);
-          return /^https?:$/.test(u.protocol) && !u.username && !u.password &&
-            !(["localhost", "127.0.0.1"].includes(u.hostname));
-        } catch (_) { return false; }
-      };
-      const cleanText = value => (value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-      const walk = async (url, depth) => {
-        if (depth > 2 || visited.has(url) || visited.size >= 12) return;
-        visited.add(url);
-        const body = await fetchText(url, 18000);
+      status.textContent = "Lendo itens, categorias, logotipos e tipos de link...";
+      try {
+        const body = await fetchText(catalogUrl.href, 30000);
         const doc = new DOMParser().parseFromString(body, "application/xml");
         if (doc.querySelector("parsererror")) throw new Error("O endereço não retornou XML válido.");
-        const nodes = [...doc.getElementsByTagName("*")].filter(node => /^(channel|item|channel_\d+)$/i.test(node.tagName || node.nodeName));
-        for (const node of nodes) {
-          const name = cleanText(node.querySelector("name, title")?.textContent) || "Canal Brazuca";
-          const logo = cleanText(node.querySelector("thumbnail, logo, tvg-logo")?.textContent);
-          const group = cleanText(node.querySelector("genre, category, group")?.textContent) || "Brazuca TV";
-          const rawLinks = [...node.querySelectorAll("externallink, link, url")].map(el => cleanText(el.textContent)).filter(Boolean);
-          for (const link of rawLinks) {
-            if (!isPublicHttp(link)) continue;
-            if (mediaPattern.test(link)) {
-              found.push({name,logo,group,url:link});
-            } else if (/\.xml(?:$|[?#])/i.test(link) && depth < 2) {
-              try { await walk(link, depth + 1); } catch (_) { /* um subcatálogo indisponível não invalida os demais */ }
-            }
+        const textOf = (node, selectors) => {
+          for (const selector of selectors) {
+            const found = node.querySelector(selector);
+            if (found?.textContent?.trim()) return found.textContent.trim();
           }
+          return "";
+        };
+        const clean = value => (value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+        const mediaPattern = /\.(?:m3u8?|mpd|mp4|webm|ts)(?:$|[?#])/i;
+        const items = [];
+        let currentCategory = "Sem categoria";
+        const nodes = [...doc.querySelectorAll("item")];
+        for (const node of nodes) {
+          const title = clean(textOf(node, ["title", "name"])) || "Item sem título";
+          const link = clean(textOf(node, ["link", "url", "externallink"]));
+          const logo = clean(textOf(node, ["thumbnail", "logo", "tvg-logo"]));
+          if (/^here$/i.test(link) || !link) {
+            currentCategory = title.replace(/\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim() || "Sem categoria";
+            continue;
+          }
+          let kind = "não identificado";
+          if (/^chresolver\d*=/i.test(link)) kind = "resolvedor Kodi";
+          else if (mediaPattern.test(link)) kind = "mídia direta";
+          else if (/^https?:\/\//i.test(link)) kind = "link externo";
+          items.push({
+            id: "brazuca-" + safeId(link + "|" + title),
+            name: title.replace(/\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim() || title,
+            category: currentCategory,
+            logo,
+            source: link,
+            sourceType: kind,
+            playable: kind === "mídia direta"
+          });
         }
-      };
-      try {
-        await walk(catalogUrl.href, 0);
-        const unique = [...new Map(found.map(item => [item.url, item])).values()];
-        if (!unique.length) {
-          status.textContent = "O XML foi lido, mas não encontrei links diretos M3U8, MPD, MP4 ou TS. O catálogo pode conter menus internos do Kodi ou exigir um resolvedor externo; esses links não são convertidos automaticamente.";
-          return;
-        }
-        if (lists.some(list => list.id === listId)) {
-          channels = channels.map(channel => ({...channel, sources:(channel.sources || []).filter(source => String(source.listId) !== listId)})).filter(channel => channel.sources.length);
-          lists = lists.filter(list => list.id !== listId);
-        }
-        const parsed = unique.map(item => ({
-          id:listId + "-" + safeId(item.url), listId, name:item.name, logo:item.logo,
-          group:item.group, url:item.url,
-          sources:[{url:item.url,listId,listName}]
-        }));
-        lists.push({id:listId,name:listName,source:catalogUrl.href,count:parsed.length,format:"brazuca-xml"});
-        mergeChannels(parsed); save(); render();
-        status.textContent = parsed.length + " canais com links diretos compatíveis foram importados. Menus e fontes que exigem o Kodi foram ignorados.";
+        if (!items.length) throw new Error("O XML foi lido, mas não contém itens <item> reconhecíveis.");
+        const summary = {
+          source: catalogUrl.href,
+          importedAt: new Date().toISOString(),
+          total: items.length,
+          direct: items.filter(item => item.playable).length,
+          kodi: items.filter(item => item.sourceType === "resolvedor Kodi").length,
+          external: items.filter(item => item.sourceType === "link externo").length,
+          items
+        };
+        localStorage.setItem("flavio-tv-brazuca-catalog", JSON.stringify(summary));
+        const categoryCount = new Set(items.map(item => item.category)).size;
+        status.textContent = "Catálogo analisado: " + items.length + " itens em " + categoryCount +
+          " categorias. " + summary.direct + " links diretos compatíveis; " + summary.kodi +
+          " identificadores internos do Kodi; " + summary.external +
+          " links externos. O catálogo foi salvo separadamente; nenhum canal ou lista existente foi alterado.";
       } catch (error) {
         status.textContent = "Não foi possível analisar o catálogo: " + (error.message || "erro de conexão/CORS");
       } finally {
         brazucaXmlButton.disabled = false;
-        brazucaXmlButton.textContent = "Analisar e importar canais compatíveis";
+        brazucaXmlButton.textContent = originalText;
       }
     });
   }

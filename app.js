@@ -233,7 +233,7 @@
       brazucaXmlButton.textContent = "Analisando catálogo...";
       status.textContent = "Lendo itens, categorias, logotipos e tipos de link...";
       try {
-        const body = await fetchText(catalogUrl.href, 30000);
+        const body = await fetchText(catalogUrl.href, 30000, "https://yellow-band-f965.flaviolcm1.workers.dev/");
         const doc = new DOMParser().parseFromString(body, "application/xml");
         if (doc.querySelector("parsererror")) throw new Error("O endereço não retornou XML válido.");
         const textOf = (node, selectors) => {
@@ -504,15 +504,16 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (submitButton) { submitButton.disabled = false; submitButton.textContent = originalButtonText; }
     }
   });
-  async function fetchText(url, timeoutMs = 30000) {
-    const proxy = (els.proxy.value || localStorage.getItem("flavio-tv-proxy") || "").trim();
-    localStorage.setItem("flavio-tv-proxy", proxy);
+  async function fetchText(url, timeoutMs = 30000, proxyOverride = "") {
+    const proxy = (proxyOverride || els.proxy.value || localStorage.getItem("flavio-tv-proxy") || "").trim();
+    if (!proxyOverride) localStorage.setItem("flavio-tv-proxy", proxy);
     const requestUrl = proxy ? proxy.replace(/\/$/,"") + "?url=" + encodeURIComponent(url) : url;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
     let response;
     try {
-      response = await fetch(requestUrl, {method:"GET", headers:{Accept:"application/xml, text/xml, text/plain, */*"}, signal:controller.signal, cache:"no-store"});
+      // GET simples: evita preflight e cabeçalhos Accept que alguns Workers rejeitam (HTTP 415).
+      response = await fetch(requestUrl, {method:"GET", signal:controller.signal, cache:"no-store"});
     } catch (error) {
       if (error.name === "AbortError") throw error;
       if (!proxy) throw new Error("O servidor bloqueou a importação pelo navegador (CORS). Configure seu Worker CORS próprio e tente novamente.");
@@ -520,7 +521,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     } finally {
       clearTimeout(timeout);
     }
-    if (!response.ok) { const detail = response.status === 415 ? " O servidor ou proxy recusou o formato da requisição. O importador enviou GET com Accept para XML/texto; confira se o Worker CORS configurado aceita GET e encaminha o parâmetro ?url=." : ""; throw new Error("Falha ao acessar a lista (HTTP "+response.status+")."+detail); }
+    if (!response.ok) throw new Error("Falha ao acessar a lista (HTTP "+response.status+"). Confira se o Worker aceita GET e o parâmetro ?url=.");
     return response.text();
   }
   function render() {

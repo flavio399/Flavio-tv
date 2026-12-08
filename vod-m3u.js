@@ -244,7 +244,8 @@
     const deadExactUrls=new Set([
       "https://real.global.ssl.fastly.net/RCServer04/ondemand/8DIST01EP02.mp4?attachment=true",
       "https://real.global.ssl.fastly.net/RCServer12/ondemand/2BRKGLT06EP12.mp4?attachment=true",
-      "https://real.global.ssl.fastly.net/RCServer13/ondemand/ACSDRVNT01EP02.mp4?attachment=true"
+      "https://real.global.ssl.fastly.net/RCServer13/ondemand/ACSDRVNT01EP02.mp4?attachment=true",
+      "https://real.global.ssl.fastly.net/RCServer05/ondemand/AGTOSHLDT04EP07.mp4?attachment=true"
     ]);
     const getRemovalReason=item=>{
       let parsed;

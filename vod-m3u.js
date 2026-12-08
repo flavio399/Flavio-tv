@@ -69,7 +69,7 @@
     try{add(await file.text(),file.name);}catch(e){status.textContent=e.message||"Falha ao importar arquivo.";}finally{fileInput.value="";}
   });
   $("vod-m3u-url-import")?.addEventListener("click",async()=>{
-    const url=urlInput.value.trim();if(!/^https?:\\/\\//i.test(url)){status.textContent="Informe uma URL HTTP ou HTTPS válida.";return;}
+    const url=urlInput.value.trim();if(!/^https?:\/\//i.test(url)){status.textContent="Informe uma URL HTTP ou HTTPS válida.";return;}
     status.textContent="Baixando lista...";const button=$("vod-m3u-url-import");button.disabled=true;
     try{const response=await fetch(url);if(!response.ok)throw new Error("Servidor respondeu HTTP "+response.status+".");add(await response.text(),url);}
     catch(e){status.textContent=(e.message||"Falha ao baixar a lista.")+" Se o servidor bloquear CORS, baixe o arquivo e importe pelo botão de arquivo.";}

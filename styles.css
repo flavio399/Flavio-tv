@@ -718,3 +718,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* No modo tela cheia, o guia permanece sobre o vídeo e o toque não troca de canal sem seleção */
 #player-wrap:fullscreen .mini-channel-guide,#player-wrap:-webkit-full-screen .mini-channel-guide{top:14px;right:14px;bottom:14px;width:min(360px,42vw)}
 @media(max-width:600px){#player-wrap:fullscreen .mini-channel-guide,#player-wrap:-webkit-full-screen .mini-channel-guide{width:min(320px,88vw)}}
+
+/* Destaque persistente do canal selecionado na grade Ao Vivo */
+#live-view #channels .channel-card.active {
+  border: 2px solid #ff9a32 !important;
+  background: linear-gradient(135deg, #263f5b, #17324e) !important;
+  box-shadow: inset 4px 0 #ff9a32, 0 0 0 1px #ff9a3244 !important;
+}
+#live-view #channels .channel-card.active .channel-name::after {
+  content: " • AO VIVO";
+  color: #ffad55;
+  font-size: 10px;
+  font-weight: 800;
+}

@@ -382,7 +382,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
     let response;
     try {
-      response = await fetch(requestUrl, {signal:controller.signal, cache:"no-store"});
+      response = await fetch(requestUrl, {method:"GET", headers:{Accept:"application/xml, text/xml, text/plain, */*"}, signal:controller.signal, cache:"no-store"});
     } catch (error) {
       if (error.name === "AbortError") throw error;
       if (!proxy) throw new Error("O servidor bloqueou a importação pelo navegador (CORS). Configure seu Worker CORS próprio e tente novamente.");
@@ -390,7 +390,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     } finally {
       clearTimeout(timeout);
     }
-    if (!response.ok) throw new Error("Falha ao acessar a lista (HTTP "+response.status+").");
+    if (!response.ok) { const detail = response.status === 415 ? " O servidor ou proxy recusou o formato da requisição. O importador enviou GET com Accept para XML/texto; confira se o Worker CORS configurado aceita GET e encaminha o parâmetro ?url=." : ""; throw new Error("Falha ao acessar a lista (HTTP "+response.status+")."+detail); }
     return response.text();
   }
   function render() {

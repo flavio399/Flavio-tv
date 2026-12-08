@@ -39,21 +39,13 @@
     if (!playerWrap || !playerActions || !channelsSection || !playerSection) return;
     document.body.classList.remove("mobile-app-player-sticky","mobile-app-player-landscape");
     if (mobileAppMode && mobileAppViewport.matches && landscapeMobileViewport.matches) {
-      // Landscape: player occupies the left column; the complete live catalog occupies the right.
-      if (playerWrap.parentElement !== playerSection || playerWrap.previousElementSibling !== playerActions) {
-        playerActions.insertAdjacentElement("afterend", playerWrap);
-      }
+      if (playerWrap.parentElement !== playerSection || playerWrap.previousElementSibling !== playerActions) playerActions.insertAdjacentElement("afterend", playerWrap);
       document.body.classList.add("mobile-app-player-landscape");
     } else if (mobileAppMode && mobileAppViewport.matches) {
-      // Portrait: player stays immediately before the channel grid in the catalog.
-      if (channelsGrid && (playerWrap.parentElement !== channelsSection || playerWrap.nextElementSibling !== channelsGrid)) {
-        channelsSection.insertBefore(playerWrap, channelsGrid);
-      }
+      if (channelsGrid && (playerWrap.parentElement !== channelsSection || playerWrap.nextElementSibling !== channelsGrid)) channelsSection.insertBefore(playerWrap, channelsGrid);
       document.body.classList.add("mobile-app-player-sticky");
     } else {
-      if (playerWrap.parentElement !== playerActions.parentElement || playerWrap.previousElementSibling !== playerActions) {
-        playerActions.insertAdjacentElement("afterend", playerWrap);
-      }
+      if (playerWrap.parentElement !== playerActions.parentElement || playerWrap.previousElementSibling !== playerActions) playerActions.insertAdjacentElement("afterend", playerWrap);
     }
     syncLivePlayerVisibility();
   };

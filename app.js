@@ -431,7 +431,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       return;
     }
     const content = "#EXTM3U\n" + entries.join("\n") + "\n";
-    const blob = new Blob(["\\uFEFF", content], {type:"audio/x-mpegurl;charset=utf-8"});
+    const blob = new Blob(["\uFEFF", content], {type:"audio/x-mpegurl;charset=utf-8"});
     const objectUrl = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = objectUrl;

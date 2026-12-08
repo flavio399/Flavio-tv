@@ -219,7 +219,7 @@
         const index=nextIndex++;
         if(index>=batch.length)return;
         const item=batch[index];
-        status.textContent="Testando "+(completed+1)+" de "+batch.length+": "+item.title;
+        status.textContent="Testando fonte "+(index+1)+" de "+batch.length+": "+item.title;
         await probeSource(item);
         completed++;
         updateTestSummary();

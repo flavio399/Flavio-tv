@@ -212,6 +212,18 @@
     });
   }
   function openDialog() { els.error.textContent=""; els.form.reset(); els.proxy.value=localStorage.getItem("flavio-tv-proxy") || ""; els.dialog.showModal(); }
+  const playExtraImportButton = $("play-extra-import");
+  if (playExtraImportButton) {
+    playExtraImportButton.addEventListener("click", () => {
+      openDialog();
+      $("list-name").value = "Brazuca Play";
+      $("list-format").value = "m3u";
+      $("list-destination").value = "tv";
+      $("list-url").focus();
+      const status = $("play-extra-status");
+      if (status) status.textContent = "Informe a URL M3U ou selecione um arquivo autorizado no importador.";
+    });
+  }
   els.proxy.addEventListener("change",()=>localStorage.setItem("flavio-tv-proxy",els.proxy.value.trim()));
   ["add-list-top","add-list-hero","add-list-bottom"].forEach(id => $(id).addEventListener("click",openDialog));
   $("load-brazil").addEventListener("click", async () => {

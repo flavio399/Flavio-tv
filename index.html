@@ -62,14 +62,17 @@
     <section id="play-extra-view" class="catalog-view" hidden>
       <div class="section-heading"><div><p class="eyebrow">CONTEÚDO EXTRA</p><h2>PLAY EXTRA</h2></div><span class="count">BRAZUCA PLAY</span></div>
       <section class="addon-settings">
-        <h3>BRAZUCA PLAY — complemento Kodi</h3>
-        <p class="muted">Encontrei o repositório comunitário do Brazuca Play. O complemento foi desenvolvido para o Kodi e não pode ser executado diretamente dentro do navegador do FLÁVIO TV: ele depende das APIs e do ambiente Python do Kodi.</p>
-        <p class="muted small">Você pode consultar a página do projeto e obter o pacote por lá. Esta integração ainda não reproduz os vídeos do complemento no FLÁVIO TV.</p>
+        <h3>BRAZUCA PLAY — integração com o FLÁVIO TV</h3>
+        <p class="muted">O Brazuca Play é um complemento do Kodi que agrega links externos. O pacote Kodi não roda diretamente no navegador, então esta aba oferece a importação de uma lista M3U compatível usando o importador que já existe no FLÁVIO TV.</p>
         <div class="addon-presets">
-          <a class="button button-primary" href="https://skyrisk.github.io/brazucaplay/" target="_blank" rel="noopener noreferrer">Abrir página do BRAZUCA PLAY ↗</a>
+          <button id="play-extra-import" class="button button-primary" type="button">＋ Importar lista M3U do Brazuca</button>
+          <a class="button button-outline" href="https://skyrisk.github.io/brazucaplay/" target="_blank" rel="noopener noreferrer">Abrir página do BRAZUCA PLAY ↗</a>
+          <a class="button button-outline" href="https://skyrisk.github.io/brazucaplay/addons/plugin.video.BrazucaPlay.Matrix.zip" target="_blank" rel="noopener noreferrer">Baixar complemento Kodi Matrix ↗</a>
           <a class="button button-outline" href="https://github.com/skyrisk/brazucaplay" target="_blank" rel="noopener noreferrer">Consultar repositório ↗</a>
         </div>
-        <p class="muted small">Para uma integração real no navegador, será necessário adaptar o catálogo e as fontes compatíveis para uma interface web, respeitando autenticação, direitos de acesso e as limitações de cada servidor.</p>
+        <p class="muted small">Importante: o repositório do Brazuca Play não oferece uma playlist M3U pronta. Para importar, use uma URL M3U ou um arquivo que você tenha autorização para acessar. Ao clicar no botão, o FLÁVIO TV abrirá o importador já existente, sem apagar ou alterar suas listas atuais.</p>
+        <p class="muted small">Se você usa o complemento dentro do Kodi, as fontes resolvidas por ele não são automaticamente convertidas em links diretos de vídeo. Não é possível garantir reprodução no navegador quando a fonte exige Kodi, autenticação, DRM ou outro serviço externo.</p>
+        <p id="play-extra-status" class="muted small" role="status">Importador pronto. Suas listas atuais serão preservadas.</p>
       </section>
     </section>
     <section id="catalog-view" class="catalog-view" hidden>
@@ -173,6 +176,6 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/dashjs@4.7.4/dist/dash.all.min.js"></script>
-  <script src="./app.js?v=20261207-82"></script>
+  <script src="./app.js?v=20261207-83"></script>
 </body>
 </html>

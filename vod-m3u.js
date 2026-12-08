@@ -9,6 +9,7 @@
   const search = $("vod-m3u-search");
   const kind = $("vod-m3u-kind");
   const testFilter = $("vod-m3u-test-filter");
+  const languageFilter = $("vod-m3u-language-filter");
   const playerPanel = $("vod-player-panel");
   const video = $("vod-player");
   let items = read();
@@ -20,12 +21,33 @@
   function read(){ try { const value=JSON.parse(localStorage.getItem(KEY)||"[]"); return Array.isArray(value)?value:[]; } catch { return []; } }
   function persist(){ try { localStorage.setItem(KEY,JSON.stringify(items)); } catch { status.textContent="Não foi possível salvar: a biblioteca excedeu o espaço disponível neste navegador."; } }
   function attr(line,name){ const m=line.match(new RegExp("(?:^|\\s)"+name+"=\"([^\"]*)\"","i")); return m?m[1]:""; }
+  function normalizeLanguageText(value){
+    return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR").replace(/[^a-z0-9]+/g," ").trim();
+  }
+  function languageType(item){
+    const titleText=[item.title,item.displayTitle,item.group,item.subgroup,item.source,item.url].join(" ");
+    const allText=normalizeLanguageText([item.language,titleText].join(" "));
+    const languageMeta=normalizeLanguageText(item.language);
+    const isDubbed=/\b(dublado|dublada|dublagem|dub|dubbing|portugues|portuguese|pt\s*br|ptbr)\b/.test(allText) ||
+      /\b(pt\s*br|ptbr|portugues|portuguese)\b/.test(languageMeta);
+    const isSubtitled=/\b(legendado|legendada|legendas|legenda|subtitulado|subtitled|subtitles|subtitle|subbed)\b/.test(allText);
+    const isOriginal=/\b(audio original|idioma original|versao original|original audio|original language|vo|v o|original)\b/.test(allText);
+    if(isDubbed)return "dubbed";
+    if(isSubtitled)return "subtitled";
+    if(isOriginal)return "original";
+    return "unknown";
+  }
+  const LANGUAGE_LABELS={dubbed:"Dublado",subtitled:"Legendado",original:"Áudio original",unknown:"Sem indicação"};
+  function appendLanguageBadge(node,item){
+    const type=languageType(item);
+    node.append(make("small","vod-language-badge",LANGUAGE_LABELS[type]));
+  }
   function parse(text,sourceName){
     const lines=text.replace(/^\uFEFF/,"").split(/\r?\n/); const parsed=[]; let meta=null;
     for(const raw of lines){ const line=raw.trim(); if(!line) continue;
       if(line.startsWith("#EXTINF")){
         const comma=line.lastIndexOf(","); const title=comma>=0?line.slice(comma+1).trim():"Sem título";
-        meta={title:title||"Sem título",logo:attr(line,"tvg-logo")||attr(line,"logo"),group:attr(line,"group-title")||"Sem categoria",subgroup:attr(line,"pltv-subgroup")||""};
+        meta={title:title||"Sem título",logo:attr(line,"tvg-logo")||attr(line,"logo"),group:attr(line,"group-title")||"Sem categoria",subgroup:attr(line,"pltv-subgroup")||"",language:attr(line,"tvg-language")||attr(line,"language")||attr(line,"audio-language")||attr(line,"lang")||""};
       } else if(!line.startsWith("#") && meta){
         if(/^https?:\/\//i.test(line)){
           const seriesPattern=meta.title.match(/^(.*?)\s*(?:T(\d{1,2})\s*\|\s*EP(\d{1,3})|S(\d{1,2})E(\d{1,3})|EP(\d{1,3}))(?:\s+(.*))?$/i);
@@ -35,7 +57,7 @@
           const episode=seriesPattern?(Number(seriesPattern[3]||seriesPattern[5]||seriesPattern[6]||0)):0;
           const seriesName=isSeries?(meta.subgroup||((seriesPattern?.[1]||"").trim())||meta.group):"";
           const episodeLabel=seriesPattern?((seriesPattern[7]||"").trim()):meta.title;
-          parsed.push({id:line+"|"+meta.title,title:meta.title,displayTitle:episodeLabel,url:line,logo:meta.logo,group:meta.group,subgroup:meta.subgroup,kind:isSeries?"series":"movie",series:seriesName,season,episode,source:sourceName});
+          parsed.push({id:line+"|"+meta.title,title:meta.title,displayTitle:episodeLabel,url:line,logo:meta.logo,group:meta.group,subgroup:meta.subgroup,language:meta.language,kind:isSeries?"series":"movie",series:seriesName,season,episode,source:sourceName});
         }
         meta=null;
       }
@@ -49,7 +71,8 @@
     const term=(search?.value||"").trim().toLocaleLowerCase("pt-BR");
     const selected=kind?.value||"all";
     const testState=testFilter?.value||"all";
-    const matches=items.filter(x=>(selected==="all"||x.kind===selected)&&(!term||(x.title+" "+x.series+" "+x.group+" "+x.source).toLocaleLowerCase("pt-BR").includes(term))&&(testState==="all"||(testState==="pending"?!x.testStatus:x.testStatus===testState)));
+    const selectedLanguage=languageFilter?.value||"all";
+    const matches=items.filter(x=>(selected==="all"||x.kind===selected)&&(!term||(x.title+" "+x.displayTitle+" "+x.series+" "+x.group+" "+x.subgroup+" "+x.source).toLocaleLowerCase("pt-BR").includes(term))&&(testState==="all"||(testState==="pending"?!x.testStatus:x.testStatus===testState))&&(selectedLanguage==="all"||languageType(x)===selectedLanguage));
     grid.replaceChildren();
     if(!matches.length){grid.append(make("p","muted small",items.length?"Nenhum título corresponde ao filtro.":"Importe uma lista M3U para montar sua biblioteca."));return;}
     const movies=matches.filter(x=>x.kind!=="series");
@@ -74,6 +97,8 @@
           card.append(make("strong","",name));
           const seasons=new Set(list.map(x=>x.season||0));
           card.append(make("small","",list.length+" episódios · "+(seasons.size>1?seasons.size+" temporadas":(seasons.has(0)?"Temporada não identificada":"1 temporada"))));
+          const seriesLanguages=new Set(list.map(languageType));
+          card.append(make("small","vod-language-badge",seriesLanguages.size===1?LANGUAGE_LABELS[[...seriesLanguages][0]]:"Idiomas variados por episódio"));
           const open=make("button","button button-primary","Ver episódios →");open.type="button";open.addEventListener("click",()=>{activeSeries=name;render();});card.append(open);grid.append(card);
         });
       }
@@ -84,6 +109,7 @@
     if(item.logo){const img=make("img");img.src=item.logo;img.alt="";img.loading="lazy";img.onerror=()=>img.remove();card.append(img);}
     card.append(make("strong","",item.title));
     card.append(make("small","",item.subgroup||item.group||"Filme"));
+    appendLanguageBadge(card,item);
     appendTestBadge(card,item);
     const play=make("button","button button-primary","▶ Assistir");play.type="button";play.addEventListener("click",()=>playItem(item));card.append(play);grid.append(card);
   }
@@ -99,6 +125,7 @@
         const label=ep.episode?"Episódio "+ep.episode:"Episódio";
         row.append(make("strong","",label));
         row.append(make("small","",ep.displayTitle&&ep.displayTitle!==ep.title?ep.displayTitle:ep.title));
+        appendLanguageBadge(row,ep);
         appendTestBadge(row,ep);
         const play=make("button","button button-primary","▶ Assistir");play.type="button";play.addEventListener("click",()=>playItem(ep));row.append(play);grid.append(row);
       });
@@ -295,6 +322,7 @@
       if(item.logo)attrs.push('tvg-logo="'+safeAttr(item.logo)+'"');
       attrs.push('group-title="'+safeAttr(item.group||"Sem categoria")+'"');
       if(item.subgroup)attrs.push('pltv-subgroup="'+safeAttr(item.subgroup)+'"');
+      if(item.language)attrs.push('tvg-language="'+safeAttr(item.language)+'"');
       lines.push("#EXTINF:-1 "+attrs.join(" ")+","+String(item.title||"Sem título").replace(/[\r\n]/g," "));
       lines.push(item.url);
     }
@@ -337,7 +365,7 @@
     items=[];persist();render();status.textContent="Biblioteca VOD limpa. Suas listas Ao Vivo não foram alteradas.";
   });
   $("vod-player-close")?.addEventListener("click",()=>{video.pause();video.removeAttribute("src");video.load();if(hls){hls.destroy();hls=null;}playerPanel.hidden=true;});
-  search?.addEventListener("input",render);kind?.addEventListener("change",render);testFilter?.addEventListener("change",render);
+  search?.addEventListener("input",render);kind?.addEventListener("change",render);testFilter?.addEventListener("change",render);languageFilter?.addEventListener("change",render);
   $("vod-test-batch")?.addEventListener("click",testNextBatch);
   $("vod-test-stop")?.addEventListener("click",stopTests);
   $("vod-test-export")?.addEventListener("click",exportApproved);

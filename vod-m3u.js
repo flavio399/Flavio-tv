@@ -238,6 +238,40 @@
     [...activeProbeCancels].forEach(cancel=>cancel());
     status.textContent="Interrompendo os testes em andamento...";
   }
+
+  function cleanKnownDeadSources(){
+    const now=Date.now();
+    const deadHost="cdn2.canais.ink";
+    const shouldRemove=item=>{
+      let parsed;
+      try{parsed=new URL(item.url);}catch{return false;}
+      if(parsed.hostname.toLowerCase()===deadHost)return true;
+      for(const key of ["expires","exp"]){
+        const raw=parsed.searchParams.get(key);
+        if(!raw)continue;
+        const numeric=Number(raw);
+        if(!Number.isFinite(numeric)||numeric<=0)continue;
+        const expiryMs=numeric<1e12?numeric*1000:numeric;
+        if(expiryMs<now)return true;
+      }
+      return false;
+    };
+    const removed=items.filter(shouldRemove);
+    if(!removed.length){
+      status.textContent="Nenhuma fonte com o domínio cdn2.canais.ink ou validade expirada foi encontrada nesta biblioteca.";
+      return;
+    }
+    const hostCount=removed.filter(item=>{
+      try{return new URL(item.url).hostname.toLowerCase()===deadHost;}catch{return false;}
+    }).length;
+    const expiredOnly=removed.length-hostCount;
+    const message="Serão removidas "+removed.length+" entradas da biblioteca VOD: "+hostCount+" do domínio sem DNS e "+expiredOnly+" com validade explícita vencida. As demais fontes e suas listas Ao Vivo serão preservadas. Continuar?";
+    if(!window.confirm(message))return;
+    const removedIds=new Set(removed.map(item=>item.id));
+    items=items.filter(item=>!removedIds.has(item.id));
+    persist();render();updateTestSummary();
+    status.textContent=removed.length+" entradas removidas da biblioteca VOD ("+hostCount+" do domínio sem DNS e "+expiredOnly+" com validade expirada). As outras fontes foram preservadas.";
+  }
   function exportApproved(){
     const approved=items.filter(x=>x.testStatus==="ok");
     if(!approved.length){status.textContent="Ainda não há fontes que tenham iniciado no teste.";return;}
@@ -294,6 +328,7 @@
   $("vod-test-batch")?.addEventListener("click",testNextBatch);
   $("vod-test-stop")?.addEventListener("click",stopTests);
   $("vod-test-export")?.addEventListener("click",exportApproved);
+  $("vod-remove-dead")?.addEventListener("click",cleanKnownDeadSources);
   if(items.length)status.textContent=items.length+" itens salvos nesta biblioteca.";
   updateTestSummary();render();
 })();

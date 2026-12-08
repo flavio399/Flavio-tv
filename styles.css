@@ -803,3 +803,33 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 #live-view #player-wrap.is-floating {
   z-index: 2147483000 !important;
 }
+
+/* Player destacado no body: não fica preso ao contexto de camadas da grade. */
+#player-wrap.is-floating {
+  position: fixed !important;
+  right: 10px !important;
+  bottom: 14px !important;
+  left: auto !important;
+  top: auto !important;
+  width: min(280px, calc(100vw - 20px)) !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  aspect-ratio: 16 / 9 !important;
+  margin: 0 !important;
+  z-index: 2147483000 !important;
+  border: 2px solid var(--blue) !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  box-shadow: 0 12px 40px #000b !important;
+}
+#player-wrap.is-floating > video {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  object-fit: contain !important;
+}
+#player-wrap.is-floating .floating-player-return {
+  display: block !important;
+}

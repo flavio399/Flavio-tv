@@ -8,10 +8,14 @@
   const grid = $("vod-m3u-library");
   const search = $("vod-m3u-search");
   const kind = $("vod-m3u-kind");
+  const testFilter = $("vod-m3u-test-filter");
   const playerPanel = $("vod-player-panel");
   const video = $("vod-player");
   let items = read();
   let hls = null;
+  let testing = false;
+  let stopRequested = false;
+  const activeProbeCancels = new Set();
 
   function read(){ try { const value=JSON.parse(localStorage.getItem(KEY)||"[]"); return Array.isArray(value)?value:[]; } catch { return []; } }
   function persist(){ try { localStorage.setItem(KEY,JSON.stringify(items)); } catch { status.textContent="Não foi possível salvar: a biblioteca excedeu o espaço disponível neste navegador."; } }
@@ -44,7 +48,8 @@
     if(!grid)return;
     const term=(search?.value||"").trim().toLocaleLowerCase("pt-BR");
     const selected=kind?.value||"all";
-    const matches=items.filter(x=>(selected==="all"||x.kind===selected)&&(!term||(x.title+" "+x.series+" "+x.group+" "+x.source).toLocaleLowerCase("pt-BR").includes(term)));
+    const testState=testFilter?.value||"all";
+    const matches=items.filter(x=>(selected==="all"||x.kind===selected)&&(!term||(x.title+" "+x.series+" "+x.group+" "+x.source).toLocaleLowerCase("pt-BR").includes(term))&&(testState==="all"||(testState==="pending"?!x.testStatus:x.testStatus===testState)));
     grid.replaceChildren();
     if(!matches.length){grid.append(make("p","muted small",items.length?"Nenhum título corresponde ao filtro.":"Importe uma lista M3U para montar sua biblioteca."));return;}
     const movies=matches.filter(x=>x.kind!=="series");
@@ -79,6 +84,7 @@
     if(item.logo){const img=make("img");img.src=item.logo;img.alt="";img.loading="lazy";img.onerror=()=>img.remove();card.append(img);}
     card.append(make("strong","",item.title));
     card.append(make("small","",item.subgroup||item.group||"Filme"));
+    appendTestBadge(card,item);
     const play=make("button","button button-primary","▶ Assistir");play.type="button";play.addEventListener("click",()=>playItem(item));card.append(play);grid.append(card);
   }
   function renderSeriesDetail(name,list){
@@ -93,9 +99,164 @@
         const label=ep.episode?"Episódio "+ep.episode:"Episódio";
         row.append(make("strong","",label));
         row.append(make("small","",ep.displayTitle&&ep.displayTitle!==ep.title?ep.displayTitle:ep.title));
+        appendTestBadge(row,ep);
         const play=make("button","button button-primary","▶ Assistir");play.type="button";play.addEventListener("click",()=>playItem(ep));row.append(play);grid.append(row);
       });
     });
+  }
+
+  function appendTestBadge(node,item){
+    if(!item.testStatus)return;
+    const labels={ok:"Fonte iniciou no teste",fail:"Não iniciou no teste",unknown:"Teste inconclusivo"};
+    const badge=make("small","vod-test-state "+(item.testStatus==="ok"?"is-ok":item.testStatus==="fail"?"is-fail":"is-unknown"),labels[item.testStatus]||"Fonte testada");
+    if(item.testMessage)badge.title=item.testMessage;
+    node.append(badge);
+  }
+  function getTestCounts(){
+    return {
+      ok:items.filter(x=>x.testStatus==="ok").length,
+      fail:items.filter(x=>x.testStatus==="fail").length,
+      unknown:items.filter(x=>x.testStatus==="unknown").length,
+      pending:items.filter(x=>!x.testStatus).length
+    };
+  }
+  function updateTestSummary(){
+    const target=$("vod-test-summary");if(!target)return;
+    const c=getTestCounts();
+    target.textContent="Iniciaram: "+c.ok+" · Não iniciaram: "+c.fail+" · Inconclusivos: "+c.unknown+" · Pendentes: "+c.pending;
+    const exportButton=$("vod-test-export");
+    if(exportButton)exportButton.disabled=c.ok===0;
+  }
+  function mediaErrorText(error){
+    if(!error)return "Erro de mídia sem detalhes.";
+    const messages={1:"Carregamento interrompido.",2:"Falha de rede ou acesso à fonte.",3:"Falha ao decodificar o vídeo.",4:"Formato ou endereço não suportado pelo navegador."};
+    return messages[error.code]||"Não foi possível iniciar a reprodução.";
+  }
+  function probeSource(item){
+    return new Promise(resolve=>{
+      const probe=document.createElement("video");
+      probe.muted=true;probe.volume=0;probe.playsInline=true;probe.preload="auto";
+      probe.setAttribute("aria-hidden","true");
+      probe.style.cssText="position:fixed;left:-10000px;top:-10000px;width:2px;height:2px;opacity:0;pointer-events:none";
+      document.body.append(probe);
+      let hlsProbe=null,dashProbe=null,done=false,timeout=null,playRequested=false;
+      const cleanup=()=>{
+        clearTimeout(timeout);
+        probe.removeEventListener("playing",onPlaying);
+        probe.removeEventListener("error",onError);
+        probe.removeEventListener("loadedmetadata",tryPlay);
+        probe.removeEventListener("canplay",tryPlay);
+        if(hlsProbe){try{hlsProbe.destroy();}catch{}hlsProbe=null;}
+        if(dashProbe){try{dashProbe.reset();}catch{}dashProbe=null;}
+        try{probe.pause();probe.removeAttribute("src");probe.load();}catch{}
+        probe.remove();
+        activeProbeCancels.delete(cancel);
+      };
+      const finish=(state,message)=>{
+        if(done)return;done=true;cleanup();
+        item.testStatus=state;item.testMessage=message;item.testedAt=new Date().toISOString();
+        resolve(state);
+      };
+      const onPlaying=()=>finish("ok","O navegador iniciou a reprodução.");
+      const onError=()=>finish("fail",mediaErrorText(probe.error));
+      const tryPlay=()=>{
+        if(done||playRequested)return;playRequested=true;
+        const result=probe.play();
+        if(result&&typeof result.catch==="function"){
+          result.catch(()=>finish("unknown","O navegador bloqueou o início automático do teste; resultado inconclusivo."));
+        }
+      };
+      const cancel=()=>finish("unknown","Teste interrompido pelo usuário.");
+      activeProbeCancels.add(cancel);
+      probe.addEventListener("playing",onPlaying);
+      probe.addEventListener("error",onError);
+      probe.addEventListener("loadedmetadata",tryPlay,{once:true});
+      probe.addEventListener("canplay",tryPlay,{once:true});
+      timeout=setTimeout(()=>finish("unknown","Não houve confirmação de reprodução dentro do tempo de teste."),8000);
+
+      if(/\.m3u8(?:$|[?#])/i.test(item.url)&&window.Hls&&Hls.isSupported()){
+        hlsProbe=new Hls({enableWorker:true,lowLatencyMode:false,maxBufferLength:3,maxMaxBufferLength:5});
+        hlsProbe.on(Hls.Events.MEDIA_ATTACHED,()=>hlsProbe.loadSource(item.url));
+        hlsProbe.on(Hls.Events.MANIFEST_PARSED,tryPlay);
+        hlsProbe.on(Hls.Events.ERROR,(_,data)=>{
+          if(data&&data.fatal)finish("fail","Falha no fluxo HLS: rede, CORS, bloqueio, lista inválida ou fonte indisponível.");
+        });
+        hlsProbe.attachMedia(probe);
+      }else if(/\.mpd(?:$|[?#])/i.test(item.url)){
+        if(window.dashjs&&window.dashjs.MediaPlayer){
+          try{
+            dashProbe=window.dashjs.MediaPlayer().create();
+            dashProbe.on(window.dashjs.MediaPlayer.events.PLAYBACK_PLAYING,onPlaying);
+            dashProbe.on(window.dashjs.MediaPlayer.events.ERROR,()=>finish("fail","Falha ao carregar ou iniciar o fluxo DASH."));
+            dashProbe.initialize(probe,item.url,true);
+          }catch{
+            finish("unknown","Não foi possível inicializar o teste DASH neste navegador.");
+          }
+        }else{
+          finish("unknown","O formato DASH não está disponível neste navegador.");
+        }
+      }else{
+        probe.src=item.url;
+        probe.load();
+      }
+    });
+  }
+  async function testNextBatch(){
+    if(testing)return;
+    const pending=items.filter(x=>!x.testStatus);
+    if(!pending.length){
+      status.textContent="Todas as fontes da biblioteca já foram verificadas. Use o filtro para revisar os resultados.";
+      updateTestSummary();return;
+    }
+    const batch=pending.slice(0,10);
+    testing=true;stopRequested=false;
+    const startButton=$("vod-test-batch"),stopButton=$("vod-test-stop");
+    if(startButton)startButton.disabled=true;
+    if(stopButton)stopButton.hidden=false;
+    let nextIndex=0,completed=0;
+    const worker=async()=>{
+      while(!stopRequested){
+        const index=nextIndex++;
+        if(index>=batch.length)return;
+        const item=batch[index];
+        status.textContent="Testando "+(completed+1)+" de "+batch.length+": "+item.title;
+        await probeSource(item);
+        completed++;
+        updateTestSummary();
+      }
+    };
+    await Promise.all([worker(),worker()]);
+    persist();render();updateTestSummary();
+    testing=false;
+    if(startButton)startButton.disabled=false;
+    if(stopButton)stopButton.hidden=true;
+    status.textContent=(stopRequested?"Teste interrompido. ":"Lote concluído. ")+completed+" de "+batch.length+" fontes verificadas. O resultado avalia somente o início da reprodução neste navegador.";
+  }
+  function stopTests(){
+    if(!testing)return;
+    stopRequested=true;
+    [...activeProbeCancels].forEach(cancel=>cancel());
+    status.textContent="Interrompendo os testes em andamento...";
+  }
+  function exportApproved(){
+    const approved=items.filter(x=>x.testStatus==="ok");
+    if(!approved.length){status.textContent="Ainda não há fontes que tenham iniciado no teste.";return;}
+    const safeAttr=value=>String(value||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/[\r\n]/g," ");
+    const lines=["#EXTM3U"];
+    for(const item of approved){
+      const attrs=[];
+      if(item.logo)attrs.push('tvg-logo="'+safeAttr(item.logo)+'"');
+      attrs.push('group-title="'+safeAttr(item.group||"Sem categoria")+'"');
+      if(item.subgroup)attrs.push('pltv-subgroup="'+safeAttr(item.subgroup)+'"');
+      lines.push("#EXTINF:-1 "+attrs.join(" ")+","+String(item.title||"Sem título").replace(/[\r\n]/g," "));
+      lines.push(item.url);
+    }
+    const blob=new Blob([lines.join("\r\n")+"\r\n"],{type:"audio/x-mpegurl;charset=utf-8"});
+    const url=URL.createObjectURL(blob),link=document.createElement("a");
+    link.href=url;link.download="FLAVIO-TV-fontes-aprovadas.m3u";
+    document.body.append(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+    status.textContent=approved.length+" fontes que iniciaram no teste foram exportadas. A reprodução futura ainda depende da disponibilidade dos servidores.";
   }
   function playItem(item){
     playerPanel.hidden=false;$("vod-player-title").textContent=item.title;$("vod-open-external").href=item.url;
@@ -129,7 +290,10 @@
     items=[];persist();render();status.textContent="Biblioteca VOD limpa. Suas listas Ao Vivo não foram alteradas.";
   });
   $("vod-player-close")?.addEventListener("click",()=>{video.pause();video.removeAttribute("src");video.load();if(hls){hls.destroy();hls=null;}playerPanel.hidden=true;});
-  search?.addEventListener("input",render);kind?.addEventListener("change",render);
+  search?.addEventListener("input",render);kind?.addEventListener("change",render);testFilter?.addEventListener("change",render);
+  $("vod-test-batch")?.addEventListener("click",testNextBatch);
+  $("vod-test-stop")?.addEventListener("click",stopTests);
+  $("vod-test-export")?.addEventListener("click",exportApproved);
   if(items.length)status.textContent=items.length+" itens salvos nesta biblioteca.";
-  render();
+  updateTestSummary();render();
 })();

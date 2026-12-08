@@ -407,6 +407,41 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     save();
     render();
   }
+  function exportLiveM3U() {
+    // Exporta somente canais permitidos na sessão atual; a seção ADULTO só entra após desbloqueio.
+    const exportable = channels.filter(channel => adultUnlocked || !isAdultChannel(channel));
+    const entries = [];
+    const clean = value => String(value || "").replace(/[\r\n"]/g, " ").trim();
+    exportable.forEach(channel => {
+      const sources = channel.sources?.length ? channel.sources : [{url:channel.url}];
+      sources.forEach((source, index) => {
+        const url = String(source.url || "").trim();
+        if (!/^https?:\/\//i.test(url)) return;
+        const name = clean(channel.name) || "Canal sem nome";
+        const logo = clean(channel.logo);
+        const group = clean(categoryNames[channel.group] || channel.group || "Outros");
+        const id = clean(channel.id);
+        const extra = sources.length > 1 && source.sourceName ? " (" + clean(source.sourceName) + ")" : "";
+        entries.push('#EXTINF:-1 tvg-id="' + id + '" tvg-name="' + name + '" tvg-logo="' + logo + '" group-title="' + group + '",' + name + extra + "\n" + url);
+      });
+    });
+    const status = $("export-m3u-status");
+    if (!entries.length) {
+      if (status) status.textContent = "Nenhum endereço HTTP/HTTPS disponível para exportar.";
+      return;
+    }
+    const content = "#EXTM3U\n" + entries.join("\n") + "\n";
+    const blob = new Blob(["\\uFEFF", content], {type:"audio/x-mpegurl;charset=utf-8"});
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = "flavio-tv-canais-ao-vivo.m3u";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    if (status) status.textContent = entries.length + " endereço(s) exportado(s) para flavio-tv-canais-ao-vivo.m3u.";
+  }
   async function verifyChannels() {
     const candidates = channels.filter(channel => adultUnlocked || !isAdultChannel(channel));
     if (!candidates.length) { alert("Não há canais nesta seção para verificar."); return; }
@@ -649,6 +684,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   });
   $("category").addEventListener("change", render);
   $("verify-channels").addEventListener("click", verifyChannels);
+  $("export-live-m3u").addEventListener("click", exportLiveM3U);
   $("adult-mode").addEventListener("click", async () => {
     if (adultUnlocked) {
       adultUnlocked = false;

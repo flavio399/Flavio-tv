@@ -1020,7 +1020,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* Biblioteca VOD M3U — independente das listas Ao Vivo */
 .vod-import-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,2fr) auto auto;gap:8px;align-items:center}
 #vod-m3u-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-.vod-library-toolbar{display:grid;grid-template-columns:minmax(0,1fr) 180px 190px;gap:8px;margin:14px 0}
+.vod-library-toolbar{display:grid;grid-template-columns:minmax(0,1fr) 145px 180px 180px;gap:8px;margin:14px 0}
 .vod-library-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
 .vod-card{display:flex;flex-direction:column;gap:7px;min-width:0;padding:12px;background:#0d1b2d;border:1px solid #243c58;border-radius:12px}
 .vod-card img{width:100%;height:170px;object-fit:contain;background:#07111f;border-radius:8px}

@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icons/flavio-tv.svg">
   <link rel="apple-touch-icon" href="./icons/flavio-tv.svg">
-  <link rel="stylesheet" href="./styles.css?v=20261208-preview220">
+  <link rel="stylesheet" href="./styles.css?v=20261208-hybrid1">
   <title>FLÁVIO TV</title>
 </head>
 <body>
@@ -19,6 +19,7 @@
       <button class="nav-tab" data-view="live" type="button">▣ Ao Vivo</button>
       <button class="nav-tab" data-view="movies" type="button">▧ On Demand</button>
       <button class="nav-tab" data-view="play-extra" type="button">▶ PLAY EXTRA</button>
+      <button class="nav-tab" data-view="services" type="button">▣ Serviços</button>
       <button class="nav-tab" data-view="events" type="button">⚽ Eventos</button>
       <button class="nav-tab" data-view="radio" type="button">♫ Rádios</button>
       <button class="nav-tab" data-view="favorites" type="button">★ Favoritos</button>
@@ -119,6 +120,57 @@
         <div id="archive-grid" class="catalog-grid"></div>
       </section>
     </section>
+    <section id="services-view" class="catalog-view services-view" hidden>
+      <div class="section-heading">
+        <div><p class="eyebrow">PLATAFORMAS EXTERNAS</p><h2>Serviços de filmes e séries</h2></div>
+        <span class="count">Acesso híbrido</span>
+      </div>
+      <p class="muted">Abra serviços oficiais a partir do FLÁVIO TV. Quando a plataforma permitir incorporação, você poderá tentar visualizar nesta tela; se bloquear, use a abertura externa. Disponibilidade, cadastro e catálogo variam por serviço e região.</p>
+      <div class="service-cards">
+        <article class="service-card">
+          <div class="service-card-art service-pluto"><span>PLUTO TV</span></div>
+          <div class="service-card-body">
+            <h3>Pluto TV</h3>
+            <p>Filmes, séries e canais gratuitos com anúncios. O acesso e a disponibilidade podem variar.</p>
+            <div class="service-card-actions">
+              <button class="button button-primary" type="button" data-service-embed data-service-name="Pluto TV" data-service-url="https://pluto.tv/br/">Tentar abrir aqui</button>
+              <a class="button button-outline" href="https://pluto.tv/br/" target="_blank" rel="noopener noreferrer">Abrir serviço oficial ↗</a>
+            </div>
+          </div>
+        </article>
+        <article class="service-card">
+          <div class="service-card-art service-plex"><span>PLEX</span></div>
+          <div class="service-card-body">
+            <h3>Plex</h3>
+            <p>Catálogo gratuito com anúncios e outros recursos. Alguns recursos podem solicitar uma conta.</p>
+            <div class="service-card-actions">
+              <button class="button button-primary" type="button" data-service-embed data-service-name="Plex" data-service-url="https://watch.plex.tv/">Tentar abrir aqui</button>
+              <a class="button button-outline" href="https://watch.plex.tv/" target="_blank" rel="noopener noreferrer">Abrir serviço oficial ↗</a>
+            </div>
+          </div>
+        </article>
+        <article class="service-card">
+          <div class="service-card-art service-libreflix"><span>LIBREFLIX</span></div>
+          <div class="service-card-body">
+            <h3>Libreflix</h3>
+            <p>Produções independentes e obras disponibilizadas para acesso livre, conforme os direitos de cada título.</p>
+            <div class="service-card-actions">
+              <button class="button button-primary" type="button" data-service-embed data-service-name="Libreflix" data-service-url="https://libreflix.org/">Tentar abrir aqui</button>
+              <a class="button button-outline" href="https://libreflix.org/" target="_blank" rel="noopener noreferrer">Abrir serviço oficial ↗</a>
+            </div>
+          </div>
+        </article>
+      </div>
+      <section id="service-player-panel" class="service-player-panel addon-settings" hidden>
+        <div class="section-heading">
+          <div><p class="eyebrow">VISUALIZAÇÃO INTEGRADA</p><h3 id="service-player-title">Serviço selecionado</h3></div>
+          <button id="service-player-close" class="button button-outline" type="button">Fechar</button>
+        </div>
+        <p class="muted small">A reprodução interna depende de autorização e suporte a iframe pelo serviço. Se a tela não carregar, abra o serviço oficial em uma nova aba.</p>
+        <iframe id="service-player-frame" title="Serviço de streaming externo" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; fullscreen; picture-in-picture" sandbox="allow-forms allow-scripts allow-same-origin allow-presentation allow-popups"></iframe>
+        <a id="service-player-external" class="button button-primary" href="https://pluto.tv/br/" target="_blank" rel="noopener noreferrer">Abrir serviço oficial em nova aba ↗</a>
+      </section>
+    </section>
     <div class="watch-layout" id="live-view" hidden>
 <section class="player-section">
       <div class="section-heading"><div><p class="eyebrow">REPRODUÇÃO</p><h2 id="now-title">Selecione um canal</h2></div><span id="player-status" class="status">Aguardando canal</span></div>
@@ -210,6 +262,6 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/dashjs@4.7.4/dist/dash.all.min.js"></script>
-  <script src="./app.js?v=20261208-98"></script>
+  <script src="./app.js?v=20261208-hybrid1"></script>
 </body>
 </html>

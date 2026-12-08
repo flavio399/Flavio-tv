@@ -783,6 +783,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   #live-view #player-wrap.is-floating {
     right: 10px !important;
     bottom: 14px !important;
-    width: min(240px, calc(100vw - 20px)) !important;
+    width: min(280px, calc(100vw - 20px)) !important;
   }
 }

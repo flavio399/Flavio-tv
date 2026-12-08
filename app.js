@@ -662,6 +662,47 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (!response.ok) throw new Error("Falha ao acessar a lista (HTTP "+response.status+"). Confira se o Worker aceita GET e o parâmetro ?url=.");
     return response.text();
   }
+  function renderLiveDashboard() {
+    const root = $("live-dashboard");
+    if (!root) return;
+    const makeCard = (channel, label) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "live-dashboard-channel";
+      const name = document.createElement("strong"); name.textContent = channel.name || "Canal";
+      const meta = document.createElement("span"); meta.textContent = label || categoryNames[channel.group] || channel.group || "TV ao vivo";
+      button.append(name, meta);
+      button.addEventListener("click", () => playChannel(channel));
+      return button;
+    };
+    const safeChannels = channels.filter(channel => !isAdultChannel(channel));
+    const favoriteChannels = safeChannels.filter(channel => favorites.has(channel.id)).slice(0, 4);
+    const recentChannels = safeChannels.filter(channel => (playCounts[channel.id] || 0) > 0)
+      .sort((a,b) => (playCounts[b.id] || 0) - (playCounts[a.id] || 0)).slice(0, 4);
+    const selected = safeChannels.find(channel => String(channel.id) === String(currentChannelId));
+    const info = $("dashboard-current");
+    if (info) {
+      info.replaceChildren();
+      const title = document.createElement("strong");
+      const detail = document.createElement("span");
+      if (selected) {
+        title.textContent = selected.name;
+        detail.textContent = [categoryNames[selected.group] || selected.group || "Categoria não informada", (selected.sources?.length || 1) + " fonte(s)"].join(" • ");
+      } else {
+        title.textContent = "Nenhum canal selecionado";
+        detail.textContent = "Escolha um canal na grade para ver os detalhes aqui.";
+      }
+      info.append(title, detail);
+    }
+    const fill = (id, items, label) => {
+      const target = $(id); if (!target) return;
+      target.replaceChildren();
+      if (items.length) items.forEach(channel => target.append(makeCard(channel, label(channel))));
+      else { const empty = document.createElement("p"); empty.className = "live-dashboard-empty"; empty.textContent = id === "dashboard-favorites" ? "Seus canais favoritos aparecerão aqui." : "Os canais assistidos aparecerão aqui."; target.append(empty); }
+    };
+    fill("dashboard-favorites", favoriteChannels, () => "★ Favorito");
+    fill("dashboard-recent", recentChannels, channel => (playCounts[channel.id] || 0) + " reprodução(ões)");
+  }
   function render() {
     const term = els.search.value.trim().toLocaleLowerCase("pt-BR");
     const category = els.category.value;
@@ -706,7 +747,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       empty.textContent=channels.length ? "Nenhum canal corresponde aos filtros." : "Adicione uma lista M3U para carregar seus canais.";
       els.channels.append(empty);
     } else visible.forEach(channel => els.channels.append(channelCard(channel)));
-    updateActiveChannelCard(); renderLists(); renderFilters(); updateChannelNavigation(); renderHomeChannels(); renderMiniGuide();
+    updateActiveChannelCard(); renderLists(); renderFilters(); updateChannelNavigation(); renderHomeChannels(); renderMiniGuide(); renderLiveDashboard();
   }
   function orderedChannels(items) {
     const copy=[...items];

@@ -972,3 +972,24 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   min-height:0!important;max-height:none!important;object-fit:contain!important;
  }
 }
+
+/* Ajuste isolado da coluna do catálogo em paisagem: do topo do conteúdo até o rodapé */
+@media (orientation:landscape) and (max-height:600px) and (pointer:coarse){
+ body.mobile-app-player-landscape #live-view.watch-layout:not([hidden]) > section.channels-section{
+  position:fixed!important;
+  top:calc(var(--mobile-sticky-header-height,100px) + 8px)!important;
+  bottom:0!important;
+  left:45vw!important;
+  right:10px!important;
+  width:auto!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:0 4px 8px!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  box-sizing:border-box!important;
+  align-self:stretch!important;
+ }
+}

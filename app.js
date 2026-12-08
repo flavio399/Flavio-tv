@@ -25,6 +25,38 @@
   let dash = null;
   let currentChannelId = null;
   let currentSourceIndex = 0;
+  // Player flutuante: mantém o vídeo acessível enquanto a grade de canais é percorrida.
+  const playerPlaceholder = document.createElement("div");
+  playerPlaceholder.id = "player-wrap-placeholder";
+  if (playerWrap?.parentElement) playerWrap.parentElement.insertBefore(playerPlaceholder, playerWrap);
+  const floatingReturn = document.createElement("button");
+  floatingReturn.type = "button";
+  floatingReturn.id = "floating-player-return";
+  floatingReturn.className = "floating-player-return";
+  floatingReturn.textContent = "Voltar ao player";
+  floatingReturn.setAttribute("aria-label", "Voltar ao player em tamanho normal");
+  playerWrap?.append(floatingReturn);
+  function updateFloatingPlayer() {
+    if (!playerWrap || !playerPlaceholder) return;
+    const liveView = $("live-view");
+    if (!liveView || liveView.hidden || !currentChannelId) {
+      playerWrap.classList.remove("is-floating");
+      return;
+    }
+    const rect = playerPlaceholder.getBoundingClientRect();
+    const shouldFloat = rect.bottom <= 0;
+    if (shouldFloat && !playerWrap.classList.contains("is-floating")) {
+      playerPlaceholder.style.height = playerWrap.getBoundingClientRect().height + "px";
+      playerPlaceholder.style.width = playerWrap.getBoundingClientRect().width + "px";
+    }
+    playerWrap.classList.toggle("is-floating", shouldFloat);
+  }
+  window.addEventListener("scroll", updateFloatingPlayer, { passive: true });
+  window.addEventListener("resize", updateFloatingPlayer);
+  floatingReturn.addEventListener("click", () => {
+    playerPlaceholder.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
   let playbackAttempt = 0;
   let playbackFallbackTriggered = false;
   let playbackTimer = null;
@@ -864,12 +896,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     stopCurrentPlayback();
     els.title.textContent=channel.name; currentChannelId=channel.id; localStorage.setItem("flavio-tv-last-channel-id", channel.id); currentSourceIndex=sourceIndex;
     updateChannelNavigation(); updateSourceButton(); els.empty.style.display="none"; render();
-    // Mantém o player visível quando o usuário escolhe um canal mais abaixo na grade.
-    if (!isFallback && playerWrap) {
-      window.setTimeout(() => {
-        playerWrap.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 80);
-    }
     const source=sources[sourceIndex];
     els.status.textContent=isFallback?"Tentando fonte alternativa...":"Conectando...";
     els.message.textContent="Fonte "+(sourceIndex+1)+" de "+sources.length+": "+(source.listName||"Transmissão");

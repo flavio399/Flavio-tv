@@ -1050,3 +1050,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .vod-test-state.is-fail{color:#ffb3b3;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.32)}
 .vod-test-state.is-unknown{color:#f6d38a;background:rgba(234,179,8,.12);border:1px solid rgba(234,179,8,.32)}
 @media(max-width:760px){.vod-test-controls{display:grid;grid-template-columns:1fr}.vod-test-controls .button{width:100%}}
+
+
+/* Identificação de idioma na biblioteca VOD */
+.vod-language-badge{display:inline-flex;align-items:center;width:fit-content;min-height:22px;padding:3px 7px;border:1px solid rgba(96,165,250,.28);border-radius:6px;background:rgba(59,130,246,.09);color:#c8ddff;font-size:.72rem;font-weight:650}
+@media(max-width:760px){.vod-library-toolbar{grid-template-columns:1fr}}

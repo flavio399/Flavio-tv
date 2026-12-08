@@ -18,7 +18,8 @@
     window.Capacitor?.isNativePlatform?.() ||
     window.navigator.standalone === true ||
     window.matchMedia("(display-mode: standalone)").matches ||
-    /; wv\)/i.test(navigator.userAgent)
+    /; wv\)/i.test(navigator.userAgent) ||
+    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
   );
   const mobileAppViewport = window.matchMedia("(max-width: 760px)");
   const placeLivePlayer = () => {

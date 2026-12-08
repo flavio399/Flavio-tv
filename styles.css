@@ -737,3 +737,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     object-fit:contain!important;
   }
 }
+/* Ajuste final: reservar a altura inteira do player fixo no catálogo móvel */
+@media(max-width:760px){
+ body.mobile-app-player-sticky #live-view.watch-layout:not([hidden])>.channels-section>#player-wrap{display:block!important;position:sticky!important;top:var(--mobile-sticky-header-height,0px)!important;z-index:12!important;box-sizing:border-box!important;width:100%!important;height:300px!important;min-height:300px!important;max-height:300px!important;aspect-ratio:auto!important;flex:0 0 300px!important;margin:0 0 16px!important;overflow:hidden!important;}
+ body.mobile-app-player-sticky #live-view.watch-layout:not([hidden])>.channels-section>#player-wrap>video{width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;object-fit:contain!important;}
+}

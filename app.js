@@ -9,12 +9,35 @@
     listFilter:$("list-filter"), count:$("channel-count"), player:$("player"), empty:$("player-empty"),
     title:$("now-title"), status:$("player-status"), message:$("player-message")
   };
-  // Mantém o elemento real do vídeo imediatamente abaixo do botão "Ver todos os canais".
+  // No aplicativo instalado em telas pequenas, o player acompanha a rolagem
+  // e fica no início do catálogo. No computador/TV e no navegador comum, mantém o layout.
   const playerActions = document.querySelector("#live-view .player-actions");
   const playerWrap = $("player-wrap");
-  if (playerActions && playerWrap && playerActions.parentElement) {
-    playerActions.insertAdjacentElement("afterend", playerWrap);
-  }
+  const channelsSection = document.querySelector("#live-view .channels-section");
+  const mobileAppMode = Boolean(
+    window.Capacitor?.isNativePlatform?.() ||
+    window.navigator.standalone === true ||
+    window.matchMedia("(display-mode: standalone)").matches ||
+    /; wv\)/i.test(navigator.userAgent)
+  );
+  const mobileAppViewport = window.matchMedia("(max-width: 760px)");
+  const placeLivePlayer = () => {
+    if (!playerWrap || !playerActions || !channelsSection) return;
+    if (mobileAppMode && mobileAppViewport.matches) {
+      if (playerWrap.parentElement !== channelsSection || channelsSection.firstElementChild !== playerWrap) {
+        channelsSection.insertBefore(playerWrap, channelsSection.firstChild);
+      }
+      document.body.classList.add("mobile-app-player-sticky");
+    } else {
+      if (playerWrap.parentElement !== playerActions.parentElement || playerWrap.previousElementSibling !== playerActions) {
+        playerActions.insertAdjacentElement("afterend", playerWrap);
+      }
+      document.body.classList.remove("mobile-app-player-sticky");
+    }
+  };
+  placeLivePlayer();
+  mobileAppViewport.addEventListener("change", placeLivePlayer);
+  window.addEventListener("resize", placeLivePlayer);
   let lists = load("flavio-tv-lists", []);
   let channels = load("flavio-tv-channels", []);
   let favorites = new Set(load("flavio-tv-favorites", []));

@@ -101,6 +101,29 @@
     </section>
     <section id="catalog-view" class="catalog-view" hidden>
       <div class="section-heading"><div><p class="eyebrow">CATÁLOGO</p><h2 id="catalog-heading">Filmes</h2></div><span id="catalog-count" class="count">Descubra títulos</span></div>
+      <section class="addon-settings vod-import-panel" id="vod-m3u-import">
+        <h3>Minha biblioteca — filmes e séries M3U</h3>
+        <p class="muted small">Importe um arquivo M3U do seu dispositivo ou informe uma URL de uma lista autorizada. Os itens ficam separados dos canais Ao Vivo.</p>
+        <div class="vod-import-controls">
+          <label class="button button-outline" for="vod-m3u-file">Escolher arquivo M3U</label>
+          <input id="vod-m3u-file" type="file" accept=".m3u,.m3u8,.txt,audio/x-mpegurl,application/vnd.apple.mpegurl">
+          <input id="vod-m3u-url" type="url" placeholder="https://endereco-da-lista/filmes-series.m3u" aria-label="URL da lista M3U de filmes e séries">
+          <button id="vod-m3u-url-import" class="button button-primary" type="button">Importar URL</button>
+          <button id="vod-m3u-clear" class="button button-outline" type="button">Limpar biblioteca</button>
+        </div>
+        <p id="vod-m3u-status" class="muted small" role="status" aria-live="polite">Nenhuma lista VOD importada ainda.</p>
+        <div class="vod-library-toolbar">
+          <input id="vod-m3u-search" type="search" placeholder="Pesquisar filmes, séries ou episódios..." aria-label="Pesquisar biblioteca">
+          <select id="vod-m3u-kind" aria-label="Filtrar tipo"><option value="all">Tudo</option><option value="movie">Filmes</option><option value="series">Séries</option></select>
+        </div>
+        <div id="vod-m3u-library" class="vod-library-grid"></div>
+        <div class="vod-player-panel" id="vod-player-panel" hidden>
+          <div class="section-heading"><h3 id="vod-player-title">Reproduzindo</h3><button id="vod-player-close" class="button button-outline" type="button">Fechar player</button></div>
+          <video id="vod-player" controls playsinline preload="metadata"></video>
+          <p id="vod-player-status" class="muted small" role="status">Se o formato não for compatível com o navegador, tente abrir a fonte em um aplicativo de vídeo.</p>
+          <a id="vod-open-external" class="button button-outline" href="#" target="_blank" rel="noopener noreferrer">Abrir fonte em nova aba ↗</a>
+        </div>
+      </section>
       <section class="addon-settings" id="playback-test"><h3>Teste de reprodução</h3><p class="muted small">Fonte pública de demonstração para verificar o player, sem depender dos complementos.</p><button id="test-public-video" class="button button-primary" type="button">▶ Testar vídeo MP4</button><p id="test-video-message" class="muted small" role="status">O teste não altera suas listas nem suas configurações.</p><div id="test-video-container"></div></section>
       
       <section class="addon-settings" id="official-streaming-services"><h3>Serviços oficiais</h3><p class="muted small">Acesse a Netflix pelo serviço oficial. A reprodução e o login são realizados no site ou aplicativo da Netflix, fora do player do FLÁVIO TV.</p><a id="netflix-official-link" class="button button-primary" href="https://www.netflix.com/browse">Abrir Netflix oficial ↗</a></section>
@@ -270,6 +293,6 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/dashjs@4.7.4/dist/dash.all.min.js"></script>
-  <script src="./app.js?v=20261208-landscape10"></script>
+  <script src="./app.js?v=20261208-landscape10"></script>\n  <script src="./vod-m3u.js?v=20261208-1"></script>
 </body>
 </html>

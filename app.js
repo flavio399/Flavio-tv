@@ -9,8 +9,6 @@
     listFilter:$("list-filter"), count:$("channel-count"), player:$("player"), empty:$("player-empty"),
     title:$("now-title"), status:$("player-status"), message:$("player-message")
   };
-  const sortControl = $("catalog-sort");
-  if (sortControl) { sortControl.value = catalogSort; sortControl.addEventListener("change",()=>{catalogSort=sortControl.value;save();render();}); }
   // Mantém o elemento real do vídeo imediatamente abaixo do botão "Ver todos os canais".
   const playerActions = document.querySelector("#live-view .player-actions");
   const playerWrap = $("player-wrap");
@@ -21,6 +19,8 @@
   let channels = load("flavio-tv-channels", []);
   let favorites = new Set(load("flavio-tv-favorites", []));
   let catalogSort = load("flavio-tv-catalog-sort", "original");
+  const sortControl = $("catalog-sort");
+  if (sortControl) { sortControl.value = catalogSort; sortControl.addEventListener("change",()=>{catalogSort=sortControl.value;save();render();}); }
   let channelOrder = load("flavio-tv-channel-order", []);
   let playCounts = load("flavio-tv-play-counts", {});
   let categoryNames = load("flavio-tv-category-names", {});

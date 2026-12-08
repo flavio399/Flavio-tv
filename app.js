@@ -30,6 +30,68 @@
   let playbackTimer = null;
   let favoriteOnly = false;
   let channelMode = "all";
+  let miniGuideOpen = false;
+  const miniGuide = $("mini-channel-guide");
+  const miniGuideList = $("mini-guide-list");
+  const miniGuideSearch = $("mini-guide-search");
+  function renderMiniGuide() {
+    if (!miniGuideList) return;
+    const term = (miniGuideSearch?.value || "").trim().toLocaleLowerCase("pt-BR");
+    const available = channels.filter(channel => !isAdultChannel(channel) &&
+      (!term || ((channel.name || "") + " " + (channel.group || "")).toLocaleLowerCase("pt-BR").includes(term)));
+    miniGuideList.replaceChildren();
+    if (!available.length) {
+      const empty = document.createElement("p");
+      empty.className = "mini-guide-empty";
+      empty.textContent = channels.length ? "Nenhum canal encontrado." : "Adicione uma lista M3U para ver os canais.";
+      miniGuideList.append(empty);
+    } else {
+      available.slice(0, 250).forEach(channel => {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "mini-guide-item" + (channel.id === currentChannelId ? " active" : "");
+        item.setAttribute("aria-label", "Assistir " + channel.name);
+        if (channel.logo) {
+          const logo = document.createElement("img");
+          logo.src = channel.logo; logo.alt = ""; logo.loading = "lazy";
+          logo.onerror = () => logo.remove();
+          item.append(logo);
+        } else {
+          const logo = document.createElement("span");
+          logo.className = "mini-guide-placeholder"; logo.textContent = "▶"; item.append(logo);
+        }
+        const info = document.createElement("span"); info.className = "mini-guide-info";
+        const name = document.createElement("strong"); name.textContent = channel.name;
+        const group = document.createElement("small"); group.textContent = categoryNames[channel.group] || channel.group || "TV";
+        info.append(name, group);
+        const state = document.createElement("span"); state.className = "mini-guide-state";
+        state.textContent = channel.id === currentChannelId ? "ASSISTINDO" : "▶";
+        item.append(info, state);
+        item.addEventListener("click", () => {
+          if (channel.id !== currentChannelId) playChannel(channel);
+          closeMiniGuide();
+        });
+        miniGuideList.append(item);
+      });
+    }
+    const active = channels.find(channel => channel.id === currentChannelId);
+    const current = $("mini-guide-current");
+    if (current) current.textContent = active ? "Assistindo: " + active.name : "Escolha um canal";
+  }
+  function openMiniGuide() {
+    if (!miniGuide) return;
+    miniGuide.hidden = false; miniGuideOpen = true;
+    $("mini-guide-toggle")?.setAttribute("aria-expanded", "true");
+    $("fs-list")?.setAttribute("aria-expanded", "true");
+    renderMiniGuide();
+  }
+  function closeMiniGuide() {
+    if (!miniGuide) return;
+    miniGuide.hidden = true; miniGuideOpen = false;
+    $("mini-guide-toggle")?.setAttribute("aria-expanded", "false");
+    $("fs-list")?.setAttribute("aria-expanded", "false");
+  }
+  function toggleMiniGuide() { miniGuideOpen ? closeMiniGuide() : openMiniGuide(); }
 
   function load(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
   function save() {
@@ -599,7 +661,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       empty.textContent=channels.length ? "Nenhum canal corresponde aos filtros." : "Adicione uma lista M3U para carregar seus canais.";
       els.channels.append(empty);
     } else visible.forEach(channel => els.channels.append(channelCard(channel)));
-    renderLists(); renderFilters(); updateChannelNavigation(); renderHomeChannels();
+    renderLists(); renderFilters(); updateChannelNavigation(); renderHomeChannels(); renderMiniGuide();
   }
   function renderHomeChannels() {
     const target = $("home-channels");
@@ -907,8 +969,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   $("fs-previous").addEventListener("click",()=>$("previous-channel").click());
   $("fs-next").addEventListener("click",()=>$("next-channel").click());
   $("fs-source").addEventListener("click",()=>$("switch-source").click());
-  $("fs-list").addEventListener("click",()=>{if(document.fullscreenElement)document.exitFullscreen?.();$("channels").scrollIntoView({behavior:"smooth",block:"start"});});
+  $("fs-list").addEventListener("click", toggleMiniGuide);
+  $("mini-guide-toggle").addEventListener("click", toggleMiniGuide);
+  $("mini-guide-close").addEventListener("click", closeMiniGuide);
+  $("mini-guide-search").addEventListener("input", renderMiniGuide);
+  $("mini-guide-list").addEventListener("keydown", event => { if (event.key === "Escape") closeMiniGuide(); });
   $("show-channel-list").addEventListener("click", () => {
+    closeMiniGuide();
     $("channels").scrollIntoView({behavior:"smooth", block:"start"});
   });
   // Backup portátil: os dados ficam neste aparelho até serem exportados/importados.

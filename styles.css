@@ -689,3 +689,32 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* Aviso acessível para quando a página externa abre, mas o vídeo não inicia */
 .service-player-help{margin:10px 0;padding:12px 14px;border:1px solid #b87927;border-radius:10px;background:#38280f;color:#ffe2a8!important;font-size:13px;line-height:1.5}
 #service-player-external{display:inline-flex;align-items:center;justify-content:center;min-height:48px;margin:4px 0 12px;font-weight:800}
+
+
+/* Mini Guia de Canais: navegue sem interromper a transmissão atual */
+#player-wrap{position:relative}
+.mini-guide-trigger{font-weight:800}
+.mini-channel-guide{position:absolute;z-index:80;top:10px;right:10px;bottom:10px;width:min(340px,calc(100% - 20px));display:flex;flex-direction:column;gap:9px;padding:12px;border:1px solid #5b8fca;border-radius:13px;background:rgba(5,16,34,.96);box-shadow:0 12px 40px #000b;color:#fff;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.mini-channel-guide[hidden]{display:none!important}
+.mini-guide-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mini-guide-heading>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mini-guide-heading strong{font-size:15px}
+.mini-guide-heading span{font-size:11px;color:#a9c9ed;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini-guide-heading button{flex:none;width:34px;height:34px;border:1px solid #45668e;border-radius:8px;background:#172d4b;color:#fff;font-size:16px;cursor:pointer}
+#mini-guide-search{flex:none;width:100%;min-height:38px;padding:8px 10px;border:1px solid #385a83;border-radius:8px;background:#0b203b;color:#fff}
+.mini-guide-list{display:flex;flex-direction:column;gap:5px;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
+.mini-guide-item{display:flex;align-items:center;gap:9px;flex:none;width:100%;min-height:54px;padding:6px 8px;border:1px solid transparent;border-radius:9px;background:#102744;color:#fff;text-align:left;cursor:pointer}
+.mini-guide-item:hover,.mini-guide-item:focus-visible{border-color:#75b8ff;outline:none;background:#17395f}
+.mini-guide-item.active{border-color:#29b77a;background:#123d38}
+.mini-guide-item img,.mini-guide-placeholder{width:40px;height:40px;flex:none;object-fit:contain;border-radius:7px;background:#071321;padding:3px}
+.mini-guide-placeholder{display:grid;place-items:center;color:#a9d2ff}
+.mini-guide-info{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
+.mini-guide-info strong{font-size:12px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini-guide-info small{font-size:10px;color:#aac0d9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini-guide-state{flex:none;font-size:9px;font-weight:900;color:#a8d2ff}
+.mini-guide-item.active .mini-guide-state{color:#8ef0bd}
+.mini-guide-empty{margin:8px;color:#b9cce2;font-size:12px}
+@media(max-width:760px){.mini-channel-guide{top:6px;right:6px;bottom:6px;width:min(310px,calc(100% - 12px));padding:9px}.mini-guide-trigger{min-height:40px}.mini-guide-item{min-height:50px}}
+/* No modo tela cheia, o guia permanece sobre o vídeo e o toque não troca de canal sem seleção */
+#player-wrap:fullscreen .mini-channel-guide,#player-wrap:-webkit-full-screen .mini-channel-guide{top:14px;right:14px;bottom:14px;width:min(360px,42vw)}
+@media(max-width:600px){#player-wrap:fullscreen .mini-channel-guide,#player-wrap:-webkit-full-screen .mini-channel-guide{width:min(320px,88vw)}}

@@ -280,7 +280,7 @@
           external: items.filter(item => item.sourceType === "link externo").length,
           items
         };
-        localStorage.setItem("flavio-tv-brazuca-catalog", JSON.stringify(summary));
+        localStorage.setItem("flavio-tv-brazuca-catalog", JSON.stringify(summary));\n        renderBrazucaCatalog();
         const categoryCount = new Set(items.map(item => item.category)).size;
         status.textContent = "Catálogo analisado: " + items.length + " itens em " + categoryCount +
           " categorias. " + summary.direct + " links diretos compatíveis; " + summary.kodi +
@@ -294,7 +294,56 @@
       }
     });
   }
-  const playExtraImportButton = $("play-extra-import");
+
+  // Navegador local do catálogo Brazuca: exibe metadados sem tentar executar IDs Kodi.
+  const brazucaBrowser = $("brazuca-catalog-browser");
+  const brazucaGrid = $("brazuca-catalog-grid");
+  const brazucaSearch = $("brazuca-catalog-search");
+  const brazucaCategory = $("brazuca-catalog-category");
+  function renderBrazucaCatalog() {
+    if (!brazucaBrowser || !brazucaGrid) return;
+    let catalog;
+    try { catalog = JSON.parse(localStorage.getItem("flavio-tv-brazuca-catalog") || "null"); } catch (_) {}
+    if (!catalog?.items?.length) { brazucaBrowser.hidden = true; return; }
+    brazucaBrowser.hidden = false;
+    const categories = [...new Set(catalog.items.map(item => item.category || "Sem categoria"))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+    const selected = brazucaCategory.value;
+    brazucaCategory.replaceChildren(new Option("Todas as categorias",""));
+    categories.forEach(category => brazucaCategory.add(new Option(category,category)));
+    brazucaCategory.value = categories.includes(selected) ? selected : "";
+    const term = (brazucaSearch.value || "").trim().toLocaleLowerCase("pt-BR");
+    const visible = catalog.items.filter(item =>
+      (!brazucaCategory.value || item.category === brazucaCategory.value) &&
+      (!term || (item.name + " " + item.category + " " + item.sourceType).toLocaleLowerCase("pt-BR").includes(term))
+    );
+    $("brazuca-catalog-count").textContent = visible.length + " de " + catalog.items.length + " itens";
+    brazucaGrid.replaceChildren();
+    if (!visible.length) {
+      const empty = document.createElement("p"); empty.className = "empty-state"; empty.textContent = "Nenhum canal encontrado."; brazucaGrid.append(empty); return;
+    }
+    const fragment = document.createDocumentFragment();
+    visible.forEach(item => {
+      const card = document.createElement("article"); card.className = "brazuca-catalog-card";
+      if (item.logo && /^https?:\/\//i.test(item.logo)) {
+        const img = document.createElement("img"); img.className = "brazuca-catalog-logo"; img.src = item.logo; img.alt = ""; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
+        img.onerror = () => { img.hidden = true; }; card.append(img);
+      } else {
+        const logo = document.createElement("div"); logo.className = "brazuca-catalog-logo brazuca-catalog-placeholder"; logo.textContent = "TV"; card.append(logo);
+      }
+      const info = document.createElement("div"); info.className = "brazuca-catalog-info";
+      const name = document.createElement("strong"); name.textContent = item.name; name.title = item.name;
+      const category = document.createElement("span"); category.textContent = item.category || "Sem categoria";
+      const quality = (item.name.match(/\b(FHD|FULL HD|HD|SD|4K)\b/i) || [])[0];
+      const status = document.createElement("small"); status.textContent = item.playable ? "Link direto compatível" : item.sourceType === "resolvedor Kodi" ? "Identificador Kodi · não reproduzível no navegador" : "Fonte não reproduzível";
+      info.append(name,category,status); if (quality) { const tag=document.createElement("em"); tag.textContent=quality.toUpperCase(); info.append(tag); }
+      card.append(info); fragment.append(card);
+    });
+    brazucaGrid.append(fragment);
+  }
+  brazucaSearch?.addEventListener("input", renderBrazucaCatalog);
+  brazucaCategory?.addEventListener("change", renderBrazucaCatalog);
+  renderBrazucaCatalog();
+\n  const playExtraImportButton = $("play-extra-import");
   if (playExtraImportButton) {
     playExtraImportButton.addEventListener("click", () => {
       openDialog();

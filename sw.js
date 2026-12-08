@@ -1,4 +1,4 @@
-const CACHE = "flavio-tv-shell-v109";
+const CACHE = "flavio-tv-shell-v110";
 const FILES = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icons/flavio-tv.svg"];
 
 self.addEventListener("install", event => {

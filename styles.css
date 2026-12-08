@@ -707,3 +707,33 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .live-dashboard-channel span,.live-dashboard-empty{font-size:11px;color:var(--muted);margin:0}
 @media(max-width:760px){.live-dashboard-columns{grid-template-columns:1fr 1fr;gap:9px}.live-dashboard{padding:12px}}
 @media(max-width:420px){.live-dashboard-columns{grid-template-columns:1fr}}
+
+
+/* Player fixo por sticky acima do catálogo — somente no app instalado em celular */
+@media(max-width:760px){
+  body.mobile-app-player-sticky #live-view.watch-layout:not([hidden])>.channels-section>#player-wrap{
+    position:sticky!important;
+    top:0!important;
+    z-index:80!important;
+    width:100%!important;
+    max-width:100%!important;
+    height:auto!important;
+    aspect-ratio:16/9!important;
+    min-height:0!important;
+    max-height:none!important;
+    margin:0 0 12px!important;
+    overflow:hidden!important;
+    background:#020817!important;
+    border:1px solid #168cff!important;
+    border-radius:0 0 12px 12px!important;
+    box-shadow:0 8px 24px #000b!important;
+  }
+  body.mobile-app-player-sticky #live-view.watch-layout:not([hidden])>.channels-section>#player-wrap>video{
+    display:block!important;
+    width:100%!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:none!important;
+    object-fit:contain!important;
+  }
+}

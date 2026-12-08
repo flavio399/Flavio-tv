@@ -39,7 +39,10 @@
     if (!playerWrap || !playerActions || !channelsSection || !playerSection) return;
     document.body.classList.remove("mobile-app-player-sticky","mobile-app-player-landscape");
     if (mobileAppMode && mobileAppViewport.matches && landscapeMobileViewport.matches) {
-      if (playerWrap.parentElement !== playerSection || playerWrap.previousElementSibling !== playerActions) playerActions.insertAdjacentElement("afterend", playerWrap);
+      // Landscape: keep video at the top of the left pane; catalog stays in the right pane.
+      if (playerWrap.parentElement !== playerSection || playerSection.firstElementChild !== playerWrap) {
+        playerSection.insertBefore(playerWrap, playerSection.firstChild);
+      }
       document.body.classList.add("mobile-app-player-landscape");
     } else if (mobileAppMode && mobileAppViewport.matches) {
       if (channelsGrid && (playerWrap.parentElement !== channelsSection || playerWrap.nextElementSibling !== channelsGrid)) channelsSection.insertBefore(playerWrap, channelsGrid);

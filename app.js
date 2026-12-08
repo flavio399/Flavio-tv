@@ -22,7 +22,16 @@
     /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
   );
   const mobileAppViewport = window.matchMedia("(max-width: 760px)");
+  const stickyHeader = document.querySelector(".topbar");
+  const updateStickyHeaderHeight = () => {
+    if (!stickyHeader) return;
+    document.documentElement.style.setProperty(
+      "--mobile-sticky-header-height",
+      Math.ceil(stickyHeader.getBoundingClientRect().height) + "px"
+    );
+  };
   const placeLivePlayer = () => {
+    updateStickyHeaderHeight();
     if (!playerWrap || !playerActions || !channelsSection) return;
     if (mobileAppMode && mobileAppViewport.matches) {
       if (playerWrap.parentElement !== channelsSection || channelsSection.firstElementChild !== playerWrap) {

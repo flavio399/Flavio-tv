@@ -24,6 +24,7 @@
   const mobileAppViewport = window.matchMedia("(max-width: 760px)");
   const stickyHeader = document.querySelector(".topbar");
   const liveView = $("live-view");
+  const channelsGrid = $("channels");
   const updateStickyHeaderHeight = () => {
     if (!stickyHeader) return;
     document.documentElement.style.setProperty("--mobile-sticky-header-height", Math.ceil(stickyHeader.getBoundingClientRect().height) + "px");
@@ -35,7 +36,10 @@
     updateStickyHeaderHeight();
     if (!playerWrap || !playerActions || !channelsSection) return;
     if (mobileAppMode && mobileAppViewport.matches) {
-      if (playerWrap.parentElement !== channelsSection || channelsSection.firstElementChild !== playerWrap) channelsSection.insertBefore(playerWrap, channelsSection.firstChild);
+      // Keep all catalog management controls before the player; pin it immediately above the channel grid.
+      if (channelsGrid && playerWrap.parentElement !== channelsSection || channelsGrid && playerWrap.nextElementSibling !== channelsGrid) {
+        channelsSection.insertBefore(playerWrap, channelsGrid);
+      }
       document.body.classList.add("mobile-app-player-sticky");
     } else {
       if (playerWrap.parentElement !== playerActions.parentElement || playerWrap.previousElementSibling !== playerActions) playerActions.insertAdjacentElement("afterend", playerWrap);

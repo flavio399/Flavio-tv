@@ -240,39 +240,50 @@
   }
 
   function cleanKnownDeadSources(){
-    const now=Date.now();
-    const deadHost="cdn2.canais.ink";
-    const shouldRemove=item=>{
+    const deadHosts=new Set(["cdn2.canais.ink","media-br-am.crackle.com"]);
+    const deadExactUrls=new Set([
+      "https://real.global.ssl.fastly.net/RCServer04/ondemand/8DIST01EP02.mp4?attachment=true",
+      "https://real.global.ssl.fastly.net/RCServer12/ondemand/2BRKGLT06EP12.mp4?attachment=true"
+    ]);
+    const getRemovalReason=item=>{
       let parsed;
-      try{parsed=new URL(item.url);}catch{return false;}
-      if(parsed.hostname.toLowerCase()===deadHost)return true;
+      try{parsed=new URL(item.url);}catch{return null;}
+      const host=parsed.hostname.toLowerCase();
+      if(deadHosts.has(host))return "dns";
+      const exactUrl=parsed.origin+parsed.pathname+parsed.search;
+      if(deadExactUrls.has(exactUrl))return "http410";
       for(const key of ["expires","exp"]){
         const raw=parsed.searchParams.get(key);
         if(!raw)continue;
         const numeric=Number(raw);
         if(!Number.isFinite(numeric)||numeric<=0)continue;
         const expiryMs=numeric<1e12?numeric*1000:numeric;
-        if(expiryMs<now)return true;
+        if(expiryMs<Date.now())return "expired";
       }
-      return false;
+      return null;
     };
-    const removed=items.filter(shouldRemove);
-    if(!removed.length){
-      status.textContent="Nenhuma fonte com o domínio cdn2.canais.ink ou validade expirada foi encontrada nesta biblioteca.";
+    const removals=items.map(item=>({item,reason:getRemovalReason(item)})).filter(x=>x.reason);
+    if(!removals.length){
+      status.textContent="Nenhuma fonte já confirmada como indisponível foi encontrada nesta biblioteca.";
       return;
     }
-    const hostCount=removed.filter(item=>{
-      try{return new URL(item.url).hostname.toLowerCase()===deadHost;}catch{return false;}
-    }).length;
-    const expiredOnly=removed.length-hostCount;
-    const message="Serão removidas "+removed.length+" entradas da biblioteca VOD: "+hostCount+" do domínio sem DNS e "+expiredOnly+" com validade explícita vencida. As demais fontes e suas listas Ao Vivo serão preservadas. Continuar?";
+    const counts={
+      dns:removals.filter(x=>x.reason==="dns").length,
+      http410:removals.filter(x=>x.reason==="http410").length,
+      expired:removals.filter(x=>x.reason==="expired").length
+    };
+    const message="Serão removidas "+removals.length+" entradas da biblioteca VOD:\\n"+
+      counts.dns+" de domínios sem DNS público confirmado\\n"+
+      counts.http410+" endereços específicos que responderam HTTP 410\\n"+
+      counts.expired+" links com validade explícita vencida\\n\\n"+
+      "Os demais links Fastly e as demais fontes serão preservados. As listas Ao Vivo não serão alteradas. Continuar?";
     if(!window.confirm(message))return;
-    const removedIds=new Set(removed.map(item=>item.id));
+    const removedIds=new Set(removals.map(x=>x.item.id));
     items=items.filter(item=>!removedIds.has(item.id));
     persist();render();updateTestSummary();
-    status.textContent=removed.length+" entradas removidas da biblioteca VOD ("+hostCount+" do domínio sem DNS e "+expiredOnly+" com validade expirada). As outras fontes foram preservadas.";
+    status.textContent=removals.length+" entradas removidas: "+counts.dns+" de domínios sem DNS, "+counts.http410+" endereços HTTP 410 e "+counts.expired+" links com validade vencida. Outras fontes foram preservadas.";
   }
-  function exportApproved(){
+    function exportApproved(){
     const approved=items.filter(x=>x.testStatus==="ok");
     if(!approved.length){status.textContent="Ainda não há fontes que tenham iniciado no teste.";return;}
     const safeAttr=value=>String(value||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/[\r\n]/g," ");

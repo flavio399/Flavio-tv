@@ -713,8 +713,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media(max-width:760px){
   body.mobile-app-player-sticky #live-view.watch-layout:not([hidden])>.channels-section>#player-wrap{
     position:sticky!important;
-    top:0!important;
-    z-index:80!important;
+    top:var(--mobile-sticky-header-height, 0px)!important;
+    z-index:4!important;
     width:100%!important;
     max-width:100%!important;
     height:auto!important;

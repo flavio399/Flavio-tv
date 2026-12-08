@@ -17,15 +17,15 @@
   function persist(){ try { localStorage.setItem(KEY,JSON.stringify(items)); } catch { status.textContent="Não foi possível salvar: a biblioteca excedeu o espaço disponível neste navegador."; } }
   function attr(line,name){ const m=line.match(new RegExp("(?:^|\\s)"+name+"=\"([^\"]*)\"","i")); return m?m[1]:""; }
   function parse(text,sourceName){
-    const lines=text.replace(/^\\uFEFF/,"").split(/\\r?\\n/); const parsed=[]; let meta=null;
+    const lines=text.replace(/^\uFEFF/,"").split(/\r?\n/); const parsed=[]; let meta=null;
     for(const raw of lines){ const line=raw.trim(); if(!line) continue;
       if(line.startsWith("#EXTINF")){
         const comma=line.lastIndexOf(","); const title=comma>=0?line.slice(comma+1).trim():"Sem título";
         meta={title:title||"Sem título",logo:attr(line,"tvg-logo")||attr(line,"logo"),group:attr(line,"group-title")||"Sem categoria",subgroup:attr(line,"pltv-subgroup")||""};
       } else if(!line.startsWith("#") && meta){
-        if(/^https?:\\/\\//i.test(line)){
-          const seriesPattern=meta.title.match(/^(.*?)\\s*(?:T(\\d{1,2})\\s*\\|\\s*EP(\\d{1,3})|S(\\d{1,2})E(\\d{1,3})|EP(\\d{1,3}))(?:\\s+(.*))?$/i);
-          const groupIsSeries=/\\b(seriado|série|serie|temporada|epis[oó]dio)\\b/i.test(meta.group);
+        if(/^https?:\/\//i.test(line)){
+          const seriesPattern=meta.title.match(/^(.*?)\s*(?:T(\d{1,2})\s*\|\s*EP(\d{1,3})|S(\d{1,2})E(\d{1,3})|EP(\d{1,3}))(?:\s+(.*))?$/i);
+          const groupIsSeries=/\b(seriado|série|serie|temporada|epis[oó]dio)\b/i.test(meta.group);
           const isSeries=!!seriesPattern||groupIsSeries;
           const season=seriesPattern?(Number(seriesPattern[2]||seriesPattern[4]||0)):0;
           const episode=seriesPattern?(Number(seriesPattern[3]||seriesPattern[5]||seriesPattern[6]||0)):0;
@@ -101,7 +101,7 @@
     playerPanel.hidden=false;$("vod-player-title").textContent=item.title;$("vod-open-external").href=item.url;
     $("vod-player-status").textContent="Carregando fonte. A reprodução depende do formato, codec e disponibilidade do servidor.";
     if(hls){hls.destroy();hls=null;} video.pause();video.removeAttribute("src");video.load();
-    if(/\\.m3u8(?:$|[?#])/i.test(item.url)&&window.Hls&&Hls.isSupported()){
+    if(/\.m3u8(?:$|[?#])/i.test(item.url)&&window.Hls&&Hls.isSupported()){
       hls=new Hls();hls.loadSource(item.url);hls.attachMedia(video);hls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)$("vod-player-status").textContent="Não foi possível reproduzir esta fonte. Tente abrir em outro aplicativo.";});
     } else {video.src=item.url;video.load();}
     video.play().catch(()=>{$("vod-player-status").textContent="Toque em reproduzir. Se não iniciar, o formato pode não ser compatível com este dispositivo.";});

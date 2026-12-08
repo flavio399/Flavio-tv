@@ -13,6 +13,7 @@
   // e fica no início do catálogo. No computador/TV e no navegador comum, mantém o layout.
   const playerActions = document.querySelector("#live-view .player-actions");
   const playerWrap = $("player-wrap");
+  const playerSection = document.querySelector("#live-view .player-section");
   const channelsSection = document.querySelector("#live-view .channels-section");
   const mobileAppMode = Boolean(
     window.Capacitor?.isNativePlatform?.() ||
@@ -22,6 +23,7 @@
     /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
   );
   const mobileAppViewport = window.matchMedia("(max-width: 760px)");
+  const landscapeMobileViewport = window.matchMedia("(orientation: landscape) and (max-height: 600px) and (pointer: coarse)");
   const stickyHeader = document.querySelector(".topbar");
   const liveView = $("live-view");
   const channelsGrid = $("channels");
@@ -34,21 +36,30 @@
   };
   const placeLivePlayer = () => {
     updateStickyHeaderHeight();
-    if (!playerWrap || !playerActions || !channelsSection) return;
-    if (mobileAppMode && mobileAppViewport.matches) {
-      // Keep all catalog management controls before the player; pin it immediately above the channel grid.
-      if (channelsGrid && playerWrap.parentElement !== channelsSection || channelsGrid && playerWrap.nextElementSibling !== channelsGrid) {
+    if (!playerWrap || !playerActions || !channelsSection || !playerSection) return;
+    document.body.classList.remove("mobile-app-player-sticky","mobile-app-player-landscape");
+    if (mobileAppMode && mobileAppViewport.matches && landscapeMobileViewport.matches) {
+      // Landscape: player occupies the left column; the complete live catalog occupies the right.
+      if (playerWrap.parentElement !== playerSection || playerWrap.previousElementSibling !== playerActions) {
+        playerActions.insertAdjacentElement("afterend", playerWrap);
+      }
+      document.body.classList.add("mobile-app-player-landscape");
+    } else if (mobileAppMode && mobileAppViewport.matches) {
+      // Portrait: player stays immediately before the channel grid in the catalog.
+      if (channelsGrid && (playerWrap.parentElement !== channelsSection || playerWrap.nextElementSibling !== channelsGrid)) {
         channelsSection.insertBefore(playerWrap, channelsGrid);
       }
       document.body.classList.add("mobile-app-player-sticky");
     } else {
-      if (playerWrap.parentElement !== playerActions.parentElement || playerWrap.previousElementSibling !== playerActions) playerActions.insertAdjacentElement("afterend", playerWrap);
-      document.body.classList.remove("mobile-app-player-sticky","mobile-live-player-visible");
+      if (playerWrap.parentElement !== playerActions.parentElement || playerWrap.previousElementSibling !== playerActions) {
+        playerActions.insertAdjacentElement("afterend", playerWrap);
+      }
     }
     syncLivePlayerVisibility();
   };
   placeLivePlayer();
   mobileAppViewport.addEventListener("change", placeLivePlayer);
+  landscapeMobileViewport.addEventListener("change", placeLivePlayer);
   window.addEventListener("resize", placeLivePlayer);
   if (liveView && "MutationObserver" in window) new MutationObserver(syncLivePlayerVisibility).observe(liveView,{attributes:true,attributeFilter:["hidden"]});
   document.querySelectorAll(".nav-tab").forEach(tab=>tab.addEventListener("click",()=>requestAnimationFrame(syncLivePlayerVisibility)));

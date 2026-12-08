@@ -1164,12 +1164,16 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       updateChannelNavigation();
     }
     const catalog = view==="movies" || view==="series";
+    const playExtra = view === "play-extra";
     const live = view==="live" || view==="favorites" || view==="events" || view==="radio";
     favoriteOnly = view === "favorites";
     channelMode = view === "events" ? "events" : view === "radio" ? "radio" : "all";
     $("home-view").hidden = view !== "home";
     $("live-view").hidden = !live;
     $("catalog-view").hidden = !catalog;
+    $("play-extra-view").hidden = !playExtra;
+    const mainHero = document.querySelector("main > .hero");
+    if (mainHero) mainHero.hidden = view !== "home";
     $("settings-view").hidden = view !== "settings";
     document.querySelectorAll("[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));
     if (view === "favorites") {
@@ -1211,7 +1215,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const button=event.target.closest("[data-view]");
     if(!button || !document.body.contains(button)) return;
     const view=button.dataset.view;
-    if(!["home","live","movies","series","events","radio","favorites","settings"].includes(view)) return;
+    if(!["home","live","movies","series","play-extra","events","radio","favorites","settings"].includes(view)) return;
     event.preventDefault();
     try {
       setView(view);

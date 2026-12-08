@@ -684,3 +684,26 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     object-fit:contain!important;
   }
 }
+
+/* Painel rápido abaixo do preview */
+.live-dashboard{margin:18px 0 12px;padding:16px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#10243a,#0b1727);min-width:0}
+.live-dashboard-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.live-dashboard-heading .eyebrow{margin:0}
+.live-dashboard-current{display:flex;align-items:center;gap:12px;padding:12px;border-radius:11px;background:#071321;border:1px solid #29415b;margin-bottom:14px;min-width:0}
+.live-dashboard-icon{width:40px;height:40px;display:grid;place-items:center;flex:none;border-radius:10px;background:#173b60;color:#83c2ff;font-size:18px}
+.live-dashboard-current>div{min-width:0}
+.live-dashboard-current small{display:block;color:var(--muted);font-size:10px;letter-spacing:.08em;margin-bottom:3px}
+#dashboard-current{display:grid;gap:2px;min-width:0}
+#dashboard-current strong,#dashboard-current span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dashboard-current span{font-size:12px;color:var(--muted)}
+.live-dashboard-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.live-dashboard-columns section{min-width:0}
+.live-dashboard-columns h3{font-size:13px;margin:0 0 8px;color:#eaf3ff}
+.live-dashboard-list{display:grid;gap:7px}
+.live-dashboard-channel{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-width:0;padding:9px 10px;border:1px solid #263c54;border-radius:9px;background:#12243a;color:var(--text);text-align:left;cursor:pointer}
+.live-dashboard-channel:hover{border-color:var(--blue);background:#17304b}
+.live-dashboard-channel strong,.live-dashboard-channel span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live-dashboard-channel strong{font-size:12px}
+.live-dashboard-channel span,.live-dashboard-empty{font-size:11px;color:var(--muted);margin:0}
+@media(max-width:760px){.live-dashboard-columns{grid-template-columns:1fr 1fr;gap:9px}.live-dashboard{padding:12px}}
+@media(max-width:420px){.live-dashboard-columns{grid-template-columns:1fr}}

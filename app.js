@@ -212,6 +212,86 @@
     });
   }
   function openDialog() { els.error.textContent=""; els.form.reset(); els.proxy.value=localStorage.getItem("flavio-tv-proxy") || ""; els.dialog.showModal(); }
+  // Importador independente para catálogos XML do Brazuca Play.
+  // Só aceita URLs de mídia diretas; não executa resolvedores/código do Kodi.
+  const brazucaXmlButton = $("brazuca-xml-import");
+  if (brazucaXmlButton) {
+    brazucaXmlButton.addEventListener("click", async () => {
+      const input = $("brazuca-xml-url");
+      const status = $("brazuca-xml-status");
+      const rawUrl = (input?.value || "").trim();
+      if (!rawUrl) { status.textContent = "Informe o endereço do catálogo XML."; return; }
+      let catalogUrl;
+      try {
+        catalogUrl = new URL(rawUrl);
+        if (!/^https?:$/.test(catalogUrl.protocol) || catalogUrl.username || catalogUrl.password) throw new Error();
+        if (["localhost", "127.0.0.1"].includes(catalogUrl.hostname)) throw new Error();
+      } catch (_) { status.textContent = "Endereço inválido. Use uma URL HTTP ou HTTPS pública."; return; }
+      brazucaXmlButton.disabled = true;
+      brazucaXmlButton.textContent = "Analisando catálogo...";
+      status.textContent = "Consultando catálogo XML e verificando links diretos...";
+      const listId = "brazuca-xml-" + safeId(catalogUrl.href);
+      const listName = "Brazuca Play · XML";
+      const found = [];
+      const visited = new Set();
+      const mediaPattern = /\.(?:m3u8?|mpd|mp4|webm|ts)(?:$|[?#])/i;
+      const isPublicHttp = value => {
+        try {
+          const u = new URL(value);
+          return /^https?:$/.test(u.protocol) && !u.username && !u.password &&
+            !(["localhost", "127.0.0.1"].includes(u.hostname));
+        } catch (_) { return false; }
+      };
+      const cleanText = value => (value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+      const walk = async (url, depth) => {
+        if (depth > 2 || visited.has(url) || visited.size >= 12) return;
+        visited.add(url);
+        const body = await fetchText(url, 18000);
+        const doc = new DOMParser().parseFromString(body, "application/xml");
+        if (doc.querySelector("parsererror")) throw new Error("O endereço não retornou XML válido.");
+        const nodes = [...doc.getElementsByTagName("*")].filter(node => /^(channel|item|channel_\d+)$/i.test(node.tagName || node.nodeName));
+        for (const node of nodes) {
+          const name = cleanText(node.querySelector("name, title")?.textContent) || "Canal Brazuca";
+          const logo = cleanText(node.querySelector("thumbnail, logo, tvg-logo")?.textContent);
+          const group = cleanText(node.querySelector("genre, category, group")?.textContent) || "Brazuca TV";
+          const rawLinks = [...node.querySelectorAll("externallink, link, url")].map(el => cleanText(el.textContent)).filter(Boolean);
+          for (const link of rawLinks) {
+            if (!isPublicHttp(link)) continue;
+            if (mediaPattern.test(link)) {
+              found.push({name,logo,group,url:link});
+            } else if (/\.xml(?:$|[?#])/i.test(link) && depth < 2) {
+              try { await walk(link, depth + 1); } catch (_) { /* um subcatálogo indisponível não invalida os demais */ }
+            }
+          }
+        }
+      };
+      try {
+        await walk(catalogUrl.href, 0);
+        const unique = [...new Map(found.map(item => [item.url, item])).values()];
+        if (!unique.length) {
+          status.textContent = "O XML foi lido, mas não encontrei links diretos M3U8, MPD, MP4 ou TS. O catálogo pode conter menus internos do Kodi ou exigir um resolvedor externo; esses links não são convertidos automaticamente.";
+          return;
+        }
+        if (lists.some(list => list.id === listId)) {
+          channels = channels.map(channel => ({...channel, sources:(channel.sources || []).filter(source => String(source.listId) !== listId)})).filter(channel => channel.sources.length);
+          lists = lists.filter(list => list.id !== listId);
+        }
+        const parsed = unique.map(item => ({
+          id:listId + "-" + safeId(item.url), listId, name:item.name, logo:item.logo,
+          group:item.group, url:item.url,
+          sources:[{url:item.url,listId,listName}]
+        }));
+        lists.push({id:listId,name:listName,source:catalogUrl.href,count:parsed.length,format:"brazuca-xml"});
+        mergeChannels(parsed); save(); render();
+        status.textContent = parsed.length + " canais com links diretos compatíveis foram importados. Menus e fontes que exigem o Kodi foram ignorados.";
+      } catch (error) {
+        status.textContent = "Não foi possível analisar o catálogo: " + (error.message || "erro de conexão/CORS");
+      } finally {
+        brazucaXmlButton.disabled = false;
+        brazucaXmlButton.textContent = "Analisar e importar canais compatíveis";
+      }
+    });
+  }
   const playExtraImportButton = $("play-extra-import");
   if (playExtraImportButton) {
     playExtraImportButton.addEventListener("click", () => {

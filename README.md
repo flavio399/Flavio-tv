@@ -14,3 +14,9 @@ O Worker aceita somente GET, URLs HTTP/HTTPS públicas nas portas padrão, lista
 2. Crie um Worker, escolha **Hello World** e abra **Edit code**.
 3. Substitua o código pelo conteúdo de `proxy/worker.js` e publique.
 4. Copie o domínio `.workers.dev` e cole no campo do FLÁVIO TV.
+
+## Integração Brazuca Play (experimental)
+
+A aba **PLAY EXTRA** inclui um importador experimental de catálogos XML. Ele percorre até dois níveis de subcatálogos e importa somente links diretos com extensão de mídia reconhecida (M3U/M3U8, MPD, MP4, WEBM ou TS). Entradas de menu do Kodi, links simbólicos e fontes que dependem de resolvedores, autenticação ou DRM são ignoradas. O importador usa o mecanismo de busca/proxy já configurado no FLÁVIO TV e não substitui nem apaga as listas existentes.
+
+A integração depende de o catálogo estar acessível pelo navegador (CORS ou proxy configurado) e de o catálogo fornecer URLs diretas compatíveis. A presença do catálogo no complemento Kodi não garante que todos os canais possam ser reproduzidos no navegador.

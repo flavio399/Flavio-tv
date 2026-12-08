@@ -71,7 +71,15 @@
           <a class="button button-outline" href="https://github.com/skyrisk/brazucaplay" target="_blank" rel="noopener noreferrer">Consultar repositório ↗</a>
         </div>
         <p class="muted small">Importante: o repositório do Brazuca Play não oferece uma playlist M3U pronta. Para importar, use uma URL M3U ou um arquivo que você tenha autorização para acessar. Ao clicar no botão, o FLÁVIO TV abrirá o importador já existente, sem apagar ou alterar suas listas atuais.</p>
-        <p class="muted small">Se você usa o complemento dentro do Kodi, as fontes resolvidas por ele não são automaticamente convertidas em links diretos de vídeo. Não é possível garantir reprodução no navegador quando a fonte exige Kodi, autenticação, DRM ou outro serviço externo.</p>
+        <div class="addon-settings" id="brazuca-xml-importer">
+          <h3>Importar catálogo XML do Brazuca</h3>
+          <p class="muted small">O complemento usa catálogos XML externos. Este importador procura apenas endereços diretos de mídia compatíveis com o player (HLS/M3U8, DASH/MPD ou MP4). Menus internos do Kodi e links que dependem de resolvedores não serão convertidos.</p>
+          <label for="brazuca-xml-url" class="small">Endereço do catálogo XML</label>
+          <input id="brazuca-xml-url" type="url" spellcheck="false" placeholder="https://.../catalogo.xml" value="https://gist.githubusercontent.com/skyrisk/16070347f20c87c72540f9f805b57a66/raw/channels.xml">
+          <div class="addon-presets"><button id="brazuca-xml-import" class="button button-primary" type="button">Analisar e importar canais compatíveis</button></div>
+          <p id="brazuca-xml-status" class="muted small" role="status">Pronto para analisar o catálogo. Nenhuma lista existente será removida.</p>
+        </div>
+        <p class="muted small">A integração não executa código do Kodi, não contorna autenticação ou DRM e não transforma automaticamente links protegidos em transmissões diretas. Importe somente fontes que você tenha autorização para utilizar.</p>
         <p id="play-extra-status" class="muted small" role="status">Importador pronto. Suas listas atuais serão preservadas.</p>
       </section>
     </section>

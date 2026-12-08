@@ -31,7 +31,10 @@
     const isDubbed=/\b(dublado|dublada|dublagem|dub|dubbing|portugues|portuguese|pt\s*br|ptbr)\b/.test(allText) ||
       /\b(pt\s*br|ptbr|portugues|portuguese)\b/.test(languageMeta);
     const isSubtitled=/\b(legendado|legendada|legendas|legenda|subtitulado|subtitled|subtitles|subtitle|subbed)\b/.test(allText);
-    const isOriginal=/\b(audio original|idioma original|versao original|original audio|original language|vo|v o|original)\b/.test(allText);
+    const metadataText=normalizeLanguageText([item.language,item.group,item.subgroup].join(" "));
+    const titleLanguageText=normalizeLanguageText([item.title,item.displayTitle].join(" "));
+    const isOriginal=/\b(audio original|idioma original|versao original|original audio|original language|vo|v o)\b/.test(titleLanguageText) ||
+      /\b(original|audio original|idioma original|versao original)\b/.test(metadataText);
     if(isDubbed)return "dubbed";
     if(isSubtitled)return "subtitled";
     if(isOriginal)return "original";

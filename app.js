@@ -343,7 +343,7 @@
   brazucaSearch?.addEventListener("input", renderBrazucaCatalog);
   brazucaCategory?.addEventListener("change", renderBrazucaCatalog);
   renderBrazucaCatalog();
-\n  const playExtraImportButton = $("play-extra-import");
+  const playExtraImportButton = $("play-extra-import");
   if (playExtraImportButton) {
     playExtraImportButton.addEventListener("click", () => {
       openDialog();

@@ -684,3 +684,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .service-player-panel h3{margin:0}
 #service-player-frame{display:block;width:100%;height:min(68vh,680px);min-height:320px;border:1px solid var(--line);border-radius:12px;background:#000;margin:14px 0}
 @media(max-width:600px){.service-cards{grid-template-columns:1fr}.service-card-body p{min-height:0}.service-card-actions{display:grid;grid-template-columns:1fr 1fr}.service-card-actions .button{text-align:center;padding:9px 7px;font-size:11px}#service-player-frame{height:58vh;min-height:260px}}
+
+
+/* Aviso acessível para quando a página externa abre, mas o vídeo não inicia */
+.service-player-help{margin:10px 0;padding:12px 14px;border:1px solid #b87927;border-radius:10px;background:#38280f;color:#ffe2a8!important;font-size:13px;line-height:1.5}
+#service-player-external{display:inline-flex;align-items:center;justify-content:center;min-height:48px;margin:4px 0 12px;font-weight:800}

@@ -734,3 +734,55 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 /* Ao selecionar um canal, o player retorna à área visível sem ficar sob o cabeçalho fixo. */
 #live-view #player-wrap { scroll-margin-top: 88px; }
+
+
+/* Picture-in-picture interno: o player permanece visível enquanto a grade é rolada. */
+#live-view #player-wrap.is-floating {
+  position: fixed !important;
+  right: 14px !important;
+  bottom: 16px !important;
+  left: auto !important;
+  top: auto !important;
+  width: min(360px, calc(100vw - 28px)) !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  aspect-ratio: 16 / 9 !important;
+  margin: 0 !important;
+  z-index: 1000 !important;
+  border: 2px solid var(--blue) !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  box-shadow: 0 12px 40px #000b !important;
+}
+#live-view #player-wrap.is-floating > video {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  object-fit: contain !important;
+}
+#live-view #player-wrap.is-floating .floating-player-return {
+  display: block !important;
+}
+.floating-player-return {
+  display: none;
+  position: absolute;
+  z-index: 1005;
+  top: 7px;
+  right: 7px;
+  border: 1px solid #ffffff66;
+  border-radius: 7px;
+  padding: 6px 9px;
+  background: #07111fee;
+  color: #fff;
+  font: 700 11px/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+@media (max-width: 600px) {
+  #live-view #player-wrap.is-floating {
+    right: 10px !important;
+    bottom: 14px !important;
+    width: min(240px, calc(100vw - 20px)) !important;
+  }
+}

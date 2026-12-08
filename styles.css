@@ -1039,3 +1039,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .vod-episode-row{display:flex;align-items:center;gap:.75rem;justify-content:space-between;flex-wrap:wrap;padding:.7rem .85rem;border:1px solid var(--border-color,rgba(255,255,255,.12));border-radius:12px;background:var(--surface-2,rgba(255,255,255,.035))}
 .vod-episode-row small{flex:1;min-width:140px}
 .vod-episode-row button{flex-shrink:0}
+
+
+/* Verificação de fontes VOD */
+.vod-test-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 14px}
+.vod-test-controls .button{width:auto}
+.vod-test-controls #vod-test-summary{flex:1 1 100%;min-width:220px}
+.vod-test-state{display:inline-flex;align-items:center;gap:4px;width:fit-content;min-height:22px;padding:3px 7px;border-radius:6px;font-size:.72rem;font-weight:650}
+.vod-test-state.is-ok{color:#9be7b0;background:rgba(34,197,94,.13);border:1px solid rgba(34,197,94,.35)}
+.vod-test-state.is-fail{color:#ffb3b3;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.32)}
+.vod-test-state.is-unknown{color:#f6d38a;background:rgba(234,179,8,.12);border:1px solid rgba(234,179,8,.32)}
+@media(max-width:760px){.vod-test-controls{display:grid;grid-template-columns:1fr}.vod-test-controls .button{width:100%}}

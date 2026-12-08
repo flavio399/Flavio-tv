@@ -24,12 +24,6 @@
   const mobileAppViewport = window.matchMedia("(max-width: 760px)");
   const stickyHeader = document.querySelector(".topbar");
   const liveView = $("live-view");
-  let playerSpacer = $("mobile-player-spacer");
-  if (!playerSpacer && channelsSection) {
-    playerSpacer = document.createElement("div");
-    playerSpacer.id = "mobile-player-spacer";
-    playerSpacer.setAttribute("aria-hidden", "true");
-  }
   const updateStickyHeaderHeight = () => {
     if (!stickyHeader) return;
     document.documentElement.style.setProperty("--mobile-sticky-header-height", Math.ceil(stickyHeader.getBoundingClientRect().height) + "px");
@@ -41,12 +35,10 @@
     updateStickyHeaderHeight();
     if (!playerWrap || !playerActions || !channelsSection) return;
     if (mobileAppMode && mobileAppViewport.matches) {
-      if (playerSpacer.parentElement !== channelsSection) channelsSection.insertBefore(playerSpacer, channelsSection.firstChild);
-      if (playerWrap.parentElement !== document.body) document.body.appendChild(playerWrap);
+      if (playerWrap.parentElement !== channelsSection || channelsSection.firstElementChild !== playerWrap) channelsSection.insertBefore(playerWrap, channelsSection.firstChild);
       document.body.classList.add("mobile-app-player-sticky");
     } else {
       if (playerWrap.parentElement !== playerActions.parentElement || playerWrap.previousElementSibling !== playerActions) playerActions.insertAdjacentElement("afterend", playerWrap);
-      playerSpacer?.remove();
       document.body.classList.remove("mobile-app-player-sticky","mobile-live-player-visible");
     }
     syncLivePlayerVisibility();

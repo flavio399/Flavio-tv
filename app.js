@@ -66,6 +66,46 @@
     }
     return found;
   }
+
+  // Importação opcional de playlists públicas M3U. Mantém as listas pessoais intactas.
+  const publicPlaylistSources = {
+    "public-iptv-br": {name:"TV ao Vivo — Brasil (iptv-org)",url:"https://iptv-org.github.io/iptv/countries/br.m3u"},
+    "public-iptv-df": {name:"TV ao Vivo — Distrito Federal (iptv-org)",url:"https://iptv-org.github.io/iptv/subdivisions/br-df.m3u"},
+    "public-iptv-brbsb": {name:"TV ao Vivo — Brasília (iptv-org)",url:"https://iptv-org.github.io/iptv/cities/brbsb.m3u"},
+    "public-curated-br": {name:"TV aberta Brasil — verificação diária",url:"https://raw.githubusercontent.com/SamuelSantos-R/cattv-playlist/main/playlist/br.m3u"}
+  };
+  const publicPlaylistStatus = $("public-playlist-status");
+  document.querySelectorAll("[data-public-playlist]").forEach(button => {
+    button.addEventListener("click", async () => {
+      const id = button.dataset.publicPlaylist;
+      const source = publicPlaylistSources[id];
+      if (!source) return;
+      if (lists.some(list => list.id === id)) {
+        if (publicPlaylistStatus) publicPlaylistStatus.textContent = "Esta lista já está adicionada. Encontre-a em Minhas listas.";
+        return;
+      }
+      const original = button.textContent;
+      button.disabled = true;
+      button.textContent = "Carregando...";
+      if (publicPlaylistStatus) publicPlaylistStatus.textContent = "Baixando e analisando " + source.name + "...";
+      try {
+        const body = await fetchText(source.url, 45000);
+        const parsed = parseM3U(body, id, source.name);
+        if (!parsed.length) throw new Error("A fonte não retornou canais M3U reconhecíveis.");
+        lists.push({id,name:source.name,source:source.url,count:parsed.length,format:"m3u",publicSource:true});
+        mergeChannels(parsed);
+        save();
+        render();
+        if (publicPlaylistStatus) publicPlaylistStatus.textContent = "Importação concluída: " + parsed.length + " canais adicionados de " + source.name + ". Links podem ficar indisponíveis conforme a emissora.";
+        button.textContent = "✓ Adicionada (" + parsed.length + ")";
+      } catch (error) {
+        if (publicPlaylistStatus) publicPlaylistStatus.textContent = "Não foi possível importar " + source.name + ": " + (error.message || "erro de conexão");
+        button.disabled = false;
+        button.textContent = original;
+      }
+    });
+  });
+
   function parseSaimoCatalog(text, listId, listName = "Saimo TV") {
     const found = [];
     let channel = null;

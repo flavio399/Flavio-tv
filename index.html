@@ -178,6 +178,14 @@
       <div class="channel-navigation"><button id="previous-channel" class="button button-outline" type="button" disabled>‹ Anterior</button><span id="channel-position" class="muted small">Nenhum canal selecionado</span><button id="next-channel" class="button button-primary" type="button" disabled>Próximo ›</button></div>
       <div class="player-actions"><button id="show-channel-list" class="button button-outline channel-list-jump" type="button">☷ Ver todos os canais</button><button id="mini-guide-toggle" class="button button-primary mini-guide-trigger" type="button" aria-expanded="false" aria-controls="mini-channel-guide">▤ Guia rápido</button><button id="switch-source" class="button button-outline source-switch" type="button" hidden>Trocar fonte</button></div>
       <p id="player-message" class="muted small">A reprodução depende do formato, da disponibilidade da fonte e das permissões de acesso.</p>
+       <section class="live-dashboard" id="live-dashboard" aria-label="Painel rápido de canais">
+         <div class="live-dashboard-heading"><p class="eyebrow">SEU PAINEL</p><span class="muted small">Acesso rápido</span></div>
+         <div class="live-dashboard-current"><span class="live-dashboard-icon">▶</span><div><small>CANAL SELECIONADO</small><div id="dashboard-current"><strong>Nenhum canal selecionado</strong><span>Escolha um canal na grade.</span></div></div></div>
+         <div class="live-dashboard-columns">
+           <section><h3>★ Favoritos</h3><div id="dashboard-favorites" class="live-dashboard-list"></div></section>
+           <section><h3>◷ Assistidos recentemente</h3><div id="dashboard-recent" class="live-dashboard-list"></div></section>
+         </div>
+       </section>
     </section>
     <section class="channels-section">
       <div class="public-playlists-panel">

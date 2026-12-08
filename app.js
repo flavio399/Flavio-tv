@@ -33,7 +33,7 @@
   floatingReturn.type = "button";
   floatingReturn.id = "floating-player-return";
   floatingReturn.className = "floating-player-return";
-  floatingReturn.textContent = "Voltar ao player";
+  floatingReturn.textContent = "↶";
   floatingReturn.setAttribute("aria-label", "Voltar ao player em tamanho normal");
   playerWrap?.append(floatingReturn);
   function updateFloatingPlayer() {

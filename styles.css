@@ -833,3 +833,34 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 #player-wrap.is-floating .floating-player-return {
   display: block !important;
 }
+
+/* Controles compactos e separados na janela flutuante. */
+#player-wrap.is-floating .floating-player-return {
+  top: 7px !important;
+  right: auto !important;
+  left: 7px !important;
+  width: 29px !important;
+  height: 29px !important;
+  min-width: 29px !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  font-size: 19px !important;
+  line-height: 1 !important;
+  border-radius: 50% !important;
+}
+#player-wrap.is-floating .fullscreen-open {
+  top: auto !important;
+  right: 7px !important;
+  bottom: 7px !important;
+  width: 27px !important;
+  height: 27px !important;
+  min-width: 27px !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  font-size: 15px !important;
+  line-height: 1 !important;
+  border-radius: 7px !important;
+  z-index: 1006 !important;
+}

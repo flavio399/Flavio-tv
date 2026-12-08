@@ -1530,7 +1530,18 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
   },true);
 
-  // Serviços externos: tenta incorporação quando o provedor permite e mantém abertura oficial como alternativa.
+  // Serviços externos: a página pode abrir no iframe sem que o vídeo consiga iniciar.
+  // Por segurança do navegador, não é possível inspecionar a reprodução dentro de outro domínio.
+  let servicePlaybackHintTimer = null;
+  const serviceFrame = $("service-player-frame");
+  const serviceHint = $("service-player-help");
+  const serviceExternal = $("service-player-external");
+  function showServicePlaybackHint(message) {
+    if (serviceHint) {
+      serviceHint.textContent = message;
+      serviceHint.hidden = false;
+    }
+  }
   document.querySelectorAll("[data-service-embed]").forEach(button => {
     button.addEventListener("click", () => {
       const panel = $("service-player-panel");
@@ -1538,16 +1549,35 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const external = $("service-player-external");
       const url = button.dataset.serviceUrl;
       if (!panel || !frame || !external || !url) return;
+      clearTimeout(servicePlaybackHintTimer);
+      if (serviceHint) {
+        serviceHint.hidden = false;
+        serviceHint.textContent = "Carregando a página do serviço. Aguarde; abrir a página não garante que o vídeo seja reproduzido aqui.";
+      }
       $("service-player-title").textContent = button.dataset.serviceName || "Serviço selecionado";
       external.href = url;
-      frame.src = url;
+      frame.src = "about:blank";
       panel.hidden = false;
+      frame.src = url;
       panel.scrollIntoView({behavior:"smooth", block:"start"});
+      servicePlaybackHintTimer = setTimeout(() => {
+        showServicePlaybackHint("Se o vídeo ainda não começou, esta plataforma pode exigir reprodução fora do FLÁVIO TV. Use o botão abaixo para continuar no site oficial.");
+      }, 12000);
     });
   });
-  $("service-player-close").addEventListener("click", () => {
-    $("service-player-frame").src = "about:blank";
-    $("service-player-panel").hidden = true;
+  if (serviceFrame) {
+    serviceFrame.addEventListener("load", () => {
+      // Evento load confirma apenas o carregamento da página, nunca o início do vídeo.
+      if (serviceHint && !serviceHint.hidden) {
+        serviceHint.textContent = "Página carregada. Se o vídeo não iniciar, use “Abrir serviço oficial”; o navegador não permite verificar a reprodução interna.";
+      }
+    });
+  }
+  const closeServicePlayer = $("service-player-close");
+  if (closeServicePlayer) closeServicePlayer.addEventListener("click", () => {
+    clearTimeout(servicePlaybackHintTimer);
+    if (serviceFrame) serviceFrame.src = "about:blank";
+    if ($("service-player-panel")) $("service-player-panel").hidden = true;
   });
 
   // Navegação por controle remoto (TV): setas movem o foco, OK ativa e Voltar retorna ao início.

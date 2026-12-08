@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icons/flavio-tv.svg">
   <link rel="apple-touch-icon" href="./icons/flavio-tv.svg">
-  <link rel="stylesheet" href="./styles.css?v=20261207-55">
+  <link rel="stylesheet" href="./styles.css?v=20261208-56">
   <title>FLÁVIO TV</title>
 </head>
 <body>
@@ -129,6 +129,17 @@
     </section>
     <section class="channels-section">
       <div class="section-heading"><div><p class="eyebrow">SUA PROGRAMAÇÃO</p><h2 id="channel-section-title">Canais</h2></div><span id="channel-count" class="count">0 canais</span></div>
+      <div class="public-playlists-panel">
+        <div class="public-playlists-heading"><div><p class="eyebrow">FONTES PÚBLICAS M3U</p><h3>Adicionar TV ao Vivo</h3></div><span class="muted small">Listas opcionais</span></div>
+        <p class="muted small">Adicione listas públicas por região. Elas serão incorporadas às suas listas sem apagar canais ou configurações existentes. A disponibilidade dos canais depende das emissoras e das fontes.</p>
+        <div class="public-playlists-actions">
+          <button class="button button-outline" type="button" data-public-playlist="public-iptv-br">🇧🇷 Brasil</button>
+          <button class="button button-outline" type="button" data-public-playlist="public-iptv-df">📍 Distrito Federal</button>
+          <button class="button button-outline" type="button" data-public-playlist="public-iptv-brbsb">🏙 Brasília</button>
+          <button class="button button-outline" type="button" data-public-playlist="public-curated-br">✓ Brasil — verificada diariamente</button>
+        </div>
+        <p id="public-playlist-status" class="muted small" role="status">Escolha uma lista para importar. Nenhuma lista será adicionada automaticamente.</p>
+      </div>
       <div class="toolbar"><input id="search" type="search" placeholder="Buscar canal..." aria-label="Buscar canal"><select id="category"><option value="">Todas as categorias</option></select><select id="list-filter"><option value="">Todas as listas</option></select></div><div class="category-actions"><button id="edit-category" class="button button-outline" type="button">✎ Renomear categoria selecionada</button><button id="verify-channels" class="button button-outline" type="button">🔎 Verificar canais</button><button id="export-live-m3u" class="button button-primary" type="button">↓ Exportar canais M3U</button></div><p id="export-m3u-status" class="muted small" role="status">Baixe seus canais ao vivo em um arquivo M3U.</p><div class="category-actions"><button id="adult-mode" class="button button-outline adult-mode" type="button">🔒 ADULTO</button></div>
       <div id="channels" class="channel-grid"><div class="empty-state">Adicione uma lista M3U para carregar seus canais.</div></div>
     </section>
@@ -199,6 +210,6 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/dashjs@4.7.4/dist/dash.all.min.js"></script>
-  <script src="./app.js?v=20261208-97"></script>
+  <script src="./app.js?v=20261208-98"></script>
 </body>
 </html>

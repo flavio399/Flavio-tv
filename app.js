@@ -207,6 +207,143 @@
     return found;
   }
 
+  function parseAccessList(text) {
+    const accounts = [];
+    let currentExpiry = "";
+    let invalidLinks = 0;
+    for (const rawLine of String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line) continue;
+      const expiryMatch = line.match(/vencimento[^0-9]*(\d{2}\/\d{2}\/\d{4})/i);
+      if (expiryMatch) currentExpiry = expiryMatch[1];
+      const linkMatch = line.match(/link\s*m3u\s*:\s*(https?:\/\/\S+)/i);
+      if (!linkMatch) continue;
+      const rawUrl = linkMatch[1].replace(/[),;]+$/,"");
+      try {
+        const parsedUrl = new URL(rawUrl);
+        const isValid = /^https?:$/.test(parsedUrl.protocol) &&
+          /^\/get\.php$/i.test(parsedUrl.pathname) &&
+          parsedUrl.searchParams.has("username") &&
+          parsedUrl.searchParams.has("password") &&
+          /^m3u_plus$/i.test(parsedUrl.searchParams.get("type") || "") &&
+          !parsedUrl.username && !parsedUrl.password &&
+          !["localhost","127.0.0.1","::1"].includes(parsedUrl.hostname);
+        if (!isValid) { invalidLinks++; currentExpiry=""; continue; }
+        accounts.push({
+          url: parsedUrl.href,
+          host: parsedUrl.hostname,
+          expiry: currentExpiry,
+          protocol: parsedUrl.protocol
+        });
+      } catch (_) {
+        invalidLinks++;
+      }
+      currentExpiry = "";
+    }
+    return {accounts,invalidLinks};
+  }
+  function accessExpiryState(value) {
+    if (!value) return "unknown";
+    const match = String(value).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (!match) return "unknown";
+    const expiry = new Date(Number(match[3]),Number(match[2])-1,Number(match[1]));
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    return expiry >= today ? "active" : "expired";
+  }
+  async function importAccessList(text, fileName, name, adult, setProgress) {
+    const parsedFile = parseAccessList(text);
+    const accounts = parsedFile.accounts;
+    const active = accounts.filter(account => accessExpiryState(account.expiry) === "active");
+    const expired = accounts.filter(account => accessExpiryState(account.expiry) === "expired");
+    const undated = accounts.filter(account => accessExpiryState(account.expiry) === "unknown");
+    if (!accounts.length) {
+      throw new Error("Não encontrei linhas “Link M3U: ...” válidas nesse TXT. Confira se é um arquivo de acessos get.php.");
+    }
+    if (!active.length) {
+      accounts.forEach(account => { account.url = ""; });
+      throw new Error("O TXT contém "+accounts.length+" acessos, mas nenhum tem vencimento igual ou posterior à data de hoje.");
+    }
+    const httpCount = active.filter(account => account.protocol === "http:").length;
+    const warning = "Arquivo analisado: "+accounts.length+" acessos reconhecidos.\n"+
+      "Com vencimento futuro/hoje: "+active.length+"\n"+
+      "Vencidos (serão ignorados): "+expired.length+"\n"+
+      "Sem data (serão ignorados): "+undated.length+"\n"+
+      "Links HTTP sem criptografia: "+httpCount+"\n\n"+
+      "ATENÇÃO: links HTTP enviam usuário e senha sem criptografia. A rede e intermediários podem visualizar esses dados. O FLÁVIO TV usará os acessos um por vez e não salvará as URLs get.php nem as senhas na biblioteca.\n\n"+
+      "Importar somente os acessos ainda válidos?";
+    if (!window.confirm(warning)) {
+      accounts.forEach(account => { account.url = ""; });
+      return {cancelled:true};
+    }
+    const listId = "list-"+Date.now();
+    const merged = [];
+    let succeeded = 0;
+    let failed = 0;
+    let needsCorsProxy = false;
+    const failures = [];
+    for (let index=0; index<active.length; index++) {
+      const account = active[index];
+      setProgress("Importando acesso "+(index+1)+"/"+active.length+" ("+account.host+", vencimento "+account.expiry+")...");
+      try {
+        const playlistText = await fetchText(account.url,45000);
+        if (!/#EXTINF/i.test(playlistText)) {
+          failed++;
+          failures.push(account.host+" ("+account.expiry+"): resposta não contém entradas M3U.");
+          continue;
+        }
+        const imported = parseM3U(playlistText,listId,name+" • "+account.host+" • "+account.expiry);
+        if (!imported.length) {
+          failed++;
+          failures.push(account.host+" ("+account.expiry+"): nenhum canal reconhecido.");
+          continue;
+        }
+        merged.push(...imported);
+        succeeded++;
+      } catch (error) {
+        failed++;
+        const message=String(error?.message||"Falha de acesso");
+        failures.push(account.host+" ("+account.expiry+"): "+message);
+        if (/CORS|Worker/i.test(message)) {
+          needsCorsProxy=true;
+          break;
+        }
+      } finally {
+        account.url = "";
+      }
+    }
+    accounts.forEach(account => { account.url = ""; });
+    if (!merged.length) {
+      const suffix=needsCorsProxy?" Configure o Worker CORS do FLÁVIO TV em Configurações e tente novamente.":"";
+      throw new Error("Nenhuma playlist foi importada. "+failed+" acessos não retornaram canais."+suffix);
+    }
+    const uniqueCount=new Set(merged.map(channel=>channelKey(channel))).size;
+    lists.push({
+      id:listId,
+      name,
+      source:fileName,
+      count:uniqueCount,
+      adult,
+      format:"access-list",
+      accessCount:succeeded
+    });
+    mergeChannels(merged);
+    save();
+    render();
+    return {
+      cancelled:false,
+      channels:merged.length,
+      uniqueChannels:uniqueCount,
+      succeeded,
+      failed,
+      expired:expired.length,
+      undated:undated.length,
+      invalid:parsedFile.invalidLinks,
+      needsCorsProxy,
+      failures
+    };
+  }
+
   // Importação opcional de playlists públicas M3U. Mantém as listas pessoais intactas.
   const publicPlaylistSources = {
     "public-iptv-br": {name:"TV ao Vivo — Brasil (iptv-org)",url:"https://iptv-org.github.io/iptv/countries/br.m3u"},
@@ -650,6 +787,18 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const format = $("list-format").value;
       setProgress(file ? "Lendo arquivo selecionado..." : "Conectando ao endereço do catálogo...");
       const text = file ? await file.text() : await fetchText(url, 30000);
+      if (format === "access-list") {
+        const result = await importAccessList(text,file ? file.name : url,name,adult,setProgress);
+        if (result.cancelled) {
+          setProgress("Importação cancelada. Nenhuma credencial foi usada.");
+          return;
+        }
+        const details = "Importação de acessos concluída: "+result.succeeded+" playlists consultadas com sucesso; "+result.uniqueChannels+" canais únicos adicionados; "+result.failed+" falhas; "+result.expired+" vencidos ignorados; "+result.undated+" sem data ignorados.";
+        setProgress(details);
+        if (result.needsCorsProxy) setProgress(details+" Configure o Worker CORS para tentar os acessos restantes.");
+        els.dialog.close();
+        return;
+      }
       setProgress("Lendo catálogo e organizando canais...");
       const id = "list-"+Date.now();
       let parsed = format === "saimo" ? parseSaimoCatalog(text,id,name) : parseM3U(text,id,name);

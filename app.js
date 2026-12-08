@@ -38,7 +38,7 @@
     updateStickyHeaderHeight();
     if (!playerWrap || !playerActions || !channelsSection || !playerSection) return;
     document.body.classList.remove("mobile-app-player-sticky","mobile-app-player-landscape");
-    if (mobileAppMode && mobileAppViewport.matches && landscapeMobileViewport.matches) {
+    if (mobileAppMode && landscapeMobileViewport.matches) {
       // Landscape: keep video at the top of the left pane; catalog stays in the right pane.
       if (playerWrap.parentElement !== playerSection || playerSection.firstElementChild !== playerWrap) {
         playerSection.insertBefore(playerWrap, playerSection.firstChild);

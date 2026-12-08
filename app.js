@@ -335,8 +335,28 @@
       const name = document.createElement("strong"); name.textContent = item.name; name.title = item.name;
       const category = document.createElement("span"); category.textContent = item.category || "Sem categoria";
       const quality = (item.name.match(/\b(FHD|FULL HD|HD|SD|4K)\b/i) || [])[0];
-      const status = document.createElement("small"); status.textContent = item.playable ? "Link direto compatível" : item.sourceType === "resolvedor Kodi" ? "Identificador Kodi · não reproduzível no navegador" : "Fonte não reproduzível";
+      const status = document.createElement("small"); status.textContent = item.playable ? "Link direto compatível" : item.sourceType === "resolvedor Kodi" ? "Identificador Kodi · requer fonte compatível" : "Fonte ainda não compatível";
       info.append(name,category,status); if (quality) { const tag=document.createElement("em"); tag.textContent=quality.toUpperCase(); info.append(tag); }
+      const open = document.createElement("button");
+      open.type = "button"; open.className = "button button-primary brazuca-open-channel"; open.textContent = "Abrir canal";
+      open.addEventListener("click", event => {
+        event.preventDefault(); event.stopPropagation();
+        const normalize = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, " ").trim().toLowerCase();
+        const wanted = normalize(item.name);
+        const existing = channels.find(channel => normalize(channel.name) === wanted && !isAdultChannel(channel));
+        const message = $("play-extra-status");
+        if (existing) { setView("live"); playChannel(existing); return; }
+        if (item.playable && /^https?:\/\//i.test(item.source || "")) {
+          const direct = {id:item.id,name:item.name,url:item.source,sources:[{url:item.source,listName:"Catálogo Brazuca"}],group:item.category || "Brazuca"};
+          setView("live"); playChannel(direct, 0, false, [], false); return;
+        }
+        if (message) message.textContent = item.sourceType === "resolvedor Kodi"
+          ? item.name + ": o catálogo contém um identificador interno do Kodi, não um endereço de transmissão. Adicione uma fonte M3U/URL compatível para reproduzir."
+          : item.sourceType === "link externo"
+            ? item.name + ": o endereço externo não foi reconhecido como transmissão direta. É necessária uma fonte M3U/M3U8, MPD ou mídia compatível."
+            : item.name + ": não foi encontrada uma fonte compatível para reprodução.";
+      });
+      info.append(open);
       card.append(info); fragment.append(card);
     });
     brazucaGrid.append(fragment);
@@ -660,7 +680,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.player.removeAttribute("src");
     els.player.load();
   }
-  function playChannel(channel, sourceIndex = 0, isFallback = false, triedChannelIds = []) {
+  function playChannel(channel, sourceIndex = 0, isFallback = false, triedChannelIds = [], allowChannelFallback = true) {
     const sources = channel.sources?.length ? channel.sources : [{url:channel.url,listName:"Fonte principal"}];
     if (sourceIndex >= sources.length) { els.status.textContent="Todas as fontes falharam"; return; }
     const attempt = ++playbackAttempt;
@@ -682,7 +702,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         els.message.textContent="A fonte "+(sourceIndex+1)+" não respondeu. Testando a próxima fonte.";
         setTimeout(()=>{if(attempt===playbackAttempt)playChannel(channel,sourceIndex+1,true,[...tried]);},500);
       } else {
-        const candidates = channels.filter(item => !isAdultChannel(item) && !tried.has(item.id));
+        const candidates = allowChannelFallback ? channels.filter(item => !isAdultChannel(item) && !tried.has(item.id)) : [];
         if (candidates.length) {
           const currentIndex = channels.findIndex(item => item.id === channel.id);
           const nextChannel = channels.slice(currentIndex + 1).find(item => candidates.some(candidate => candidate.id === item.id)) || candidates[0];

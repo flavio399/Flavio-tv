@@ -934,8 +934,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.player.load();
   }
   function playChannel(channel, sourceIndex = 0, isFallback = false, triedChannelIds = [], allowChannelFallback = true) {
-    playCounts[channel.id]=(playCounts[channel.id]||0)+1;
-    localStorage.setItem("flavio-tv-play-counts", JSON.stringify(playCounts));
+    if (sourceIndex === 0 && !isFallback) {
+      playCounts[channel.id]=(playCounts[channel.id]||0)+1;
+      localStorage.setItem("flavio-tv-play-counts", JSON.stringify(playCounts));
+    }
     const sources = channel.sources?.length ? channel.sources : [{url:channel.url,listName:"Fonte principal"}];
     if (sourceIndex >= sources.length) { els.status.textContent="Todas as fontes falharam"; return; }
     const attempt = ++playbackAttempt;

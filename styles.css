@@ -595,3 +595,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .brazuca-card-actions{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:6px;width:100%;pointer-events:auto}
 .brazuca-card-actions button{position:relative;z-index:3;pointer-events:auto;cursor:pointer}
 .brazuca-catalog-info{flex:1 1 120px}
+
+
+/* Detalhes do catálogo: prioriza o estado da fonte, sem confundir logotipo com vídeo */
+.catalog-source-notice{padding:13px 15px;border-radius:10px;font-size:14px;line-height:1.5;font-weight:700;margin:14px 0}
+.catalog-source-notice.is-unavailable{background:#3b1c22;border:1px solid #a94b57;color:#ffd9de}
+.catalog-source-notice.is-ready{background:#123b2c;border:1px solid #328b63;color:#d5ffea}
+.catalog-detail-content .detail-poster{display:block;width:100%;max-width:340px;max-height:220px;object-fit:contain;margin:14px auto;border-radius:10px}

@@ -645,3 +645,22 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     object-fit:contain!important;
   }
 }
+
+
+/* Ajuste solicitado: preview compacto para reduzir a área preta visível */
+@media(min-width:761px){
+  #live-view.watch-layout:not([hidden])>.player-section>#player-wrap{
+    flex:0 0 180px!important;
+    height:180px!important;
+    min-height:180px!important;
+    max-height:180px!important;
+    aspect-ratio:auto!important;
+  }
+  #live-view.watch-layout:not([hidden])>.player-section>#player-wrap>video{
+    height:100%!important;
+    min-height:0!important;
+    max-height:180px!important;
+    width:100%!important;
+    object-fit:contain!important;
+  }
+}

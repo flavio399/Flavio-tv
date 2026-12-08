@@ -42,27 +42,9 @@
   floatingReturn.setAttribute("aria-label", "Voltar ao player em tamanho normal");
   playerWrap?.append(floatingReturn);
   function updateFloatingPlayer() {
+    // O preview permanece fixo na coluna esquerda; não é retirado do layout ao rolar os canais.
     if (!playerWrap || !playerPlaceholder) return;
-    const liveView = $("live-view");
-    const isFloating = playerWrap.classList.contains("is-floating");
-    if (!liveView || liveView.hidden || !currentChannelId) {
-      if (isFloating) {
-        playerWrap.classList.remove("is-floating");
-        playerPlaceholder.parentElement?.insertBefore(playerWrap, playerPlaceholder.nextSibling);
-      }
-      return;
-    }
-    const rect = playerPlaceholder.getBoundingClientRect();
-    // A grade de canais também possui rolagem interna; ao percorrê-la, o player deve flutuar.
-    const channelGridIsScrolling = !!els.channels && els.channels.scrollTop > 0;
-    const shouldFloat = rect.bottom <= 0 || channelGridIsScrolling;
-    if (shouldFloat && !isFloating) {
-      playerPlaceholder.style.height = playerWrap.getBoundingClientRect().height + "px";
-      playerPlaceholder.style.width = playerWrap.getBoundingClientRect().width + "px";
-      // Retira o player de qualquer contexto de empilhamento da grade e o coloca no topo do documento.
-      document.body.appendChild(playerWrap);
-      playerWrap.classList.add("is-floating");
-    } else if (!shouldFloat && isFloating) {
+    if (playerWrap.classList.contains("is-floating")) {
       playerWrap.classList.remove("is-floating");
       playerPlaceholder.parentElement?.insertBefore(playerWrap, playerPlaceholder.nextSibling);
     }

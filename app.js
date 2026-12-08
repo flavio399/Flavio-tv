@@ -280,7 +280,8 @@
           external: items.filter(item => item.sourceType === "link externo").length,
           items
         };
-        localStorage.setItem("flavio-tv-brazuca-catalog", JSON.stringify(summary));\n        renderBrazucaCatalog();
+        localStorage.setItem("flavio-tv-brazuca-catalog", JSON.stringify(summary));
+        renderBrazucaCatalog();
         const categoryCount = new Set(items.map(item => item.category)).size;
         status.textContent = "Catálogo analisado: " + items.length + " itens em " + categoryCount +
           " categorias. " + summary.direct + " links diretos compatíveis; " + summary.kodi +

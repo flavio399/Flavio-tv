@@ -301,6 +301,7 @@
   const brazucaGrid = $("brazuca-catalog-grid");
   const brazucaSearch = $("brazuca-catalog-search");
   const brazucaCategory = $("brazuca-catalog-category");
+  const brazucaType = $("brazuca-catalog-type");
   function renderBrazucaCatalog() {
     if (!brazucaBrowser || !brazucaGrid) return;
     let catalog;
@@ -313,8 +314,13 @@
     categories.forEach(category => brazucaCategory.add(new Option(category,category)));
     brazucaCategory.value = categories.includes(selected) ? selected : "";
     const term = (brazucaSearch.value || "").trim().toLocaleLowerCase("pt-BR");
+    const type = brazucaType?.value || "";
     const visible = catalog.items.filter(item =>
       (!brazucaCategory.value || item.category === brazucaCategory.value) &&
+      (!type || (type === "direct" ? item.playable :
+        type === "kodi" ? item.sourceType === "resolvedor Kodi" :
+        type === "external" ? item.sourceType === "link externo" :
+        type === "other" ? !["mídia direta","resolvedor Kodi","link externo"].includes(item.sourceType) : true)) &&
       (!term || (item.name + " " + item.category + " " + item.sourceType).toLocaleLowerCase("pt-BR").includes(term))
     );
     $("brazuca-catalog-count").textContent = visible.length + " de " + catalog.items.length + " itens";
@@ -343,6 +349,7 @@
   }
   brazucaSearch?.addEventListener("input", renderBrazucaCatalog);
   brazucaCategory?.addEventListener("change", renderBrazucaCatalog);
+  brazucaType?.addEventListener("change", renderBrazucaCatalog);
   renderBrazucaCatalog();
   const playExtraImportButton = $("play-extra-import");
   if (playExtraImportButton) {

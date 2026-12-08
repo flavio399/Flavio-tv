@@ -323,13 +323,14 @@
     const heading = document.createElement("h2"); heading.textContent = item.name || "Item sem título";
     const category = document.createElement("p"); category.textContent = "Categoria: " + (item.category || "Sem categoria");
     const kind = document.createElement("p"); kind.textContent = "Tipo de fonte: " + (item.sourceType || "não identificado");
-    const note = document.createElement("p"); note.className = "muted small";
-    note.textContent = item.playable ? "Este item possui um endereço de mídia direta compatível com o player." :
-      item.sourceType === "resolvedor Kodi" ? "Este item é um identificador interno do Kodi. Não é um endereço de vídeo e não pode ser reproduzido diretamente pelo navegador." :
-      "Este item não foi identificado como endereço de mídia direta. A disponibilidade depende da fonte original.";
+    const note = document.createElement("p");
+    note.className = "catalog-source-notice " + (item.playable ? "is-ready" : "is-unavailable");
+    note.textContent = item.playable ? "Fonte compatível encontrada. Você pode iniciar a reprodução." :
+      item.sourceType === "resolvedor Kodi" ? "TRANSMISSÃO INDISPONÍVEL: este catálogo fornece apenas um identificador interno do Kodi, não um endereço de vídeo. O player não pode iniciar este canal sem uma fonte de transmissão compatível." :
+      "TRANSMISSÃO NÃO CONFIRMADA: este item não contém um endereço de mídia direta reconhecido pelo player.";
     body.append(heading, category, kind, note);
     if (isBrazucaHttpUrl(item.logo || "")) {
-      const image = document.createElement("img"); image.src = item.logo; image.alt = ""; image.className = "detail-poster"; body.prepend(image);
+      const image = document.createElement("img"); image.src = item.logo; image.alt = "Logotipo de " + (item.name || "canal"); image.className = "detail-poster"; image.loading = "lazy"; body.append(image);
     }
     if (isBrazucaHttpUrl(item.source || "")) {
       const copy = document.createElement("button"); copy.type = "button"; copy.className = "button button-outline"; copy.textContent = "Copiar endereço da fonte";

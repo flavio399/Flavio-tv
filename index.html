@@ -267,10 +267,11 @@
       <div class="dialog-heading"><div><p class="eyebrow">NOVA FONTE</p><h2>Adicionar lista M3U</h2></div><button type="button" id="close-dialog" class="icon-button" aria-label="Fechar">✕</button></div>
       <label for="list-name">Nome da lista</label><input id="list-name" placeholder="Ex.: Minha lista" required>
       <label for="list-destination">Direcionar esta lista para</label><select id="list-destination"><option value="tv">TV / Canais normais</option><option value="adult">🔒 ADULTO (protegido por senha)</option></select>
-      <label for="list-format">Formato da lista</label><select id="list-format"><option value="m3u">M3U tradicional</option><option value="saimo">Catálogo Saimo (catalogo.txt)</option></select>
+      <label for="list-format">Formato da lista</label><select id="list-format"><option value="m3u">M3U tradicional</option><option value="saimo">Catálogo Saimo (catalogo.txt)</option><option value="access-list">Lista de acessos IPTV (TXT com links get.php)</option></select>
       <label for="list-url">Endereço da lista ou do catálogo</label><input id="list-url" type="url" placeholder="https://.../catalogo.txt ou link M3U">
       <label for="proxy-url">Serviço intermediário CORS (opcional)</label><input id="proxy-url" type="url" placeholder="https://seu-worker.workers.dev"><p class="muted small">Configure um Worker próprio para importar URLs de servidores que não liberam CORS. O endereço fica salvo neste dispositivo.</p>
       <div class="or">ou selecione um arquivo .m3u, .m3u8 ou .txt</div>
+      <p class="muted small">No formato “Lista de acessos IPTV”, o FLÁVIO TV identifica os links get.php, ignora contas vencidas ou sem data e consulta uma conta por vez. O TXT não é salvo e as senhas não são gravadas na biblioteca.</p>
       <input id="list-file" type="file" accept=".m3u,.m3u8,.txt,audio/x-mpegurl,application/vnd.apple.mpegurl">
       <p class="muted small">Use somente listas próprias ou cujo acesso e reprodução você esteja autorizado a realizar. Use apenas fontes autorizadas. A importação por proxy não remove autenticação, DRM ou bloqueios do provedor.</p>
       <div class="dialog-actions"><button type="button" id="cancel-dialog" class="button button-outline">Cancelar</button><button type="submit" class="button button-primary">Importar lista</button></div>

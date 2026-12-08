@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icons/flavio-tv.svg">
   <link rel="apple-touch-icon" href="./icons/flavio-tv.svg">
-  <link rel="stylesheet" href="./styles.css?v=20261207-54">
+  <link rel="stylesheet" href="./styles.css?v=20261207-55">
   <title>FLÁVIO TV</title>
 </head>
 <body>
@@ -18,6 +18,7 @@
       <button class="nav-tab active" data-view="home" type="button">⌂ Início</button>
       <button class="nav-tab" data-view="live" type="button">▣ Ao Vivo</button>
       <button class="nav-tab" data-view="movies" type="button">▧ On Demand</button>
+      <button class="nav-tab" data-view="play-extra" type="button">▶ PLAY EXTRA</button>
       <button class="nav-tab" data-view="events" type="button">⚽ Eventos</button>
       <button class="nav-tab" data-view="radio" type="button">♫ Rádios</button>
       <button class="nav-tab" data-view="favorites" type="button">★ Favoritos</button>
@@ -58,6 +59,19 @@
       <div class="hero-art" aria-hidden="true"><span>▶</span><i></i><i></i><i></i></div>
     </section>
 
+    <section id="play-extra-view" class="catalog-view" hidden>
+      <div class="section-heading"><div><p class="eyebrow">CONTEÚDO EXTRA</p><h2>PLAY EXTRA</h2></div><span class="count">BRAZUCA PLAY</span></div>
+      <section class="addon-settings">
+        <h3>BRAZUCA PLAY — complemento Kodi</h3>
+        <p class="muted">Encontrei o repositório comunitário do Brazuca Play. O complemento foi desenvolvido para o Kodi e não pode ser executado diretamente dentro do navegador do FLÁVIO TV: ele depende das APIs e do ambiente Python do Kodi.</p>
+        <p class="muted small">Você pode consultar a página do projeto e obter o pacote por lá. Esta integração ainda não reproduz os vídeos do complemento no FLÁVIO TV.</p>
+        <div class="addon-presets">
+          <a class="button button-primary" href="https://skyrisk.github.io/brazucaplay/" target="_blank" rel="noopener noreferrer">Abrir página do BRAZUCA PLAY ↗</a>
+          <a class="button button-outline" href="https://github.com/skyrisk/brazucaplay" target="_blank" rel="noopener noreferrer">Consultar repositório ↗</a>
+        </div>
+        <p class="muted small">Para uma integração real no navegador, será necessário adaptar o catálogo e as fontes compatíveis para uma interface web, respeitando autenticação, direitos de acesso e as limitações de cada servidor.</p>
+      </section>
+    </section>
     <section id="catalog-view" class="catalog-view" hidden>
       <div class="section-heading"><div><p class="eyebrow">CATÁLOGO</p><h2 id="catalog-heading">Filmes</h2></div><span id="catalog-count" class="count">Descubra títulos</span></div>
       <section class="addon-settings" id="playback-test"><h3>Teste de reprodução</h3><p class="muted small">Fonte pública de demonstração para verificar o player, sem depender dos complementos.</p><button id="test-public-video" class="button button-primary" type="button">▶ Testar vídeo MP4</button><p id="test-video-message" class="muted small" role="status">O teste não altera suas listas nem suas configurações.</p><div id="test-video-container"></div></section>
@@ -159,6 +173,6 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/dashjs@4.7.4/dist/dash.all.min.js"></script>
-  <script src="./app.js?v=20261207-81"></script>
+  <script src="./app.js?v=20261207-82"></script>
 </body>
 </html>

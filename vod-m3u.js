@@ -30,7 +30,7 @@
           const season=seriesPattern?(Number(seriesPattern[2]||seriesPattern[4]||0)):0;
           const episode=seriesPattern?(Number(seriesPattern[3]||seriesPattern[5]||seriesPattern[6]||0)):0;
           const seriesName=isSeries?(meta.subgroup||((seriesPattern?.[1]||"").trim())||meta.group):"";
-          const episodeLabel=seriesPattern?((seriesPattern[7]||"").trim()||meta.title):meta.title;
+          const episodeLabel=seriesPattern?((seriesPattern[7]||"").trim()):meta.title;
           parsed.push({id:line+"|"+meta.title,title:meta.title,displayTitle:episodeLabel,url:line,logo:meta.logo,group:meta.group,subgroup:meta.subgroup,kind:isSeries?"series":"movie",series:seriesName,season,episode,source:sourceName});
         }
         meta=null;

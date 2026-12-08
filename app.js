@@ -9,6 +9,8 @@
     listFilter:$("list-filter"), count:$("channel-count"), player:$("player"), empty:$("player-empty"),
     title:$("now-title"), status:$("player-status"), message:$("player-message")
   };
+  const sortControl = $("catalog-sort");
+  if (sortControl) { sortControl.value = catalogSort; sortControl.addEventListener("change",()=>{catalogSort=sortControl.value;save();render();}); }
   // Mantém o elemento real do vídeo imediatamente abaixo do botão "Ver todos os canais".
   const playerActions = document.querySelector("#live-view .player-actions");
   const playerWrap = $("player-wrap");
@@ -18,6 +20,9 @@
   let lists = load("flavio-tv-lists", []);
   let channels = load("flavio-tv-channels", []);
   let favorites = new Set(load("flavio-tv-favorites", []));
+  let catalogSort = load("flavio-tv-catalog-sort", "original");
+  let channelOrder = load("flavio-tv-channel-order", []);
+  let playCounts = load("flavio-tv-play-counts", {});
   let categoryNames = load("flavio-tv-category-names", {});
   let adultPasswordHash = load("flavio-tv-adult-password-hash", "");
   let adultUnlocked = false;
@@ -143,6 +148,9 @@
     localStorage.setItem("flavio-tv-lists", JSON.stringify(lists));
     localStorage.setItem("flavio-tv-channels", JSON.stringify(channels));
     localStorage.setItem("flavio-tv-favorites", JSON.stringify([...favorites]));
+    localStorage.setItem("flavio-tv-catalog-sort", JSON.stringify(catalogSort));
+    localStorage.setItem("flavio-tv-channel-order", JSON.stringify(channelOrder));
+    localStorage.setItem("flavio-tv-play-counts", JSON.stringify(playCounts));
     localStorage.setItem("flavio-tv-category-names", JSON.stringify(categoryNames));
     localStorage.setItem("flavio-tv-adult-password-hash", JSON.stringify(adultPasswordHash));
   }
@@ -688,7 +696,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     };
     const radioPattern = /radio|rádio|\bfm\b|\bam\b/i;
     const eventPattern = /evento|eventos|esporte|esportes|sport|sports|\bppv\b|pay.?per.?view|futebol/i;
-    const visible = channels.filter(c => {
+    let visible = channels.filter(c => {
       if (adultUnlocked ? !isAdultChannel(c) : isAdultChannel(c)) return false;
       const searchable = (c.name || "") + " " + (c.group || "");
       const modeMatch = channelMode === "radio" ? radioPattern.test(searchable)
@@ -697,6 +705,16 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         (!favoriteOnly || favorites.has(c.id)) && (!category || c.group === category) &&
         belongsToSelectedList(c);
     });
+    const byName = (a,b) => (a.name || "").localeCompare(b.name || "", "pt-BR", {sensitivity:"base"});
+    if (catalogSort === "az") visible.sort(byName);
+    else if (catalogSort === "za") visible.sort((a,b)=>byName(b,a));
+    else if (catalogSort === "favorites") visible.sort((a,b)=>Number(favorites.has(b.id))-Number(favorites.has(a.id)) || byName(a,b));
+    else if (catalogSort === "category") visible.sort((a,b)=>(a.group||"").localeCompare(b.group||"", "pt-BR") || byName(a,b));
+    else if (catalogSort === "popular") visible.sort((a,b)=>(playCounts[b.id]||0)-(playCounts[a.id]||0) || byName(a,b));
+    else if (catalogSort === "custom") {
+      const positions = new Map(channelOrder.map((id,index)=>[String(id),index]));
+      visible.sort((a,b)=>(positions.get(String(a.id)) ?? Number.MAX_SAFE_INTEGER)-(positions.get(String(b.id)) ?? Number.MAX_SAFE_INTEGER) || byName(a,b));
+    }
     els.count.textContent = visible.length+" canais";
     const sectionTitle = $("channel-section-title");
     if (sectionTitle) sectionTitle.textContent = channelMode === "radio" ? "Estações de rádio" : channelMode === "events" ? "Eventos e esportes" : favoriteOnly ? "Meus Favoritos" : "Canais";
@@ -708,11 +726,22 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     } else visible.forEach(channel => els.channels.append(channelCard(channel)));
     updateActiveChannelCard(); renderLists(); renderFilters(); updateChannelNavigation(); renderHomeChannels(); renderMiniGuide();
   }
+  function orderedChannels(items) {
+    const copy=[...items];
+    const byName=(a,b)=>(a.name||"").localeCompare(b.name||"", "pt-BR", {sensitivity:"base"});
+    if(catalogSort==="az") return copy.sort(byName);
+    if(catalogSort==="za") return copy.sort((a,b)=>byName(b,a));
+    if(catalogSort==="favorites") return copy.sort((a,b)=>Number(favorites.has(b.id))-Number(favorites.has(a.id))||byName(a,b));
+    if(catalogSort==="category") return copy.sort((a,b)=>(a.group||"").localeCompare(b.group||"","pt-BR")||byName(a,b));
+    if(catalogSort==="popular") return copy.sort((a,b)=>(playCounts[b.id]||0)-(playCounts[a.id]||0)||byName(a,b));
+    if(catalogSort==="custom") { const pos=new Map(channelOrder.map((id,i)=>[String(id),i])); return copy.sort((a,b)=>(pos.get(String(a.id))??Number.MAX_SAFE_INTEGER)-(pos.get(String(b.id))??Number.MAX_SAFE_INTEGER)||byName(a,b)); }
+    return copy;
+  }
   function renderHomeChannels() {
     const target = $("home-channels");
     if (!target) return;
     target.replaceChildren();
-    const featured = channels.filter(channel => !isAdultChannel(channel)).slice(0, 12);
+    const featured = orderedChannels(channels.filter(channel => !isAdultChannel(channel))).slice(0, 12);
     if (!featured.length) {
       const empty = document.createElement("div"); empty.className = "empty-state";
       empty.textContent = "Adicione uma lista M3U para ver seus canais nesta página.";
@@ -745,6 +774,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   function channelCard(channel) {
     const card=document.createElement("div"); card.className="channel-card"+(String(channel.id)===String(currentChannelId)?" active":""); card.dataset.channelId=String(channel.id);
+    card.draggable = catalogSort === "custom";
+    card.addEventListener("dragstart", event=>{event.dataTransfer.setData("text/plain",String(channel.id));event.dataTransfer.effectAllowed="move";card.classList.add("dragging");});
+    card.addEventListener("dragend",()=>card.classList.remove("dragging"));
+    card.addEventListener("dragover",event=>{if(catalogSort==="custom"){event.preventDefault();event.dataTransfer.dropEffect="move";}});
+    card.addEventListener("drop",event=>{if(catalogSort!=="custom")return;event.preventDefault();const from=event.dataTransfer.getData("text/plain"),to=String(channel.id);if(!from||from===to)return;const ids=channelOrder.length? [...channelOrder]:channels.map(c=>String(c.id));const fromIndex=ids.indexOf(from),toIndex=ids.indexOf(to);if(fromIndex<0||toIndex<0)return;ids.splice(toIndex,0,ids.splice(fromIndex,1)[0]);channelOrder=ids;save();render();});
     let logo=document.createElement("div"); logo.className="channel-logo channel-placeholder"; logo.textContent="▶";
     if (channel.logo) {
       const img=document.createElement("img"); img.className="channel-logo"; img.alt=""; img.loading="lazy"; img.src=channel.logo;
@@ -900,6 +934,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.player.load();
   }
   function playChannel(channel, sourceIndex = 0, isFallback = false, triedChannelIds = [], allowChannelFallback = true) {
+    playCounts[channel.id]=(playCounts[channel.id]||0)+1;
+    localStorage.setItem("flavio-tv-play-counts", JSON.stringify(playCounts));
     const sources = channel.sources?.length ? channel.sources : [{url:channel.url,listName:"Fonte principal"}];
     if (sourceIndex >= sources.length) { els.status.textContent="Todas as fontes falharam"; return; }
     const attempt = ++playbackAttempt;
@@ -1911,7 +1947,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   const SYNC_SUPABASE_KEY = "sb_publishable_ULm3ClL2Hdi4HYtglo6bLg_-g4hg0fO";
   const syncSessionKey = "flavio-tv-sync-session";
   const syncStoredKeys = [
-    "flavio-tv-lists","flavio-tv-channels","flavio-tv-favorites",
+    "flavio-tv-lists","flavio-tv-channels","flavio-tv-favorites","flavio-tv-catalog-sort","flavio-tv-channel-order","flavio-tv-play-counts",
     "flavio-tv-category-names","flavio-tv-adult-password-hash",
     "flavio-tv-addons","flavio-tv-tmdb-key","flavio-tv-proxy"
   ];

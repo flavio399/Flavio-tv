@@ -23,31 +23,39 @@
   );
   const mobileAppViewport = window.matchMedia("(max-width: 760px)");
   const stickyHeader = document.querySelector(".topbar");
+  const liveView = $("live-view");
+  let playerSpacer = $("mobile-player-spacer");
+  if (!playerSpacer && channelsSection) {
+    playerSpacer = document.createElement("div");
+    playerSpacer.id = "mobile-player-spacer";
+    playerSpacer.setAttribute("aria-hidden", "true");
+  }
   const updateStickyHeaderHeight = () => {
     if (!stickyHeader) return;
-    document.documentElement.style.setProperty(
-      "--mobile-sticky-header-height",
-      Math.ceil(stickyHeader.getBoundingClientRect().height) + "px"
-    );
+    document.documentElement.style.setProperty("--mobile-sticky-header-height", Math.ceil(stickyHeader.getBoundingClientRect().height) + "px");
+  };
+  const syncLivePlayerVisibility = () => {
+    document.body.classList.toggle("mobile-live-player-visible", Boolean(mobileAppMode && mobileAppViewport.matches && liveView && !liveView.hidden));
   };
   const placeLivePlayer = () => {
     updateStickyHeaderHeight();
     if (!playerWrap || !playerActions || !channelsSection) return;
     if (mobileAppMode && mobileAppViewport.matches) {
-      if (playerWrap.parentElement !== channelsSection || channelsSection.firstElementChild !== playerWrap) {
-        channelsSection.insertBefore(playerWrap, channelsSection.firstChild);
-      }
+      if (playerSpacer.parentElement !== channelsSection) channelsSection.insertBefore(playerSpacer, channelsSection.firstChild);
+      if (playerWrap.parentElement !== document.body) document.body.appendChild(playerWrap);
       document.body.classList.add("mobile-app-player-sticky");
     } else {
-      if (playerWrap.parentElement !== playerActions.parentElement || playerWrap.previousElementSibling !== playerActions) {
-        playerActions.insertAdjacentElement("afterend", playerWrap);
-      }
-      document.body.classList.remove("mobile-app-player-sticky");
+      if (playerWrap.parentElement !== playerActions.parentElement || playerWrap.previousElementSibling !== playerActions) playerActions.insertAdjacentElement("afterend", playerWrap);
+      playerSpacer?.remove();
+      document.body.classList.remove("mobile-app-player-sticky","mobile-live-player-visible");
     }
+    syncLivePlayerVisibility();
   };
   placeLivePlayer();
   mobileAppViewport.addEventListener("change", placeLivePlayer);
   window.addEventListener("resize", placeLivePlayer);
+  if (liveView && "MutationObserver" in window) new MutationObserver(syncLivePlayerVisibility).observe(liveView,{attributes:true,attributeFilter:["hidden"]});
+  document.querySelectorAll(".nav-tab").forEach(tab=>tab.addEventListener("click",()=>requestAnimationFrame(syncLivePlayerVisibility)));
   let lists = load("flavio-tv-lists", []);
   let channels = load("flavio-tv-channels", []);
   let favorites = new Set(load("flavio-tv-favorites", []));

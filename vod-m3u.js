@@ -17,14 +17,14 @@
   function persist(){ try { localStorage.setItem(KEY,JSON.stringify(items)); } catch { status.textContent="Não foi possível salvar: a biblioteca excedeu o espaço disponível neste navegador."; } }
   function attr(line,name){ const m=line.match(new RegExp("(?:^|\\s)"+name+"=\"([^\"]*)\"","i")); return m?m[1]:""; }
   function parse(text,sourceName){
-    const lines=text.replace(/^\\uFEFF/,"").split(/\\r?\\n/); const parsed=[]; let meta=null;
+    const lines=text.replace(/^\uFEFF/,"").split(/\r?\n/); const parsed=[]; let meta=null;
     for(const raw of lines){ const line=raw.trim(); if(!line) continue;
       if(line.startsWith("#EXTINF")){
         const comma=line.lastIndexOf(","); const title=comma>=0?line.slice(comma+1).trim():"Sem título";
         meta={title:title||"Sem título",logo:attr(line,"tvg-logo")||attr(line,"logo"),group:attr(line,"group-title")||"Sem categoria"};
       } else if(!line.startsWith("#") && meta){
-        if(/^https?:\\/\\//i.test(line)){
-          const episode=meta.title.match(/^(.*?)[ ._-]*S(\\d{1,2})E(\\d{1,2})(?:[ ._-]*(.*))?$/i);
+        if(/^https?:\/\//i.test(line)){
+          const episode=meta.title.match(/^(.*?)[ ._-]*S(\d{1,2})E(\d{1,2})(?:[ ._-]*(.*))?$/i);
           const kind=episode||/\\b(série|serie|temporada|epis[oó]dio)\\b/i.test(meta.group)?"series":"movie";
           parsed.push({id:line+"|"+meta.title,title:meta.title,url:line,logo:meta.logo,group:meta.group,kind,series:episode?episode[1].trim():"",season:episode?Number(episode[2]):0,episode:episode?Number(episode[3]):0,source:sourceName});
         }

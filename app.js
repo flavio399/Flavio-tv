@@ -661,7 +661,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       empty.textContent=channels.length ? "Nenhum canal corresponde aos filtros." : "Adicione uma lista M3U para carregar seus canais.";
       els.channels.append(empty);
     } else visible.forEach(channel => els.channels.append(channelCard(channel)));
-    renderLists(); renderFilters(); updateChannelNavigation(); renderHomeChannels(); renderMiniGuide();
+    updateActiveChannelCard(); renderLists(); renderFilters(); updateChannelNavigation(); renderHomeChannels(); renderMiniGuide();
   }
   function renderHomeChannels() {
     const target = $("home-channels");
@@ -688,8 +688,18 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       target.append(card);
     });
   }
+  function updateActiveChannelCard() {
+    if (!els.channels) return;
+    const activeId = currentChannelId == null ? "" : String(currentChannelId);
+    els.channels.querySelectorAll(".channel-card[data-channel-id]").forEach(card => {
+      const active = !!activeId && card.dataset.channelId === activeId;
+      card.classList.toggle("active", active);
+      const play = card.querySelector(".channel-play-button");
+      if (play) play.setAttribute("aria-current", active ? "true" : "false");
+    });
+  }
   function channelCard(channel) {
-    const card=document.createElement("div"); card.className="channel-card"+(channel.id===currentChannelId?" active":"");
+    const card=document.createElement("div"); card.className="channel-card"+(String(channel.id)===String(currentChannelId)?" active":""); card.dataset.channelId=String(channel.id);
     let logo=document.createElement("div"); logo.className="channel-logo channel-placeholder"; logo.textContent="▶";
     if (channel.logo) {
       const img=document.createElement("img"); img.className="channel-logo"; img.alt=""; img.loading="lazy"; img.src=channel.logo;

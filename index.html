@@ -73,7 +73,7 @@
         <p class="muted small">Importante: o repositório do Brazuca Play não oferece uma playlist M3U pronta. Para importar, use uma URL M3U ou um arquivo que você tenha autorização para acessar. Ao clicar no botão, o FLÁVIO TV abrirá o importador já existente, sem apagar ou alterar suas listas atuais.</p>
         <div class="addon-settings" id="brazuca-xml-importer">
           <h3>Importar catálogo XML do Brazuca</h3>
-          <p class="muted small">O complemento usa catálogos XML externos. Este importador procura apenas endereços diretos de mídia compatíveis com o player (HLS/M3U8, DASH/MPD ou MP4). Menus internos do Kodi e links que dependem de resolvedores não serão convertidos.</p>
+          <p class="muted small">Importe o catálogo XML para organizar títulos, categorias e logotipos. O FLÁVIO TV identifica links diretos compatíveis e separa identificadores internos do Kodi (como chresolver1=), que não podem ser reproduzidos diretamente pelo player do navegador. O catálogo fica separado das suas listas atuais.</p>
           <label for="brazuca-xml-url" class="small">Endereço do catálogo XML</label>
           <input id="brazuca-xml-url" type="url" spellcheck="false" placeholder="https://.../catalogo.xml" value="https://gist.githubusercontent.com/skyrisk/16070347f20c87c72540f9f805b57a66/raw/channels.xml">
           <div class="addon-presets"><button id="brazuca-xml-import" class="button button-primary" type="button">Analisar e importar canais compatíveis</button></div>
@@ -184,6 +184,6 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/dashjs@4.7.4/dist/dash.all.min.js"></script>
-  <script src="./app.js?v=20261207-83"></script>
+  <script src="./app.js?v=20261208-84"></script>
 </body>
 </html>

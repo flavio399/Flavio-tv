@@ -791,3 +791,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   position: relative !important;
   z-index: 40 !important;
 }
+/* A janela flutuante precisa ficar acima de todos os cards da grade no celular. */
+#live-view .player-section {
+  position: relative !important;
+  z-index: 100 !important;
+}
+#live-view .channels-section {
+  position: relative !important;
+  z-index: 1 !important;
+}
+#live-view #player-wrap.is-floating {
+  z-index: 2147483000 !important;
+}

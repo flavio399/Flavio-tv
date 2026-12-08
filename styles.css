@@ -786,3 +786,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     width: min(280px, calc(100vw - 20px)) !important;
   }
 }
+/* Mantém o player flutuante acima da grade de canais no celular. */
+#live-view:has(#player-wrap.is-floating) .player-section {
+  position: relative !important;
+  z-index: 40 !important;
+}

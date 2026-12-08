@@ -858,3 +858,40 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
  #live-view .channels-section #channels .channel-card-actions button{min-width:28px!important;min-height:28px!important;padding:3px!important}
  footer{padding:12px!important;font-size:11px!important}
 }
+
+/* Paisagem no celular: player na coluna esquerda e catálogo completo na direita */
+@media (orientation:landscape) and (max-height:600px) and (pointer:coarse){
+ body.mobile-app-player-landscape #live-view.watch-layout:not([hidden]){
+  display:grid!important;grid-template-columns:minmax(0,0.92fr) minmax(0,1.08fr)!important;
+  grid-template-areas:"player catalog"!important;gap:12px!important;align-items:start!important;
+  width:100%!important;
+ }
+ body.mobile-app-player-landscape #live-view.watch-layout>.player-section{
+  grid-area:player!important;display:flex!important;flex-direction:column!important;
+  min-width:0!important;width:auto!important;max-width:none!important;margin:0!important;
+  position:sticky!important;top:calc(var(--mobile-sticky-header-height,92px) + 6px)!important;
+  align-self:start!important;
+ }
+ body.mobile-app-player-landscape #live-view.watch-layout>.channels-section{
+  grid-area:catalog!important;display:block!important;min-width:0!important;width:auto!important;
+  max-width:none!important;margin:0!important;max-height:calc(100dvh - var(--mobile-sticky-header-height,92px) - 12px)!important;
+  overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;
+ }
+ body.mobile-app-player-landscape #live-view .player-section #player-wrap{
+  position:relative!important;inset:auto!important;transform:none!important;z-index:2!important;
+  display:block!important;width:100%!important;height:auto!important;min-height:0!important;
+  max-height:none!important;aspect-ratio:16/9!important;flex:none!important;
+  margin:6px 0 8px!important;overflow:hidden!important;
+ }
+ body.mobile-app-player-landscape #live-view .player-section #player-wrap>video{
+  display:block!important;width:100%!important;height:100%!important;min-height:0!important;
+  max-height:none!important;object-fit:contain!important;
+ }
+ body.mobile-app-player-landscape #live-view .channels-section #channels{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:6px!important;max-height:none!important;overflow:visible!important;
+ }
+}
+@media (orientation:portrait), (min-height:601px){
+ body.mobile-app-player-landscape #live-view.watch-layout:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"player" "catalog"!important}
+}

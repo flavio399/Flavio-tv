@@ -602,3 +602,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .catalog-source-notice.is-unavailable{background:#3b1c22;border:1px solid #a94b57;color:#ffd9de}
 .catalog-source-notice.is-ready{background:#123b2c;border:1px solid #328b63;color:#d5ffea}
 .catalog-detail-content .detail-poster{display:block;width:100%;max-width:340px;max-height:220px;object-fit:contain;margin:14px auto;border-radius:10px}
+
+/* Importador de listas públicas M3U */
+.public-playlists-panel{margin:0 0 16px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#091728}
+.public-playlists-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.public-playlists-heading h3{margin:2px 0 8px}
+.public-playlists-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.public-playlists-actions .button{min-height:38px}
+#public-playlist-status{margin:8px 0 0;line-height:1.45}
+@media(max-width:600px){.public-playlists-actions{display:grid;grid-template-columns:1fr}.public-playlists-actions .button{width:100%}}

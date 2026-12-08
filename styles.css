@@ -785,3 +785,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   object-fit:contain!important;background:#020817!important;
  }
 }
+
+/* Player móvel acima apenas da grade; controles de gerenciamento permanecem antes dele */
+@media(max-width:760px){
+ body.mobile-app-player-sticky #live-view.watch-layout:not([hidden])>.channels-section>#player-wrap{
+  position:sticky!important;top:var(--mobile-sticky-header-height,232px)!important;
+  left:auto!important;right:auto!important;transform:none!important;
+  z-index:60!important;isolation:isolate!important;display:block!important;
+  box-sizing:border-box!important;width:100%!important;height:300px!important;
+  min-height:300px!important;max-height:300px!important;aspect-ratio:auto!important;
+  flex:0 0 300px!important;margin:0 0 14px!important;padding:0!important;
+  background:#020817!important;opacity:1!important;overflow:hidden!important;
+  border:2px solid #168cff!important;border-radius:0 0 12px 12px!important;
+  box-shadow:0 8px 24px #000!important;
+ }
+ body.mobile-app-player-sticky #live-view.watch-layout:not([hidden])>.channels-section>#player-wrap>video{
+  position:relative!important;z-index:1!important;display:block!important;
+  width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;
+  object-fit:contain!important;background:#020817!important;
+ }
+}

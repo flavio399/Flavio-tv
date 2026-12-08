@@ -731,3 +731,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   font-size: 10px;
   font-weight: 800;
 }
+
+/* Ao selecionar um canal, o player retorna à área visível sem ficar sob o cabeçalho fixo. */
+#live-view #player-wrap { scroll-margin-top: 88px; }

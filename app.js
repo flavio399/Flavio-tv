@@ -302,6 +302,55 @@
   const brazucaSearch = $("brazuca-catalog-search");
   const brazucaCategory = $("brazuca-catalog-category");
   const brazucaType = $("brazuca-catalog-type");
+  let brazucaDetailDialog = null;
+  function isBrazucaHttpUrl(value) {
+    try { const parsed = new URL(value); return parsed.protocol === "http:" || parsed.protocol === "https:"; }
+    catch (_) { return false; }
+  }
+  function ensureBrazucaDetailDialog() {
+    if (brazucaDetailDialog) return brazucaDetailDialog;
+    brazucaDetailDialog = document.createElement("dialog");
+    brazucaDetailDialog.className = "catalog-detail-dialog";
+    brazucaDetailDialog.innerHTML = '<div class="catalog-detail-content"><button type="button" class="button button-outline detail-close">← Fechar detalhes</button><div class="brazuca-detail-body"></div></div>';
+    document.body.append(brazucaDetailDialog);
+    brazucaDetailDialog.querySelector("button").addEventListener("click", () => brazucaDetailDialog.close());
+    return brazucaDetailDialog;
+  }
+  function openBrazucaDetails(item) {
+    const dialog = ensureBrazucaDetailDialog();
+    const body = dialog.querySelector(".brazuca-detail-body");
+    body.replaceChildren();
+    const heading = document.createElement("h2"); heading.textContent = item.name || "Item sem título";
+    const category = document.createElement("p"); category.textContent = "Categoria: " + (item.category || "Sem categoria");
+    const kind = document.createElement("p"); kind.textContent = "Tipo de fonte: " + (item.sourceType || "não identificado");
+    const note = document.createElement("p"); note.className = "muted small";
+    note.textContent = item.playable ? "Este item possui um endereço de mídia direta compatível com o player." :
+      item.sourceType === "resolvedor Kodi" ? "Este item é um identificador interno do Kodi. Não é um endereço de vídeo e não pode ser reproduzido diretamente pelo navegador." :
+      "Este item não foi identificado como endereço de mídia direta. A disponibilidade depende da fonte original.";
+    body.append(heading, category, kind, note);
+    if (isBrazucaHttpUrl(item.logo || "")) {
+      const image = document.createElement("img"); image.src = item.logo; image.alt = ""; image.className = "detail-poster"; body.prepend(image);
+    }
+    if (isBrazucaHttpUrl(item.source || "")) {
+      const copy = document.createElement("button"); copy.type = "button"; copy.className = "button button-outline"; copy.textContent = "Copiar endereço da fonte";
+      copy.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(item.source); copy.textContent = "Endereço copiado"; }
+        catch (_) { copy.textContent = "Não foi possível copiar neste navegador"; }
+      });
+      body.append(copy);
+    }
+    if (item.playable && isBrazucaHttpUrl(item.source || "")) {
+      const play = document.createElement("button"); play.type = "button"; play.className = "button button-primary"; play.textContent = "▶ Reproduzir";
+      play.addEventListener("click", () => {
+        dialog.close();
+        const channel = {id:item.id, name:item.name || "Conteúdo Brazuca", group:item.category || "Brazuca Play", logo:item.logo || "", url:item.source, sources:[{url:item.source,listName:"Brazuca Play"}]};
+        setView("live");
+        playChannel(channel, 0, false, [], false);
+      });
+      body.append(play);
+    }
+    dialog.showModal();
+  }
   function renderBrazucaCatalog() {
     if (!brazucaBrowser || !brazucaGrid) return;
     let catalog;
@@ -343,7 +392,17 @@
       const quality = (item.name.match(/\b(FHD|FULL HD|HD|SD|4K)\b/i) || [])[0];
       const status = document.createElement("small"); status.textContent = item.playable ? "Link direto compatível" : item.sourceType === "resolvedor Kodi" ? "Identificador Kodi · requer fonte compatível" : "Fonte ainda não compatível";
       info.append(name,category,status); if (quality) { const tag=document.createElement("em"); tag.textContent=quality.toUpperCase(); info.append(tag); }
-      card.append(info); fragment.append(card);
+      card.append(info);
+      const actions = document.createElement("div"); actions.className = "brazuca-card-actions";
+      const details = document.createElement("button"); details.type = "button"; details.className = "button button-outline brazuca-open-channel"; details.textContent = "Ver detalhes";
+      details.addEventListener("click", () => openBrazucaDetails(item));
+      actions.append(details);
+      if (item.playable && isBrazucaHttpUrl(item.source || "")) {
+        const play = document.createElement("button"); play.type = "button"; play.className = "button button-primary brazuca-open-channel"; play.textContent = "▶ Reproduzir";
+        play.addEventListener("click", () => openBrazucaDetails(item));
+        actions.append(play);
+      }
+      card.append(actions); fragment.append(card);
     });
     brazucaGrid.append(fragment);
   }

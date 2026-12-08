@@ -805,3 +805,56 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   object-fit:contain!important;background:#020817!important;
  }
 }
+
+/* FLÁVIO TV — otimização do celular em modo paisagem */
+@media (orientation:landscape) and (max-height:600px) and (pointer:coarse){
+ html,body{min-height:100%;overflow-x:hidden}
+ .topbar{
+  min-height:58px!important;height:auto!important;padding:6px 12px!important;
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;
+  grid-template-rows:auto auto!important;align-items:center!important;gap:4px 10px!important;
+ }
+ .topbar .brand{grid-column:1;grid-row:1;font-size:17px!important;gap:7px!important}
+ .topbar .brand-mark{width:32px!important;height:32px!important}
+ .topbar>.button{grid-column:2;grid-row:1;margin:0!important;padding:7px 11px!important;font-size:12px!important;white-space:nowrap}
+ .topbar .main-nav{
+  grid-column:1/-1;grid-row:2;order:initial!important;display:flex!important;
+  flex-wrap:nowrap!important;gap:5px!important;width:100%!important;
+  margin:0!important;padding:2px 0 4px!important;overflow-x:auto!important;
+  overflow-y:hidden!important;scrollbar-width:none!important;white-space:nowrap!important;
+ }
+ .topbar .main-nav::-webkit-scrollbar{display:none}
+ .topbar .nav-tab{flex:0 0 auto!important;padding:6px 10px!important;font-size:12px!important;min-height:32px!important}
+ main{width:calc(100% - 20px)!important;margin:8px auto!important}
+ #live-view.watch-layout:not([hidden]){
+  display:grid!important;grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr)!important;
+  grid-template-areas:"player catalog"!important;gap:12px!important;align-items:start!important;
+ }
+ #live-view.watch-layout>.player-section{grid-area:player!important;min-width:0!important;width:auto!important;margin:0!important;position:sticky!important;top:calc(var(--mobile-sticky-header-height,92px) + 6px)!important}
+ #live-view.watch-layout>.channels-section{grid-area:catalog!important;min-width:0!important;width:auto!important;margin:0!important;max-height:calc(100dvh - 112px)!important;overflow-y:auto!important;overscroll-behavior:contain!important;padding-right:3px!important}
+ #live-view .player-section>.section-heading{margin:0 0 5px!important}
+ #live-view .player-section>.section-heading h2{font-size:15px!important}
+ #live-view .player-section .player-actions{display:flex!important;flex-wrap:wrap!important;gap:5px!important;margin:0 0 6px!important}
+ #live-view .player-section .player-actions .button{width:auto!important;min-height:30px!important;padding:5px 8px!important;font-size:11px!important}
+ #live-view .player-section #player-wrap{position:relative!important;top:auto!important;left:auto!important;right:auto!important;transform:none!important;z-index:2!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:16/9!important;margin:0 0 7px!important}
+ #live-view .player-section #player-wrap>video{width:100%!important;height:100%!important;min-height:0!important;object-fit:contain!important}
+ #live-view .player-section .channel-navigation{display:flex!important;gap:4px!important;align-items:center!important;justify-content:space-between!important}
+ #live-view .player-section .channel-navigation .button{min-height:30px!important;padding:4px 7px!important;font-size:11px!important}
+ #live-view .channels-section .public-playlists-panel{padding:8px!important;margin-bottom:8px!important}
+ #live-view .channels-section .public-playlists-actions{display:flex!important;flex-wrap:wrap!important;gap:4px!important}
+ #live-view .channels-section .public-playlists-actions .button{padding:5px 7px!important;font-size:10px!important}
+ #live-view .channels-section .section-heading{margin:0 0 6px!important}
+ #live-view .channels-section .section-heading h2{font-size:17px!important}
+ #live-view .channels-section .toolbar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important;margin-bottom:6px!important}
+ #live-view .channels-section .toolbar input{grid-column:1/-1!important}
+ #live-view .channels-section .toolbar input,
+ #live-view .channels-section .toolbar select{min-width:0!important;min-height:32px!important;padding:5px 7px!important;font-size:11px!important}
+ #live-view .channels-section .category-actions{display:flex!important;flex-wrap:wrap!important;gap:5px!important;margin:0 0 6px!important}
+ #live-view .channels-section .category-actions .button{width:auto!important;min-height:30px!important;padding:5px 7px!important;font-size:10px!important}
+ #live-view .channels-section #channels{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;max-height:none!important;overflow:visible!important}
+ #live-view .channels-section #channels .channel-card{min-width:0!important;min-height:68px!important;padding:6px!important}
+ #live-view .channels-section #channels .channel-logo{width:42px!important;height:42px!important}
+ #live-view .channels-section #channels .channel-name{font-size:11px!important}
+ #live-view .channels-section #channels .channel-card-actions button{min-width:28px!important;min-height:28px!important;padding:3px!important}
+ footer{padding:12px!important;font-size:11px!important}
+}

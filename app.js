@@ -864,6 +864,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     stopCurrentPlayback();
     els.title.textContent=channel.name; currentChannelId=channel.id; localStorage.setItem("flavio-tv-last-channel-id", channel.id); currentSourceIndex=sourceIndex;
     updateChannelNavigation(); updateSourceButton(); els.empty.style.display="none"; render();
+    // Mantém o player visível quando o usuário escolhe um canal mais abaixo na grade.
+    if (!isFallback && playerWrap) {
+      window.setTimeout(() => {
+        playerWrap.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 80);
+    }
     const source=sources[sourceIndex];
     els.status.textContent=isFallback?"Tentando fonte alternativa...":"Conectando...";
     els.message.textContent="Fonte "+(sourceIndex+1)+" de "+sources.length+": "+(source.listName||"Transmissão");

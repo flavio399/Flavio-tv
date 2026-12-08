@@ -44,7 +44,9 @@
       return;
     }
     const rect = playerPlaceholder.getBoundingClientRect();
-    const shouldFloat = rect.bottom <= 0;
+    // A grade de canais também possui rolagem interna; ao percorrê-la, o player deve flutuar.
+    const channelGridIsScrolling = !!els.channels && els.channels.scrollTop > 0;
+    const shouldFloat = rect.bottom <= 0 || channelGridIsScrolling;
     if (shouldFloat && !playerWrap.classList.contains("is-floating")) {
       playerPlaceholder.style.height = playerWrap.getBoundingClientRect().height + "px";
       playerPlaceholder.style.width = playerWrap.getBoundingClientRect().width + "px";
@@ -53,6 +55,8 @@
   }
   window.addEventListener("scroll", updateFloatingPlayer, { passive: true });
   window.addEventListener("resize", updateFloatingPlayer);
+  // Monitora a rolagem interna da grade, que não dispara o evento window.scroll.
+  els.channels?.addEventListener("scroll", updateFloatingPlayer, { passive: true });
   floatingReturn.addEventListener("click", () => {
     playerPlaceholder.scrollIntoView({ behavior: "smooth", block: "start" });
   });

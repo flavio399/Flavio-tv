@@ -1474,6 +1474,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     $("live-view").hidden = !live;
     $("catalog-view").hidden = !catalog;
     $("play-extra-view").hidden = !playExtra;
+    $("services-view").hidden = view !== "services";
     const mainHero = document.querySelector("main > .hero");
     if (mainHero) mainHero.hidden = view !== "home";
     $("settings-view").hidden = view !== "settings";
@@ -1517,7 +1518,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const button=event.target.closest("[data-view]");
     if(!button || !document.body.contains(button)) return;
     const view=button.dataset.view;
-    if(!["home","live","movies","series","play-extra","events","radio","favorites","settings"].includes(view)) return;
+    if(!["home","live","movies","series","play-extra","services","events","radio","favorites","settings"].includes(view)) return;
     event.preventDefault();
     try {
       setView(view);
@@ -1528,6 +1529,26 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if(message) message.textContent="A seção abriu, mas houve uma falha ao carregar os dados. Atualize a página e tente novamente.";
     }
   },true);
+
+  // Serviços externos: tenta incorporação quando o provedor permite e mantém abertura oficial como alternativa.
+  document.querySelectorAll("[data-service-embed]").forEach(button => {
+    button.addEventListener("click", () => {
+      const panel = $("service-player-panel");
+      const frame = $("service-player-frame");
+      const external = $("service-player-external");
+      const url = button.dataset.serviceUrl;
+      if (!panel || !frame || !external || !url) return;
+      $("service-player-title").textContent = button.dataset.serviceName || "Serviço selecionado";
+      external.href = url;
+      frame.src = url;
+      panel.hidden = false;
+      panel.scrollIntoView({behavior:"smooth", block:"start"});
+    });
+  });
+  $("service-player-close").addEventListener("click", () => {
+    $("service-player-frame").src = "about:blank";
+    $("service-player-panel").hidden = true;
+  });
 
   // Navegação por controle remoto (TV): setas movem o foco, OK ativa e Voltar retorna ao início.
   function remoteFocusableElements() {

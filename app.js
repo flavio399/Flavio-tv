@@ -395,14 +395,28 @@
       card.append(info);
       const actions = document.createElement("div"); actions.className = "brazuca-card-actions";
       const details = document.createElement("button"); details.type = "button"; details.className = "button button-outline brazuca-open-channel"; details.textContent = "Ver detalhes";
-      details.addEventListener("click", () => openBrazucaDetails(item));
+      details.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); openBrazucaDetails(item); });
       actions.append(details);
       if (item.playable && isBrazucaHttpUrl(item.source || "")) {
         const play = document.createElement("button"); play.type = "button"; play.className = "button button-primary brazuca-open-channel"; play.textContent = "▶ Reproduzir";
-        play.addEventListener("click", () => openBrazucaDetails(item));
+        play.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); openBrazucaDetails(item); });
         actions.append(play);
       }
-      card.append(actions); fragment.append(card);
+      card.append(actions);
+      card.tabIndex = 0;
+      card.setAttribute("role", "button");
+      card.setAttribute("aria-label", "Abrir detalhes de " + (item.name || "conteúdo"));
+      card.addEventListener("click", event => {
+        if (event.target.closest("button")) return;
+        openBrazucaDetails(item);
+      });
+      card.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openBrazucaDetails(item);
+        }
+      });
+      fragment.append(card);
     });
     brazucaGrid.append(fragment);
   }

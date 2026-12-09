@@ -1279,6 +1279,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     "flavio-tv-proxy", "flavio-tv-brazuca-catalog", "flavio-tv-last-channel-id",
     "flavio-tv-addons", "flavio-tv-tmdb-key"
   ];
+  // Somente estas chaves são gravadas como JSON. Proxy, último canal e chave TMDB
+  // são textos simples e não devem passar por JSON.parse.
+  const portableJsonKeys = new Set([
+    "flavio-tv-catalog-sort", "flavio-tv-channel-order", "flavio-tv-play-counts",
+    "flavio-tv-brazuca-catalog", "flavio-tv-addons"
+  ]);
   $("export-backup").addEventListener("click", () => {
     if (!lists.length && !channels.length) { alert("Não há listas para exportar."); return; }
     const portableData = {};
@@ -1321,7 +1327,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         if (!portableKeys.includes(key) || typeof optional[key] !== "string") {
           throw new Error("O backup contém uma configuração não reconhecida. Nada foi alterado.");
         }
-        try { JSON.parse(optional[key]); } catch { throw new Error("Uma configuração do backup está corrompida. Nada foi alterado."); }
+        if (portableJsonKeys.has(key)) {
+          try { JSON.parse(optional[key]); } catch { throw new Error("A configuração " + key + " está corrompida. Nada foi alterado."); }
+        }
       }
       if (!confirm("A restauração substituirá as listas, os canais, os favoritos e as configurações incluídas neste backup neste aparelho. Continuar?")) return;
       lists = backup.lists;

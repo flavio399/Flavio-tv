@@ -999,12 +999,19 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.player.removeAttribute("src");
     els.player.load();
   }
-  function playChannel(channel, sourceIndex = 0, isFallback = false, triedChannelIds = [], allowChannelFallback = true) {
-    if (sourceIndex === 0 && !isFallback) {
+  // Engine híbrida: lembra localmente a última fonte que iniciou cada canal.
+  // A preferência é apenas um índice; URLs e credenciais não são duplicadas no armazenamento.
+  const preferredSourceIndexes = load("flavio-tv-preferred-source-indexes", {});
+  function playChannel(channel, sourceIndex = null, isFallback = false, triedChannelIds = [], allowChannelFallback = true) {
+    const sources = channel.sources?.length ? channel.sources : [{url:channel.url,listName:"Fonte principal"}];
+    if (sourceIndex === null) {
+      const remembered = Number(preferredSourceIndexes[channel.id]);
+      sourceIndex = Number.isInteger(remembered) && remembered >= 0 && remembered < sources.length ? remembered : 0;
+    }
+    if ((sourceIndex === 0 || sourceIndex > 0 && !isFallback) && !isFallback && sourceIndex === 0) {
       playCounts[channel.id]=(playCounts[channel.id]||0)+1;
       localStorage.setItem("flavio-tv-play-counts", JSON.stringify(playCounts));
     }
-    const sources = channel.sources?.length ? channel.sources : [{url:channel.url,listName:"Fonte principal"}];
     if (sourceIndex >= sources.length) { els.status.textContent="Todas as fontes falharam"; return; }
     const attempt = ++playbackAttempt;
     const tried = new Set([...triedChannelIds, channel.id]);
@@ -1044,6 +1051,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if(attempt!==playbackAttempt)return;
       if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
       playbackStarted = true;
+      // Memoriza somente após o evento real de reprodução, nunca apenas ao iniciar uma tentativa.
+      preferredSourceIndexes[channel.id] = sourceIndex;
+      try { localStorage.setItem("flavio-tv-preferred-source-indexes", JSON.stringify(preferredSourceIndexes)); } catch (_) {}
       els.status.textContent="Reproduzindo";
       els.message.textContent="Ao vivo · "+(source.listName||"Transmissão");
     };

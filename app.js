@@ -2150,12 +2150,30 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         throw new Error("O conteúdo do backup não é válido.");
       }
       const entries=Object.entries(restored.data);
-      if(entries.some(([key,value])=>!syncStoredKeys.includes(key)||typeof value!=="string")) {
+      if(!entries.length || entries.some(([key,value])=>!syncStoredKeys.includes(key)||typeof value!=="string")) {
         throw new Error("O backup contém dados incompatíveis. Nenhuma configuração foi alterada.");
       }
-      // Só altera o armazenamento depois de validar integralmente o conteúdo descriptografado.
-      syncStoredKeys.forEach(key=>localStorage.removeItem(key));
-      entries.forEach(([key,value])=>localStorage.setItem(key,value));
+      // Verifica os dados centrais antes de tocar no armazenamento local.
+      for(const key of ["flavio-tv-lists","flavio-tv-channels","flavio-tv-favorites"]) {
+        const entry=restored.data[key];
+        if(typeof entry!=="string" || !Array.isArray(JSON.parse(entry))) {
+          throw new Error("O backup está incompleto ou inválido ("+key+"). Os dados atuais foram preservados.");
+        }
+      }
+      // Mantém uma cópia em memória para restaurar o estado anterior se o navegador negar alguma gravação.
+      const previous=Object.fromEntries(syncStoredKeys.map(key=>[key,localStorage.getItem(key)]));
+      try {
+        syncStoredKeys.forEach(key=>localStorage.removeItem(key));
+        entries.forEach(([key,value])=>localStorage.setItem(key,value));
+      } catch(storageError) {
+        syncStoredKeys.forEach(key=>{
+          try {
+            if(previous[key]===null) localStorage.removeItem(key);
+            else localStorage.setItem(key,previous[key]);
+          } catch(_) {}
+        });
+        throw new Error("Não foi possível gravar o backup neste dispositivo. Os dados anteriores foram restaurados.");
+      }
       syncMessage("Backup restaurado. Atualizando o FLÁVIO TV...");
       location.reload();
     } catch(error) {syncMessage(error.name==="OperationError"?"Senha de criptografia incorreta ou backup danificado.":(error.message||"Não foi possível baixar o backup."),true);}

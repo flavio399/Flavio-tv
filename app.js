@@ -1934,14 +1934,16 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const view=button.dataset.view;
     if(!["home","live","movies","series","play-extra","services","megaflix","events","radio","favorites","settings"].includes(view)) return;
     event.preventDefault();
-    // MegaFlix: evita a página intermediária com pop-ups e abre o APK diretamente.
-    // Android e TV Box Android recebem o mesmo instalador APK; Windows mantém o app local.
+    // MegaFlix: tenta abrir o app Android já instalado pelo package id confirmado.
+    // Se o Android não reconhecer a intent, oferece a página oficial como alternativa.
     if (view === "megaflix") {
       const ua = navigator.userAgent || "";
       const isAndroid = /Android/i.test(ua);
       const isIOS = /iPhone|iPad|iPod/i.test(ua);
       if (isAndroid) {
-        window.location.href = "https://file.themegaflix.net.br/MegaFlix.apk";
+        const fallback = "https://themegaflix.net.br/";
+        const intentUrl = "intent://launch/#Intent;scheme=megaflix;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=site.megaflixapp;S.browser_fallback_url=" + encodeURIComponent(fallback) + ";end";
+        window.location.href = intentUrl;
         return;
       }
       if (isIOS) {

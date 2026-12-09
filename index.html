@@ -20,6 +20,7 @@
       <button class="nav-tab" data-view="movies" type="button">▧ On Demand</button>
       <button class="nav-tab" data-view="play-extra" type="button">▶ PLAY EXTRA</button>
       <button class="nav-tab" data-view="services" type="button">▣ Serviços</button>
+      <button class="nav-tab" data-view="megaflix" type="button">▶ MegaFlix</button>
       <button class="nav-tab" data-view="events" type="button">⚽ Eventos</button>
       <button class="nav-tab" data-view="radio" type="button">♫ Rádios</button>
       <button class="nav-tab" data-view="favorites" type="button">★ Favoritos</button>
@@ -171,6 +172,16 @@
         <a id="service-player-external" class="button button-primary" href="https://pluto.tv/br/" target="_blank" rel="noopener noreferrer">Abrir serviço oficial em nova aba ↗</a>
       </section>
     </section>
+    <section id="megaflix-view" class="catalog-view" hidden>
+      <div class="section-heading"><div><p class="eyebrow">APLICATIVO EXTERNO</p><h2>MEGAFLIX</h2></div><span class="count">Acesso ao aplicativo</span></div>
+      <section class="addon-settings">
+        <h3>Seu MegaFlix para Windows</h3>
+        <p class="muted">Esta área é um acesso informativo ao MegaFlix que você já possui instalado no Windows. Por segurança, uma página web não pode executar diretamente um arquivo .EXE do computador.</p>
+        <p class="muted small"><strong>No computador Windows:</strong> abra o atalho do MegaFlix na área de trabalho ou localize MegaFlix.exe na pasta onde foi instalado.</p>
+        <p class="muted small"><strong>No Android, iPhone e TV:</strong> a versão Windows (.EXE) não é compatível. Será necessária uma versão própria para o dispositivo ou um acesso web oficial, caso o desenvolvedor disponibilize.</p>
+        <p class="muted small">O FLÁVIO TV continua funcionando normalmente. Esta seção não importa catálogo, não copia vídeos e não altera suas listas.</p>
+      </section>
+    </section>
     <div class="watch-layout" id="live-view" hidden>
 <section class="player-section">
       <div class="section-heading"><div><p class="eyebrow">REPRODUÇÃO</p><h2 id="now-title">Selecione um canal</h2></div><span id="player-status" class="status">Aguardando canal</span></div>
@@ -271,6 +282,6 @@
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/dashjs@4.7.4/dist/dash.all.min.js"></script>
   <script src="./engine/provider-adapters.js?v=20261209-sync2"></script>
-  <script src="./app.js?v=20261209-sync2"></script>
+  <script src="./app.js?v=20261209-megaflix1"></script>
 </body>
 </html>

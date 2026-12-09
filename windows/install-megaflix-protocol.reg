@@ -1,0 +1,12 @@
+Windows Registry Editor Version 5.00
+
+[HKEY_CURRENT_USER\Software\Classes\megaflix-local]
+@="URL:Protocolo local do MegaFlix"
+"URL Protocol"=""
+
+[HKEY_CURRENT_USER\Software\Classes\megaflix-local\shell]
+
+[HKEY_CURRENT_USER\Software\Classes\megaflix-local\shell\open]
+
+[HKEY_CURRENT_USER\Software\Classes\megaflix-local\shell\open\command]
+@="\"C:\\Users\\flavio.loureiro\\AppData\\Local\\Programs\\megaflixapp\\MegaFlix.exe\" \"%1\""

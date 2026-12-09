@@ -73,6 +73,8 @@
   let dash = null;
   let currentChannelId = null;
   let currentSourceIndex = 0;
+  // Guarda o último canal que realmente iniciou para restaurá-lo se a nova seleção falhar.
+  let lastSuccessfulPlayback = null;
   // Player flutuante: mantém o vídeo acessível enquanto a grade de canais é percorrida.
   const playerPlaceholder = document.createElement("div");
   playerPlaceholder.id = "player-wrap-placeholder";
@@ -1002,7 +1004,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   // Engine híbrida: lembra localmente a última fonte que iniciou cada canal.
   // A preferência é apenas um índice; URLs e credenciais não são duplicadas no armazenamento.
   const preferredSourceIndexes = load("flavio-tv-preferred-source-indexes", {});
-  async function playChannel(channel, sourceIndex = null, isFallback = false, triedChannelIds = [], allowChannelFallback = true) {
+  async function playChannel(channel, sourceIndex = null, isFallback = false, triedChannelIds = [], allowChannelFallback = false) {
     const isNewChannelPlay = sourceIndex === null && !isFallback;
     const sources = channel.sources?.length ? channel.sources : [{url:channel.url,listName:"Fonte principal"}];
     if (sourceIndex === null) {
@@ -1033,16 +1035,18 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         els.message.textContent="A fonte "+(sourceIndex+1)+" não respondeu. Testando a próxima fonte.";
         setTimeout(()=>{if(attempt===playbackAttempt)playChannel(channel,sourceIndex+1,true,[...tried]);},500);
       } else {
-        const candidates = allowChannelFallback ? channels.filter(item => !isAdultChannel(item) && !tried.has(item.id)) : [];
-        if (candidates.length) {
-          const currentIndex = channels.findIndex(item => item.id === channel.id);
-          const nextChannel = channels.slice(currentIndex + 1).find(item => candidates.some(candidate => candidate.id === item.id)) || candidates[0];
-          els.status.textContent="Canal indisponível; tentando outro...";
-          els.message.textContent=channel.name+" não iniciou. Testando "+nextChannel.name+".";
-          setTimeout(()=>{if(attempt===playbackAttempt)playChannel(nextChannel,0,true,[...tried]);},500);
+        const previous = lastSuccessfulPlayback;
+        if (previous && previous.channel.id !== channel.id) {
+          els.status.textContent="Canal indisponível; restaurando o anterior...";
+          els.message.textContent=channel.name+" não iniciou. Voltando para "+previous.channel.name+".";
+          setTimeout(()=>{
+            if (attempt === playbackAttempt) {
+              playChannel(previous.channel, previous.sourceIndex, true, [], false);
+            }
+          },500);
         } else {
-          els.status.textContent="Nenhum canal conseguiu iniciar";
-          els.message.textContent="As fontes e os canais disponíveis foram testados. Escolha outro canal ou tente novamente mais tarde.";
+          els.status.textContent="Canal indisponível";
+          els.message.textContent="Nenhuma fonte deste canal iniciou. Verifique os endereços ou tente novamente mais tarde.";
         }
       }
     };
@@ -1051,6 +1055,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if(attempt!==playbackAttempt)return;
       if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
       playbackStarted = true;
+      lastSuccessfulPlayback = {channel, sourceIndex};
       // Memoriza somente após o evento real de reprodução, nunca apenas ao iniciar uma tentativa.
       preferredSourceIndexes[channel.id] = sourceIndex;
       try { localStorage.setItem("flavio-tv-preferred-source-indexes", JSON.stringify(preferredSourceIndexes)); } catch (_) {}

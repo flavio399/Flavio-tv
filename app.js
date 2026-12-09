@@ -1204,10 +1204,24 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   });
   const homeImport = $("import-backup-home");
   if (homeImport) homeImport.addEventListener("click", () => $("backup-file").click());
-  // Backup portátil: os dados ficam neste aparelho até serem exportados/importados.
+  // Backup portátil compatível com versões anteriores (v1) e completo para as chaves locais conhecidas (v2).
+  const portableKeys = [
+    "flavio-tv-catalog-sort", "flavio-tv-channel-order", "flavio-tv-play-counts",
+    "flavio-tv-proxy", "flavio-tv-brazuca-catalog", "flavio-tv-last-channel-id",
+    "flavio-tv-addons", "flavio-tv-tmdb-key"
+  ];
   $("export-backup").addEventListener("click", () => {
     if (!lists.length && !channels.length) { alert("Não há listas para exportar."); return; }
-    const backup = { app: "FLAVIO-TV", version: 1, exportedAt: new Date().toISOString(), lists, channels, favorites: [...favorites], categoryNames, adultPasswordHash };
+    const portableData = {};
+    portableKeys.forEach(key => {
+      const raw = localStorage.getItem(key);
+      if (raw !== null) portableData[key] = raw;
+    });
+    const backup = {
+      app: "FLAVIO-TV", version: 2, exportedAt: new Date().toISOString(),
+      lists, channels, favorites: [...favorites], categoryNames, adultPasswordHash,
+      portableData
+    };
     const blob = new Blob([JSON.stringify(backup, null, 2)], {type:"application/json"});
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -1221,13 +1235,35 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (!file) return;
     try {
       const backup = JSON.parse(await file.text());
-      if (backup.app !== "FLAVIO-TV" || backup.version !== 1 ||
+      if (backup.app !== "FLAVIO-TV" || ![1, 2].includes(backup.version) ||
           !Array.isArray(backup.lists) || !Array.isArray(backup.channels) ||
-          !Array.isArray(backup.favorites)) throw new Error("Este arquivo não é um backup válido do FLÁVIO TV.");
-      if (!confirm("A restauração substituirá as listas, os canais e os favoritos deste aparelho. Continuar?")) return;
-      lists = backup.lists; channels = backup.channels.map(channel=>({...channel,sources:channel.sources?.length?channel.sources:[{url:channel.url,listId:channel.listId,listName:backup.lists.find(item=>item.id===channel.listId)?.name||"Fonte"}]})); favorites = new Set(backup.favorites); categoryNames = backup.categoryNames || {}; adultPasswordHash = backup.adultPasswordHash || "";
-      save(); render();
-      alert("Backup restaurado. Seus canais já estão disponíveis na lista.");
+          !Array.isArray(backup.favorites) ||
+          (backup.version === 2 && (!backup.portableData || typeof backup.portableData !== "object" || Array.isArray(backup.portableData)))) {
+        throw new Error("Este arquivo não é um backup válido do FLÁVIO TV.");
+      }
+      if (backup.lists.some(item => !item || typeof item !== "object" || !item.id) ||
+          backup.channels.some(item => !item || typeof item !== "object" || !item.id || typeof item.url !== "string") ||
+          backup.favorites.some(item => typeof item !== "string")) {
+        throw new Error("O backup contém listas, canais ou favoritos em formato inválido. Nada foi alterado.");
+      }
+      const optional = backup.portableData || {};
+      for (const key of Object.keys(optional)) {
+        if (!portableKeys.includes(key) || typeof optional[key] !== "string") {
+          throw new Error("O backup contém uma configuração não reconhecida. Nada foi alterado.");
+        }
+        try { JSON.parse(optional[key]); } catch { throw new Error("Uma configuração do backup está corrompida. Nada foi alterado."); }
+      }
+      if (!confirm("A restauração substituirá as listas, os canais, os favoritos e as configurações incluídas neste backup neste aparelho. Continuar?")) return;
+      lists = backup.lists;
+      channels = backup.channels.map(channel=>({...channel,sources:channel.sources?.length?channel.sources:[{url:channel.url,listId:channel.listId,listName:backup.lists.find(item=>item.id===channel.listId)?.name||"Fonte"}]}));
+      favorites = new Set(backup.favorites);
+      categoryNames = backup.categoryNames && typeof backup.categoryNames === "object" && !Array.isArray(backup.categoryNames) ? backup.categoryNames : {};
+      adultPasswordHash = typeof backup.adultPasswordHash === "string" ? backup.adultPasswordHash : "";
+      save();
+      Object.entries(optional).forEach(([key,value]) => localStorage.setItem(key,value));
+      render();
+      alert("Backup restaurado. As listas e configurações incluídas já estão disponíveis neste aparelho.");
+      if (Object.keys(optional).length) location.reload();
     } catch (error) { alert(error.message || "Não foi possível ler o backup."); }
     finally { event.target.value = ""; }
   });

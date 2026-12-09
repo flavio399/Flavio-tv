@@ -1008,7 +1008,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const remembered = Number(preferredSourceIndexes[channel.id]);
       sourceIndex = Number.isInteger(remembered) && remembered >= 0 && remembered < sources.length ? remembered : 0;
     }
-    if ((sourceIndex === 0 || sourceIndex > 0 && !isFallback) && !isFallback && sourceIndex === 0) {
+    if (sourceIndex === 0 && !isFallback) {
       playCounts[channel.id]=(playCounts[channel.id]||0)+1;
       localStorage.setItem("flavio-tv-play-counts", JSON.stringify(playCounts));
     }

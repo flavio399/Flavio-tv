@@ -1698,11 +1698,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     channelMode = view === "events" ? "events" : view === "radio" ? "radio" : "all";
     $("home-view").hidden = view !== "home";
     $("live-view").hidden = !live;
-    updateFloatingPlayer();
     $("catalog-view").hidden = !catalog;
     $("play-extra-view").hidden = !playExtra;
     $("services-view").hidden = view !== "services";
     $("megaflix-view").hidden = view !== "megaflix";
+    // Atualiza o player flutuante somente depois de trocar a visibilidade das seções.
+    // Assim, uma falha no player não impede a abertura de MegaFlix ou dos demais menus.
+    try { updateFloatingPlayer(); } catch (error) {
+      console.warn("Não foi possível atualizar o player flutuante ao trocar de seção:", error);
+    }
     const mainHero = document.querySelector("main > .hero");
     if (mainHero) mainHero.hidden = view !== "home";
     $("settings-view").hidden = view !== "settings";

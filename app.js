@@ -304,7 +304,7 @@
         failed++;
         const message=String(error?.message||"Falha de acesso");
         failures.push(account.host+" ("+account.expiry+"): "+message);
-        if (/CORS|Worker/i.test(message)) {
+        if (/CORS|bloqueou a importação pelo navegador|Failed to fetch|NetworkError|Load failed|Não foi possível acessar o Worker/i.test(message)) {
           needsCorsProxy=true;
           break;
         }
@@ -314,8 +314,9 @@
     }
     accounts.forEach(account => { account.url = ""; });
     if (!merged.length) {
-      const suffix=needsCorsProxy?" Configure o Worker CORS do FLÁVIO TV em Configurações e tente novamente.":"";
-      throw new Error("Nenhuma playlist foi importada. "+failed+" acessos não retornaram canais."+suffix);
+      const suffix=needsCorsProxy?" Confira o endereço no campo “Serviço intermediário CORS” da janela Adicionar lista e tente novamente.":"";
+      const diagnostic=failures.slice(0,3).join(" | ");
+      throw new Error("Nenhuma playlist foi importada. "+failed+" acessos não retornaram canais."+suffix+(diagnostic?" Detalhes: "+diagnostic:""));
     }
     const uniqueCount=new Set(merged.map(channel=>channelKey(channel))).size;
     lists.push({
@@ -851,7 +852,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     } finally {
       clearTimeout(timeout);
     }
-    if (!response.ok) throw new Error("Falha ao acessar a lista (HTTP "+response.status+"). Confira se o Worker aceita GET e o parâmetro ?url=.");
+    if (!response.ok) {
+      let detail = "";
+      try { detail = await response.text(); } catch (_) {}
+      detail = String(detail).replace(/\s+/g," ").replace(/([?&]username=)[^&\s]+/ig,"$1[oculto]").replace(/([?&]password=)[^&\s]+/ig,"$1[oculto]").slice(0,180);
+      throw new Error("Falha ao acessar a lista (HTTP "+response.status+"). "+(detail || "O servidor ou Worker recusou a consulta."));
+    }
     return response.text();
   }
   function renderLiveDashboard() {

@@ -1934,6 +1934,25 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const view=button.dataset.view;
     if(!["home","live","movies","series","play-extra","services","megaflix","events","radio","favorites","settings"].includes(view)) return;
     event.preventDefault();
+    // MegaFlix: encaminha cada aparelho para a página de instalação correspondente.
+    // Windows mantém a integração com o aplicativo local já configurada.
+    if (view === "megaflix") {
+      const ua = navigator.userAgent || "";
+      const isAndroid = /Android/i.test(ua);
+      const isAndroidTv = /Android TV|GoogleTV|AFT[A-Z0-9]*|Fire TV|SmartTV/i.test(ua) ||
+        (isAndroid && !/Mobile/i.test(ua) && window.innerWidth > 900);
+      const isAndroidPhone = isAndroid && !isAndroidTv &&
+        (/Mobile/i.test(ua) || (window.matchMedia("(pointer: coarse)").matches && window.innerWidth <= 900));
+      const isIOS = /iPhone|iPad|iPod/i.test(ua);
+      let megaFlixUrl = "";
+      if (isAndroidTv) megaFlixUrl = "https://themegaflix.net.br/tv/";
+      else if (isAndroidPhone || isIOS) megaFlixUrl = "https://themegaflix.net.br/";
+      else if (!/Windows NT/i.test(ua)) megaFlixUrl = "https://themegaflix.net.br/";
+      if (megaFlixUrl) {
+        window.open(megaFlixUrl, "_blank", "noopener,noreferrer");
+        return;
+      }
+    }
     try {
       setView(view);
       window.scrollTo({top:0,behavior:"smooth"});

@@ -9,4 +9,4 @@ Windows Registry Editor Version 5.00
 [HKEY_CURRENT_USER\Software\Classes\megaflix-local\shell\open]
 
 [HKEY_CURRENT_USER\Software\Classes\megaflix-local\shell\open\command]
-@="\"C:\\Users\\flavio.loureiro\\AppData\\Local\\Programs\\megaflixapp\\MegaFlix.exe\" \"%1\""
+@="\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -STA -File \"C:\\Users\\flavio.loureiro\\AppData\\Local\\Programs\\megaflixapp\\launch-megaflix.ps1\" \"%1\""

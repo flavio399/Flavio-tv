@@ -1,17 +1,16 @@
 # Integração MegaFlix no Windows
 
-Esta integração permite que o FLÁVIO TV solicite ao Windows a abertura do MegaFlix já instalado no computador.
+Esta integração abre o MegaFlix instalado pelo FLÁVIO TV e exibe um aviso temporário sobre a tela cheia: **Para fechar o MegaFlix, pressione ALT + F4**.
 
-## Instalação
+## Instalação ou atualização
 
-1. Baixe `install-megaflix-protocol.reg`.
-2. Dê dois cliques no arquivo e confirme a importação no Registro do Windows.
-3. Volte ao FLÁVIO TV e clique em **Abrir MegaFlix instalado**.
-4. Se o navegador pedir autorização para abrir um aplicativo externo, confirme.
+1. Baixe o arquivo `launch-megaflix.ps1` desta pasta.
+2. Salve uma cópia em:
+   `C:\Users\flavio.loureiro\AppData\Local\Programs\megaflixapp\launch-megaflix.ps1`
+3. Baixe e execute `install-megaflix-protocol.reg`, confirmando a importação no Registro do Windows.
+4. No FLÁVIO TV, clique em **Abrir MegaFlix instalado**.
 
-O registro associa o protocolo `megaflix-local://` ao executável:
-
-`C:\Users\flavio.loureiro\AppData\Local\Programs\megaflixapp\MegaFlix.exe`
+O aviso aparece no alto da tela por 10 segundos. Ele não recebe cliques, para não bloquear os controles do MegaFlix. Use ALT + F4 para fechar o aplicativo.
 
 ## Remoção
 
@@ -19,8 +18,8 @@ Execute `uninstall-megaflix-protocol.reg` para remover somente a associação do
 
 ## Limitações
 
-- Funciona somente no Windows e no caminho de instalação indicado.
-- Não copia, modifica nem redistribui arquivos do MegaFlix.
+- Funciona no Windows e no caminho de instalação indicado.
+- O aviso é uma janela auxiliar do Windows; não altera o programa original MegaFlix.
 - Não incorpora o catálogo nem o player do MegaFlix ao FLÁVIO TV.
-- Se o executável mudar de local, a associação deverá ser atualizada.
+- Se o executável ou o perfil do Windows mudar de local, os caminhos deverão ser atualizados.
 - Use somente software e conteúdo aos quais você tenha direito de acesso.

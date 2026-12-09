@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icons/flavio-tv.svg">
   <link rel="apple-touch-icon" href="./icons/flavio-tv.svg">
-  <link rel="stylesheet" href="./styles.css?v=20261208-landscape9">
+  <link rel="stylesheet" href="./styles.css?v=20261209-hybrid-quarantine1">
   <title>FLÁVIO TV</title>
 </head>
 <body>
@@ -24,11 +24,12 @@
       <button class="nav-tab" data-view="events" type="button">⚽ Eventos</button>
       <button class="nav-tab" data-view="radio" type="button">♫ Rádios</button>
       <button class="nav-tab" data-view="favorites" type="button">★ Favoritos</button>
-      <button class="nav-tab" data-view="settings" type="button">⚙ Configurações</button>
+      <button class="nav-tab admin-only" data-view="settings" type="button">⚙ Administração</button>
       <a class="nav-tab" href="https://web.whatsapp.com/" aria-label="Abrir WhatsApp Web">☏ WhatsApp</a>
     </nav>
     <button id="install-app" class="button button-outline" type="button" hidden>＋ Instalar aplicativo</button>
-    <button id="add-list-top" class="button button-primary">＋ Adicionar lista</button>
+    <button id="admin-mode-toggle" class="button button-outline" type="button" aria-pressed="false">⚙ Administração</button>
+    <button id="add-list-top" class="button button-primary admin-only">＋ Adicionar lista</button>
   </header>
   <main>
     <section id="home-view" class="home-view">
@@ -38,6 +39,7 @@
       </div>
       <div class="section-heading"><div><p class="eyebrow">ASSISTA AGORA</p><h2> Canais ao Vivo</h2></div><button class="button button-outline" type="button" data-view="live">Ver todos os canais →</button></div>
       <div id="home-channels" class="home-channel-grid"><div class="empty-state">Adicione uma lista M3U para exibir seus canais aqui.</div></div>
+      <div class="home-transfer-actions"><button id="import-backup-home" class="button button-outline" type="button">↓ Importar backup do PC</button><span class="muted small">Leve para este aparelho a organização preparada no computador.</span></div>
       <div class="section-heading quick-heading"><div><p class="eyebrow">NAVEGAÇÃO</p><h2>Acesso rápido</h2></div></div>
       <div class="quick-links">
         <button class="quick-link quick-live" type="button" data-view="live"><span>▣</span>Ao Vivo</button>
@@ -46,7 +48,7 @@
         <button class="quick-link quick-events" type="button" data-view="events"><span>⚽</span>Eventos</button>
         <button class="quick-link quick-radio" type="button" data-view="radio"><span>♫</span>Rádios</button>
         <button class="quick-link quick-favorites" type="button" data-view="favorites"><span>★</span>Favoritos</button>
-        <button class="quick-link quick-settings" type="button" data-view="settings"><span>⚙</span>Configurações</button>
+        <button class="quick-link quick-settings admin-only" type="button" data-view="settings"><span>⚙</span>Administração</button>
         <a class="quick-link quick-whatsapp" href="https://web.whatsapp.com/" target="_blank" rel="noopener noreferrer"><span>☏</span>WhatsApp</a>
       </div>
     </section>
@@ -55,7 +57,7 @@
         <p class="eyebrow">SEU CENTRO DE ENTRETENIMENTO</p>
         <h1>Assista do seu jeito.</h1>
         <p class="muted">Adicione listas M3U que você tem autorização para utilizar e organize seus canais em um só lugar.</p>
-        <div class="hero-actions"><button id="add-list-hero" class="button button-primary">Adicionar minha lista M3U</button><button id="load-brazil" class="button button-outline">Carregar lista Brasil</button></div>
+        <div class="hero-actions"><button id="add-list-hero" class="button button-primary admin-only">Adicionar minha lista M3U</button><button id="load-brazil" class="button button-outline">Carregar lista Brasil</button></div>
         
       </div>
       <div class="hero-art" aria-hidden="true"><span>▶</span><i></i><i></i><i></i></div>
@@ -215,8 +217,13 @@
         <p id="public-playlist-status" class="muted small" role="status">Escolha uma lista para importar. Nenhuma lista será adicionada automaticamente.</p>
       </div>
       <div class="section-heading"><div><p class="eyebrow">SUA PROGRAMAÇÃO</p><h2 id="channel-section-title">Canais</h2></div><span id="channel-count" class="count">0 canais</span></div>
-      <div class="toolbar"><input id="search" type="search" placeholder="Buscar canal..." aria-label="Buscar canal"><select id="category"><option value="">Todas as categorias</option></select><select id="list-filter"><option value="">Todas as listas</option></select><select id="catalog-sort" aria-label="Ordenar catálogo"><option value="original">Ordem da lista</option><option value="az">Nome: A a Z</option><option value="za">Nome: Z a A</option><option value="popular">Mais acessados</option><option value="favorites">Favoritos primeiro</option><option value="category">Por categoria</option><option value="custom">Personalizar (arrastar canais)</option></select></div><div class="category-actions"><button id="edit-category" class="button button-outline" type="button">✎ Renomear categoria selecionada</button><button id="verify-channels" class="button button-outline" type="button">🔎 Verificar canais</button><button id="export-live-m3u" class="button button-primary" type="button">↓ Exportar canais M3U</button></div><p id="export-m3u-status" class="muted small" role="status">Baixe seus canais ao vivo em um arquivo M3U.</p><div class="category-actions"><button id="adult-mode" class="button button-outline adult-mode" type="button">🔒 ADULTO</button></div>
+      <div class="toolbar"><input id="search" type="search" placeholder="Buscar canal..." aria-label="Buscar canal"><select id="category"><option value="">Todas as categorias</option></select><select id="list-filter"><option value="">Todas as listas</option></select><select id="catalog-sort" aria-label="Ordenar catálogo"><option value="original">Ordem da lista</option><option value="az">Nome: A a Z</option><option value="za">Nome: Z a A</option><option value="popular">Mais acessados</option><option value="favorites">Favoritos primeiro</option><option value="category">Por categoria</option><option value="custom">Personalizar (arrastar canais)</option></select></div><div class="category-actions"><button id="edit-category" class="button button-outline" type="button">✎ Renomear categoria selecionada</button><button id="verify-channels" class="button button-outline" type="button">🔎 Verificar canais</button><button id="toggle-quarantine" class="button button-outline" type="button">🗃 Quarentena (0)</button><button id="export-live-m3u" class="button button-primary" type="button">↓ Exportar canais M3U</button></div><p id="export-m3u-status" class="muted small" role="status">Baixe seus canais ao vivo em um arquivo M3U.</p><div class="category-actions"><button id="adult-mode" class="button button-outline adult-mode" type="button">🔒 ADULTO</button></div>
       <div id="channels" class="channel-grid"><div class="empty-state">Adicione uma lista M3U para carregar seus canais.</div></div>
+      <section id="quarantine-panel" class="addon-settings" hidden>
+        <div class="section-heading"><div><p class="eyebrow">RECUPERAÇÃO</p><h3>Canais em quarentena</h3></div><span id="quarantine-count" class="count">0 canais</span></div>
+        <p class="muted small">Canais movidos para cá ficam guardados neste dispositivo. Você pode restaurá-los ou excluí-los definitivamente.</p>
+        <div id="quarantine-list" class="channel-grid"><div class="empty-state">A quarentena está vazia.</div></div>
+      </section>
     </section>
   </div>
     <section id="settings-view" class="lists-section" hidden>
@@ -285,7 +292,7 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/dashjs@4.7.4/dist/dash.all.min.js"></script>
-  <script src="./app.js?v=20261209-player-recovery1"></script>
+  <script src="./app.js?v=20261209-hybrid-quarantine1"></script>
   <script>
     (() => {
       const tab = document.querySelector('.main-nav [data-view="megaflix"]');

@@ -1016,3 +1016,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   z-index:35!important;
  }
 }
+
+
+/* FLÁVIO TV — experiência de consumo por padrão; administração separada no desktop */
+body:not(.admin-mode) .admin-only,
+body:not(.admin-mode) #settings-view,
+body:not(.admin-mode) #live-view .category-actions:not(:has(#adult-mode)),
+body:not(.admin-mode) #live-view #edit-category,
+body:not(.admin-mode) #live-view #verify-channels,
+body:not(.admin-mode) #live-view #export-live-m3u,
+body:not(.admin-mode) #live-view #export-m3u-status { display:none!important; }
+.home-transfer-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:22px 0 8px;padding:14px 16px;border:1px solid #24415f;border-radius:14px;background:#0b1b30}
+.home-transfer-actions .small{margin:0}
+#admin-mode-toggle{white-space:nowrap}
+@media(max-width:760px),(pointer:coarse){
+  #admin-mode-toggle{display:none!important}
+  body.admin-mode .admin-only{display:none!important}
+}

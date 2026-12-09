@@ -36,7 +36,7 @@
   async function resolveSource(source, context = {}) {
     if (!source || typeof source !== "object") throw new Error("Fonte ausente.");
     if (!source.providerId) {
-      return { ...source, url: validateMediaUrl(source.url) };
+      return { ...source };
     }
     const resolver = adapters.get(String(source.providerId));
     if (!resolver) throw new Error("O provedor '" + source.providerId + "' não está instalado/configurado.");

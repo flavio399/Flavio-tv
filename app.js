@@ -2043,7 +2043,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   const syncSessionKey = "flavio-tv-sync-session";
   const syncStoredKeys = [
     "flavio-tv-lists","flavio-tv-channels","flavio-tv-favorites","flavio-tv-catalog-sort","flavio-tv-channel-order","flavio-tv-play-counts",
-    "flavio-tv-category-names","flavio-tv-adult-password-hash",
+    "flavio-tv-category-names","flavio-tv-adult-password-hash","flavio-tv-last-channel-id",
+    "flavio-tv-preferred-source-indexes","flavio-tv-brazuca-catalog",
     "flavio-tv-addons","flavio-tv-tmdb-key","flavio-tv-proxy"
   ];
   const syncEmail = $("sync-email"), syncPassword = $("sync-login-password");
@@ -2145,9 +2146,16 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if(!rows.length) throw new Error("Ainda não existe backup para esta conta. Envie primeiro pelo dispositivo que contém seus dados.");
       syncMessage("Descriptografando backup...");
       const restored=await decryptSyncPayload(rows[0].payload,pass);
-      if(restored.format!=="flavio-tv-sync-v1"||!restored.data) throw new Error("O conteúdo do backup não é válido.");
+      if(restored.format!=="flavio-tv-sync-v1"||!restored.data||typeof restored.data!=="object"||Array.isArray(restored.data)) {
+        throw new Error("O conteúdo do backup não é válido.");
+      }
+      const entries=Object.entries(restored.data);
+      if(entries.some(([key,value])=>!syncStoredKeys.includes(key)||typeof value!=="string")) {
+        throw new Error("O backup contém dados incompatíveis. Nenhuma configuração foi alterada.");
+      }
+      // Só altera o armazenamento depois de validar integralmente o conteúdo descriptografado.
       syncStoredKeys.forEach(key=>localStorage.removeItem(key));
-      Object.entries(restored.data).forEach(([key,value])=>{if(syncStoredKeys.includes(key)&&typeof value==="string")localStorage.setItem(key,value);});
+      entries.forEach(([key,value])=>localStorage.setItem(key,value));
       syncMessage("Backup restaurado. Atualizando o FLÁVIO TV...");
       location.reload();
     } catch(error) {syncMessage(error.name==="OperationError"?"Senha de criptografia incorreta ou backup danificado.":(error.message||"Não foi possível baixar o backup."),true);}

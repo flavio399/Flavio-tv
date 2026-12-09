@@ -1003,12 +1003,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   // A preferência é apenas um índice; URLs e credenciais não são duplicadas no armazenamento.
   const preferredSourceIndexes = load("flavio-tv-preferred-source-indexes", {});
   function playChannel(channel, sourceIndex = null, isFallback = false, triedChannelIds = [], allowChannelFallback = true) {
+    const isNewChannelPlay = sourceIndex === null && !isFallback;
     const sources = channel.sources?.length ? channel.sources : [{url:channel.url,listName:"Fonte principal"}];
     if (sourceIndex === null) {
       const remembered = Number(preferredSourceIndexes[channel.id]);
       sourceIndex = Number.isInteger(remembered) && remembered >= 0 && remembered < sources.length ? remembered : 0;
     }
-    if (sourceIndex === 0 && !isFallback) {
+    if (isNewChannelPlay) {
       playCounts[channel.id]=(playCounts[channel.id]||0)+1;
       localStorage.setItem("flavio-tv-play-counts", JSON.stringify(playCounts));
     }

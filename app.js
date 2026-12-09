@@ -60,6 +60,7 @@
   document.querySelectorAll(".nav-tab").forEach(tab=>tab.addEventListener("click",()=>requestAnimationFrame(syncLivePlayerVisibility)));
   let lists = load("flavio-tv-lists", []);
   let channels = load("flavio-tv-channels", []);
+  let quarantinedChannels = load("flavio-tv-quarantine", []);
   let favorites = new Set(load("flavio-tv-favorites", []));
   let catalogSort = load("flavio-tv-catalog-sort", "original");
   const sortControl = $("catalog-sort");
@@ -174,6 +175,7 @@
   function save() {
     localStorage.setItem("flavio-tv-lists", JSON.stringify(lists));
     localStorage.setItem("flavio-tv-channels", JSON.stringify(channels));
+    localStorage.setItem("flavio-tv-quarantine", JSON.stringify(quarantinedChannels));
     localStorage.setItem("flavio-tv-favorites", JSON.stringify([...favorites]));
     localStorage.setItem("flavio-tv-catalog-sort", JSON.stringify(catalogSort));
     localStorage.setItem("flavio-tv-channel-order", JSON.stringify(channelOrder));
@@ -792,7 +794,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       empty.textContent=channels.length ? "Nenhum canal corresponde aos filtros." : "Adicione uma lista M3U para carregar seus canais.";
       els.channels.append(empty);
     } else visible.forEach(channel => els.channels.append(channelCard(channel)));
-    updateActiveChannelCard(); renderLists(); renderFilters(); updateChannelNavigation(); renderHomeChannels(); renderMiniGuide(); renderLiveDashboard();
+    updateActiveChannelCard(); renderLists(); renderFilters(); updateChannelNavigation(); renderHomeChannels(); renderMiniGuide(); renderLiveDashboard(); renderQuarantine();
   }
   function orderedChannels(items) {
     const copy=[...items];
@@ -872,8 +874,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const actions=document.createElement("div"); actions.className="channel-card-actions";
     const fav=document.createElement("button"); fav.type="button"; fav.className="favorite"+(favorites.has(channel.id)?" active":""); fav.textContent=favorites.has(channel.id)?"★":"☆"; fav.setAttribute("aria-label","Favoritar "+channel.name);
     fav.addEventListener("click",()=>{favorites.has(channel.id)?favorites.delete(channel.id):favorites.add(channel.id);save();render();});
-    const remove=document.createElement("button"); remove.type="button"; remove.className="remove-channel"; remove.textContent="🗑"; remove.title="Excluir canal"; remove.setAttribute("aria-label","Excluir "+channel.name);
-    remove.addEventListener("click",()=>removeChannel(channel));
+    const remove=document.createElement("button"); remove.type="button"; remove.className="remove-channel"; remove.textContent="🗑"; remove.title="Mover para quarentena"; remove.setAttribute("aria-label","Mover "+channel.name+" para quarentena");
+    remove.addEventListener("click",()=>quarantineChannel(channel));
     actions.append(fav,remove); card.append(play,actions); return card;
   }
   function removeChannel(channel) {
@@ -892,6 +894,74 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     save();
     render();
   }
+  function stopIfCurrentChannel(channel, statusMessage) {
+    if (String(currentChannelId) !== String(channel.id)) return;
+    playbackAttempt++;
+    stopCurrentPlayback();
+    currentChannelId = null;
+    els.title.textContent = "Selecione um canal";
+    els.status.textContent = statusMessage;
+    els.empty.style.display = "";
+  }
+  function quarantineChannel(channel, reason = "Movido manualmente") {
+    if (!channels.some(item => String(item.id) === String(channel.id))) return;
+    if (!confirm("Mover \"" + channel.name + "\" para a quarentena? O canal poderá ser restaurado depois.")) return;
+    stopIfCurrentChannel(channel, "Canal movido para a quarentena.");
+    channels = channels.filter(item => String(item.id) !== String(channel.id));
+    const existing = quarantinedChannels.find(item => String(item.channel?.id) === String(channel.id));
+    if (!existing) quarantinedChannels.push({channel, quarantinedAt:new Date().toISOString(), reason});
+    save(); render(); renderQuarantine();
+  }
+  function restoreQuarantinedChannel(id) {
+    const entry = quarantinedChannels.find(item => String(item.channel?.id) === String(id));
+    if (!entry) return;
+    if (channels.some(item => String(item.id) === String(id))) { alert("Este canal já está na grade principal."); return; }
+    channels.push(entry.channel);
+    quarantinedChannels = quarantinedChannels.filter(item => String(item.channel?.id) !== String(id));
+    save(); render(); renderQuarantine();
+  }
+  function permanentlyDeleteQuarantinedChannel(id) {
+    const entry = quarantinedChannels.find(item => String(item.channel?.id) === String(id));
+    if (!entry) return;
+    if (!confirm("Excluir \"" + (entry.channel.name || "este canal") + "\" definitivamente? Esta ação não poderá ser desfeita.")) return;
+    quarantinedChannels = quarantinedChannels.filter(item => String(item.channel?.id) !== String(id));
+    favorites.delete(id); channelOrder = channelOrder.filter(item => String(item) !== String(id));
+    save(); renderQuarantine();
+  }
+  function renderQuarantine() {
+    const target = $("quarantine-list"), count = $("quarantine-count"), toggle = $("toggle-quarantine");
+    if (!target) return;
+    const visible = quarantinedChannels.filter(entry => entry?.channel && (adultUnlocked || !isAdultChannel(entry.channel)));
+    if (count) count.textContent = visible.length + " canais";
+    if (toggle) toggle.textContent = "🗃 Quarentena (" + quarantinedChannels.length + ")";
+    target.replaceChildren();
+    if (!visible.length) {
+      const empty = document.createElement("div"); empty.className = "empty-state";
+      empty.textContent = quarantinedChannels.length ? "Desbloqueie a seção ADULTO para ver os canais protegidos." : "A quarentena está vazia.";
+      target.append(empty); return;
+    }
+    visible.forEach(entry => {
+      const channel = entry.channel, card = document.createElement("article");
+      card.className = "channel-card";
+      const info = document.createElement("div"); info.className = "channel-info";
+      const name = document.createElement("div"); name.className = "channel-name"; name.textContent = channel.name || "Canal sem nome";
+      const meta = document.createElement("div"); meta.className = "channel-meta";
+      meta.textContent = (channel.group || "Outros") + " • " + (channel.sources?.length || (channel.url ? 1 : 0)) + " fonte(s) • " + (entry.reason || "Quarentena");
+      info.append(name, meta);
+      const actions = document.createElement("div"); actions.className = "channel-card-actions";
+      const restore = document.createElement("button"); restore.type = "button"; restore.className = "button button-outline"; restore.textContent = "↶ Restaurar";
+      restore.addEventListener("click", () => restoreQuarantinedChannel(channel.id));
+      const remove = document.createElement("button"); remove.type = "button"; remove.className = "remove-channel"; remove.textContent = "🗑"; remove.title = "Excluir definitivamente";
+      remove.setAttribute("aria-label", "Excluir definitivamente " + (channel.name || "canal"));
+      remove.addEventListener("click", () => permanentlyDeleteQuarantinedChannel(channel.id));
+      actions.append(restore, remove); card.append(info, actions); target.append(card);
+    });
+  }
+  $("toggle-quarantine")?.addEventListener("click", () => {
+    const panel = $("quarantine-panel"); if (!panel) return;
+    panel.hidden = !panel.hidden;
+    if (!panel.hidden) { renderQuarantine(); panel.scrollIntoView({behavior:"smooth", block:"nearest"}); }
+  });
   function exportLiveM3U() {
     // Exporta somente canais permitidos na sessão atual; a seção ADULTO só entra após desbloqueio.
     const exportable = channels.filter(channel => adultUnlocked || !isAdultChannel(channel));
@@ -930,40 +1000,42 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   async function verifyChannels() {
     const candidates = channels.filter(channel => adultUnlocked || !isAdultChannel(channel));
     if (!candidates.length) { alert("Não há canais nesta seção para verificar."); return; }
-    if (!confirm("Verificar " + candidates.length + " canais? A verificação testa o acesso aos endereços. Alguns servidores bloqueiam testes pelo navegador; nesses casos o resultado será inconclusivo.")) return;
-    const failed = [], unknown = [];
-    const button = $("verify-channels");
+    if (!confirm("Verificar " + candidates.length + " canais? A verificação HTTP é apenas indicativa: alguns servidores bloqueiam testes pelo navegador mesmo quando o vídeo funciona. Só canais em que TODAS as fontes responderem com erro HTTP serão sugeridos para quarentena.")) return;
+    const failed = [], unknown = [], ok = [], button = $("verify-channels");
     if (button) { button.disabled = true; button.textContent = "Verificando..."; }
     try {
-      for (let i = 0; i < candidates.length; i++) {
-        const channel = candidates[i];
-        let result = "unknown";
-        for (const source of (channel.sources?.length ? channel.sources : [{url:channel.url}])) {
-          if (!source.url || !/^https?:\/\//i.test(source.url)) continue;
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 7000);
+      for (let i=0; i<candidates.length; i++) {
+        const channel=candidates[i];
+        const sources=(channel.sources?.length?channel.sources:[{url:channel.url}]).filter(source=>source.url && /^https?:\/\//i.test(source.url));
+        let hasSuccess=false, hasUncertain=false, conclusiveFailures=0;
+        if (!sources.length) hasUncertain=true;
+        for (const source of sources) {
+          const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),7000);
           try {
-            const response = await fetch(source.url, {method:"HEAD", mode:"cors", cache:"no-store", signal:controller.signal});
-            if (response.ok) { result = "ok"; break; }
-            if (response.status >= 400 && result !== "ok") result = "failed";
-          } catch (_) {
-            if (result !== "failed") result = "unknown";
-          } finally { clearTimeout(timer); }
+            const response=await fetch(source.url,{method:"HEAD",mode:"cors",cache:"no-store",signal:controller.signal});
+            if(response.ok){hasSuccess=true;break;}
+            if(response.status>=400) conclusiveFailures++; else hasUncertain=true;
+          } catch (_) { hasUncertain=true; }
+          finally { clearTimeout(timer); }
         }
-        if (result === "failed") failed.push(channel);
-        else if (result === "unknown") unknown.push(channel);
-        if (button) button.textContent = "Verificando " + (i + 1) + "/" + candidates.length;
+        if(hasSuccess) ok.push(channel);
+        else if(!hasUncertain && conclusiveFailures===sources.length && sources.length) failed.push(channel);
+        else unknown.push(channel);
+        if(button) button.textContent="Verificando "+(i+1)+"/"+candidates.length;
       }
-      let message = "Verificação concluída.\n\nLinks que responderam com erro HTTP: " + failed.length + "\nNão foi possível verificar (CORS/servidor): " + unknown.length + "\nLinks que responderam: " + (candidates.length - failed.length - unknown.length);
-      if (failed.length && confirm(message + "\n\nDeseja revisar e excluir os canais que responderam com erro?")) {
-        for (const channel of failed) {
-          if (!channels.some(item => item.id === channel.id)) continue;
-          if (confirm("Excluir \"" + channel.name + "\"?")) removeChannel(channel);
+      const message="Verificação concluída.\\n\\n"+"Pelo menos uma fonte respondeu: "+ok.length+"\\n"+"Todas as fontes responderam com erro HTTP: "+failed.length+"\\n"+"Resultado inconclusivo (CORS, timeout ou bloqueio): "+unknown.length+"\\n\\nA verificação não garante que o vídeo reproduza. Um erro HTTP também pode ser temporário.";
+      if(failed.length && confirm(message+"\\n\\nDeseja revisar os canais com erro e movê-los para a quarentena?")){
+        for(const channel of failed){
+          if(!channels.some(item=>String(item.id)===String(channel.id))) continue;
+          if(confirm("Mover \""+channel.name+"\" para a quarentena?")){
+            stopIfCurrentChannel(channel,"Canal movido para a quarentena.");
+            channels=channels.filter(item=>String(item.id)!==String(channel.id));
+            if(!quarantinedChannels.some(item=>String(item.channel?.id)===String(channel.id))) quarantinedChannels.push({channel,quarantinedAt:new Date().toISOString(),reason:"Todas as fontes responderam com erro HTTP na verificação"});
+          }
         }
+        save(); render(); renderQuarantine(); alert("Revisão concluída. Os canais selecionados estão na quarentena e podem ser restaurados.");
       } else alert(message);
-    } finally {
-      if (button) { button.disabled = false; button.textContent = "🔎 Verificar canais"; }
-    }
+    } finally { if(button){button.disabled=false;button.textContent="🔎 Verificar canais";} }
   }
   function renderLists() {
     els.lists.replaceChildren();
@@ -1197,7 +1269,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   // Backup portátil: os dados ficam neste aparelho até serem exportados/importados.
   $("export-backup").addEventListener("click", () => {
     if (!lists.length && !channels.length) { alert("Não há listas para exportar."); return; }
-    const backup = { app: "FLAVIO-TV", version: 1, exportedAt: new Date().toISOString(), lists, channels, favorites: [...favorites], categoryNames, adultPasswordHash };
+    const backup = { app: "FLAVIO-TV", version: 1, exportedAt: new Date().toISOString(), lists, channels, quarantinedChannels, favorites: [...favorites], categoryNames, adultPasswordHash };
     const blob = new Blob([JSON.stringify(backup, null, 2)], {type:"application/json"});
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -1215,7 +1287,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           !Array.isArray(backup.lists) || !Array.isArray(backup.channels) ||
           !Array.isArray(backup.favorites)) throw new Error("Este arquivo não é um backup válido do FLÁVIO TV.");
       if (!confirm("A restauração substituirá as listas, os canais e os favoritos deste iPhone. Continuar?")) return;
-      lists = backup.lists; channels = backup.channels.map(channel=>({...channel,sources:channel.sources?.length?channel.sources:[{url:channel.url,listId:channel.listId,listName:backup.lists.find(item=>item.id===channel.listId)?.name||"Fonte"}]})); favorites = new Set(backup.favorites); categoryNames = backup.categoryNames || {}; adultPasswordHash = backup.adultPasswordHash || "";
+      lists = backup.lists; channels = backup.channels.map(channel=>({...channel,sources:channel.sources?.length?channel.sources:[{url:channel.url,listId:channel.listId,listName:backup.lists.find(item=>item.id===channel.listId)?.name||"Fonte"}]})); quarantinedChannels = Array.isArray(backup.quarantinedChannels) ? backup.quarantinedChannels : []; favorites = new Set(backup.favorites); categoryNames = backup.categoryNames || {}; adultPasswordHash = backup.adultPasswordHash || "";
       save(); render();
       alert("Backup restaurado. Seus canais já estão disponíveis na lista.");
     } catch (error) { alert(error.message || "Não foi possível ler o backup."); }
@@ -2077,7 +2149,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   const SYNC_SUPABASE_KEY = "sb_publishable_ULm3ClL2Hdi4HYtglo6bLg_-g4hg0fO";
   const syncSessionKey = "flavio-tv-sync-session";
   const syncStoredKeys = [
-    "flavio-tv-lists","flavio-tv-channels","flavio-tv-favorites","flavio-tv-catalog-sort","flavio-tv-channel-order","flavio-tv-play-counts",
+    "flavio-tv-lists","flavio-tv-channels","flavio-tv-quarantine","flavio-tv-favorites","flavio-tv-catalog-sort","flavio-tv-channel-order","flavio-tv-play-counts",
     "flavio-tv-category-names","flavio-tv-adult-password-hash",
     "flavio-tv-addons","flavio-tv-tmdb-key","flavio-tv-proxy"
   ];

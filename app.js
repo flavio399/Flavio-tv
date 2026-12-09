@@ -1927,6 +1927,23 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       loadCatalog();
     }
   }
+  // O botão de abertura do MegaFlix tem destinos diferentes por sistema.
+  document.addEventListener("click", event => {
+    const launch = event.target.closest("#megaflix-launch");
+    if (!launch) return;
+    const ua = navigator.userAgent || "";
+    if (/Android/i.test(ua)) {
+      event.preventDefault();
+      const fallback = "https://themegaflix.net.br/";
+      const intent = "intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=site.megaflixapp;S.browser_fallback_url=" + encodeURIComponent(fallback) + ";end";
+      window.location.href = intent;
+    } else if (/iPhone|iPad|iPod/i.test(ua)) {
+      event.preventDefault();
+      window.location.href = "https://themegaflix.net.br/";
+    }
+    // Windows mantém o protocolo megaflix-local://open já configurado.
+  }, true);
+
   // Delegação em captura: garante que os botões de navegação funcionem em navegadores móveis.
   document.addEventListener("click",event=>{
     const button=event.target.closest("[data-view]");

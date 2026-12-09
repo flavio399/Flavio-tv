@@ -103,6 +103,8 @@
   let playbackAttempt = 0;
   let playbackFallbackTriggered = false;
   let playbackTimer = null;
+  let playbackStallTimer = null;
+  let playbackStallAttempts = 0;
   let favoriteOnly = false;
   let channelMode = "all";
   let miniGuideOpen = false;
@@ -991,6 +993,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   function stopCurrentPlayback() {
     // Encerra completamente a transmissão anterior antes de iniciar outro canal.
     if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
+    if (playbackStallTimer) { clearTimeout(playbackStallTimer); playbackStallTimer = null; }
+    playbackStallAttempts = 0;
     els.player.pause();
     els.player.onerror = null;
     if (hls) { try { hls.stopLoad(); hls.detachMedia(); hls.destroy(); } catch (_) {} hls=null; }
@@ -1040,15 +1044,41 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     };
     const url=source.url;
     els.player.onerror=()=>failOver();
+    const clearStallTimer = () => {
+      if (playbackStallTimer) { clearTimeout(playbackStallTimer); playbackStallTimer = null; }
+    };
+    const scheduleStallRecovery = () => {
+      clearStallTimer();
+      playbackStallTimer = setTimeout(() => {
+        if (attempt !== playbackAttempt || playbackFallbackTriggered || !playbackStarted) return;
+        if (els.player.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA && !els.player.paused) return;
+        if (playbackStallAttempts < 2 && hls && !hls.destroyed) {
+          playbackStallAttempts++;
+          els.status.textContent = "Recuperando transmissão (" + playbackStallAttempts + "/2)...";
+          try { hls.startLoad(-1); } catch (_) {}
+          scheduleStallRecovery();
+        } else {
+          failOver();
+        }
+      }, 12000);
+    };
     els.player.onplaying=()=>{
       if(attempt!==playbackAttempt)return;
       if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
+      clearStallTimer();
+      playbackStallAttempts = 0;
       playbackStarted = true;
       els.status.textContent="Reproduzindo";
       els.message.textContent="Ao vivo · "+(source.listName||"Transmissão");
     };
     els.player.onwaiting=()=>{
-      if(attempt===playbackAttempt && !playbackFallbackTriggered) els.status.textContent="Carregando transmissão...";
+      if(attempt===playbackAttempt && !playbackFallbackTriggered) {
+        els.status.textContent="Carregando transmissão...";
+        if (playbackStarted) scheduleStallRecovery();
+      }
+    };
+    els.player.onstalled=()=>{
+      if(attempt===playbackAttempt && playbackStarted && !playbackFallbackTriggered) scheduleStallRecovery();
     };
     // Evita deixar o player preso indefinidamente numa fonte que não inicia.
     playbackTimer=setTimeout(()=>{
@@ -1063,12 +1093,39 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       dash.on(dashjs.MediaPlayer.events.ERROR,()=>{if(attempt===playbackAttempt)failOver();});
       dash.initialize(els.player,url,true);
     }else if(window.Hls&&Hls.isSupported()&&/\.m3u8($|[?#])/i.test(url)){
-      hls=new Hls({enableWorker:true});
+      hls=new Hls({
+        enableWorker:true,
+        liveSyncDurationCount:3,
+        maxBufferLength:30,
+        maxMaxBufferLength:60,
+        backBufferLength:30,
+        manifestLoadingMaxRetry:3,
+        manifestLoadingRetryDelay:1000,
+        levelLoadingMaxRetry:3,
+        levelLoadingRetryDelay:1000,
+        fragLoadingMaxRetry:4,
+        fragLoadingRetryDelay:1000
+      });
+      let recoveredMediaError = false;
+      let recoveredNetworkError = false;
       hls.on(Hls.Events.MANIFEST_PARSED,()=>{
         if(attempt!==playbackAttempt)return;
         els.player.play().catch(()=>{if(attempt===playbackAttempt)failOver();});
       });
-      hls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)failOver();});
+      hls.on(Hls.Events.ERROR,(_,data)=>{
+        if (attempt !== playbackAttempt || !data.fatal) return;
+        if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recoveredMediaError) {
+          recoveredMediaError = true;
+          els.status.textContent = "Recuperando erro de mídia...";
+          try { hls.recoverMediaError(); } catch (_) { failOver(); }
+        } else if (data.type === Hls.ErrorTypes.NETWORK_ERROR && !recoveredNetworkError) {
+          recoveredNetworkError = true;
+          els.status.textContent = "Reconectando à transmissão...";
+          try { hls.startLoad(-1); } catch (_) { failOver(); }
+        } else {
+          failOver();
+        }
+      });
       hls.loadSource(url);
       hls.attachMedia(els.player);
     }else{

@@ -1,20 +1,20 @@
 # Integração MegaFlix no Windows
 
-Esta integração permite abrir o MegaFlix instalado pelo FLÁVIO TV e exibir um aviso temporário sobre a tela cheia: **Para fechar o MegaFlix, pressione ALT + F4**.
+Esta integração abre o MegaFlix instalado pelo FLÁVIO TV e exibe um aviso temporário sobre a tela cheia: **Para fechar o MegaFlix, pressione ALT + F4**.
 
 ## Instalação ou atualização
 
-1. Baixe o arquivo \`launch-megaflix.ps1\ desta pasta.
+1. Baixe o arquivo `launch-megaflix.ps1` desta pasta.
 2. Salve uma cópia em:
-   \`C:\Users\flavio.loureiro\AppData\Local\Programs\megaflixapp\launch-megaflix.ps1\`
-3. Baixe e execute \`install-megaflix-protocol.reg\`, confirmando a importação no Registro.
+   `C:\Users\flavio.loureiro\AppData\Local\Programs\megaflixapp\launch-megaflix.ps1`
+3. Baixe e execute `install-megaflix-protocol.reg`, confirmando a importação no Registro do Windows.
 4. No FLÁVIO TV, clique em **Abrir MegaFlix instalado**.
 
-O aviso aparece no alto da tela por 10 segundos. Ele não recebe cliques, para não bloquear os controles do MegaFlix. O atalho ALT + F4 continua sendo o comando para fechar o aplicativo.
+O aviso aparece no alto da tela por 10 segundos. Ele não recebe cliques, para não bloquear os controles do MegaFlix. Use ALT + F4 para fechar o aplicativo.
 
 ## Remoção
 
-Execute \`uninstall-megaflix-protocol.reg\ para remover somente a associação do protocolo \`megaflix-local\`.
+Execute `uninstall-megaflix-protocol.reg` para remover somente a associação do protocolo `megaflix-local`.
 
 ## Limitações
 

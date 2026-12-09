@@ -286,5 +286,26 @@
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/dashjs@4.7.4/dist/dash.all.min.js"></script>
   <script src="./app.js?v=20261209-megafix1"></script>
+  <script>
+    (() => {
+      const tab = document.querySelector('.main-nav [data-view="megaflix"]');
+      if (!tab) return;
+      tab.addEventListener("click", () => {
+        const sections = ["home-view", "live-view", "catalog-view", "play-extra-view", "services-view", "settings-view"];
+        sections.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.hidden = true;
+        });
+        const hero = document.querySelector("main > .hero");
+        if (hero) hero.hidden = true;
+        const target = document.getElementById("megaflix-view");
+        if (target) target.hidden = false;
+        document.querySelectorAll(".main-nav [data-view]").forEach(item => {
+          item.classList.toggle("active", item === tab);
+        });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    })();
+  </script>
 </body>
 </html>

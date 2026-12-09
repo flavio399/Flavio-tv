@@ -999,12 +999,20 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.player.removeAttribute("src");
     els.player.load();
   }
-  function playChannel(channel, sourceIndex = 0, isFallback = false, triedChannelIds = [], allowChannelFallback = true) {
-    if (sourceIndex === 0 && !isFallback) {
+  // Engine híbrida: lembra localmente a última fonte que iniciou cada canal.
+  // A preferência é apenas um índice; URLs e credenciais não são duplicadas no armazenamento.
+  const preferredSourceIndexes = load("flavio-tv-preferred-source-indexes", {});
+  async function playChannel(channel, sourceIndex = null, isFallback = false, triedChannelIds = [], allowChannelFallback = true) {
+    const isNewChannelPlay = sourceIndex === null && !isFallback;
+    const sources = channel.sources?.length ? channel.sources : [{url:channel.url,listName:"Fonte principal"}];
+    if (sourceIndex === null) {
+      const remembered = Number(preferredSourceIndexes[channel.id]);
+      sourceIndex = Number.isInteger(remembered) && remembered >= 0 && remembered < sources.length ? remembered : 0;
+    }
+    if (isNewChannelPlay) {
       playCounts[channel.id]=(playCounts[channel.id]||0)+1;
       localStorage.setItem("flavio-tv-play-counts", JSON.stringify(playCounts));
     }
-    const sources = channel.sources?.length ? channel.sources : [{url:channel.url,listName:"Fonte principal"}];
     if (sourceIndex >= sources.length) { els.status.textContent="Todas as fontes falharam"; return; }
     const attempt = ++playbackAttempt;
     const tried = new Set([...triedChannelIds, channel.id]);
@@ -1013,7 +1021,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     stopCurrentPlayback();
     els.title.textContent=channel.name; currentChannelId=channel.id; localStorage.setItem("flavio-tv-last-channel-id", channel.id); currentSourceIndex=sourceIndex;
     updateChannelNavigation(); updateSourceButton(); els.empty.style.display="none"; render(); updateFloatingPlayer();
-    const source=sources[sourceIndex];
+    let source=sources[sourceIndex];
     els.status.textContent=isFallback?"Tentando fonte alternativa...":"Conectando...";
     els.message.textContent="Fonte "+(sourceIndex+1)+" de "+sources.length+": "+(source.listName||"Transmissão");
     const failOver=()=>{
@@ -1038,12 +1046,14 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         }
       }
     };
-    const url=source.url;
     els.player.onerror=()=>failOver();
     els.player.onplaying=()=>{
       if(attempt!==playbackAttempt)return;
       if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
       playbackStarted = true;
+      // Memoriza somente após o evento real de reprodução, nunca apenas ao iniciar uma tentativa.
+      preferredSourceIndexes[channel.id] = sourceIndex;
+      try { localStorage.setItem("flavio-tv-preferred-source-indexes", JSON.stringify(preferredSourceIndexes)); } catch (_) {}
       els.status.textContent="Reproduzindo";
       els.message.textContent="Ao vivo · "+(source.listName||"Transmissão");
     };
@@ -1054,6 +1064,23 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     playbackTimer=setTimeout(()=>{
       if(attempt===playbackAttempt && !playbackStarted) failOver();
     },20000);
+    // A resolução é opcional: fontes M3U comuns continuam seguindo diretamente ao player.
+    // Provedores externos só entram por adaptadores registrados localmente.
+    try {
+      if (window.FlavioTVEngine?.resolveSource) {
+        source = await window.FlavioTVEngine.resolveSource(source, {
+          channelId: channel.id, channelName: channel.name, sourceIndex
+        });
+      }
+    } catch (error) {
+      if (attempt === playbackAttempt) {
+        els.message.textContent = error?.message || "Não foi possível resolver esta fonte.";
+        failOver();
+      }
+      return;
+    }
+    if (attempt !== playbackAttempt || playbackFallbackTriggered) return;
+    const url=source.url;
     if(/\.mpd($|[?#])/i.test(url)&&window.dashjs){
       dash=dashjs.MediaPlayer().create();
       dash.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED,()=>{
@@ -2016,7 +2043,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   const syncSessionKey = "flavio-tv-sync-session";
   const syncStoredKeys = [
     "flavio-tv-lists","flavio-tv-channels","flavio-tv-favorites","flavio-tv-catalog-sort","flavio-tv-channel-order","flavio-tv-play-counts",
-    "flavio-tv-category-names","flavio-tv-adult-password-hash",
+    "flavio-tv-category-names","flavio-tv-adult-password-hash","flavio-tv-last-channel-id",
+    "flavio-tv-preferred-source-indexes","flavio-tv-brazuca-catalog",
     "flavio-tv-addons","flavio-tv-tmdb-key","flavio-tv-proxy"
   ];
   const syncEmail = $("sync-email"), syncPassword = $("sync-login-password");
@@ -2118,9 +2146,34 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if(!rows.length) throw new Error("Ainda não existe backup para esta conta. Envie primeiro pelo dispositivo que contém seus dados.");
       syncMessage("Descriptografando backup...");
       const restored=await decryptSyncPayload(rows[0].payload,pass);
-      if(restored.format!=="flavio-tv-sync-v1"||!restored.data) throw new Error("O conteúdo do backup não é válido.");
-      syncStoredKeys.forEach(key=>localStorage.removeItem(key));
-      Object.entries(restored.data).forEach(([key,value])=>{if(syncStoredKeys.includes(key)&&typeof value==="string")localStorage.setItem(key,value);});
+      if(restored.format!=="flavio-tv-sync-v1"||!restored.data||typeof restored.data!=="object"||Array.isArray(restored.data)) {
+        throw new Error("O conteúdo do backup não é válido.");
+      }
+      const entries=Object.entries(restored.data);
+      if(!entries.length || entries.some(([key,value])=>!syncStoredKeys.includes(key)||typeof value!=="string")) {
+        throw new Error("O backup contém dados incompatíveis. Nenhuma configuração foi alterada.");
+      }
+      // Verifica os dados centrais antes de tocar no armazenamento local.
+      for(const key of ["flavio-tv-lists","flavio-tv-channels","flavio-tv-favorites"]) {
+        const entry=restored.data[key];
+        if(typeof entry!=="string" || !Array.isArray(JSON.parse(entry))) {
+          throw new Error("O backup está incompleto ou inválido ("+key+"). Os dados atuais foram preservados.");
+        }
+      }
+      // Mantém uma cópia em memória para restaurar o estado anterior se o navegador negar alguma gravação.
+      const previous=Object.fromEntries(syncStoredKeys.map(key=>[key,localStorage.getItem(key)]));
+      try {
+        syncStoredKeys.forEach(key=>localStorage.removeItem(key));
+        entries.forEach(([key,value])=>localStorage.setItem(key,value));
+      } catch(storageError) {
+        syncStoredKeys.forEach(key=>{
+          try {
+            if(previous[key]===null) localStorage.removeItem(key);
+            else localStorage.setItem(key,previous[key]);
+          } catch(_) {}
+        });
+        throw new Error("Não foi possível gravar o backup neste dispositivo. Os dados anteriores foram restaurados.");
+      }
       syncMessage("Backup restaurado. Atualizando o FLÁVIO TV...");
       location.reload();
     } catch(error) {syncMessage(error.name==="OperationError"?"Senha de criptografia incorreta ou backup danificado.":(error.message||"Não foi possível baixar o backup."),true);}

@@ -1002,7 +1002,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   // Engine híbrida: lembra localmente a última fonte que iniciou cada canal.
   // A preferência é apenas um índice; URLs e credenciais não são duplicadas no armazenamento.
   const preferredSourceIndexes = load("flavio-tv-preferred-source-indexes", {});
-  function playChannel(channel, sourceIndex = null, isFallback = false, triedChannelIds = [], allowChannelFallback = true) {
+  async function playChannel(channel, sourceIndex = null, isFallback = false, triedChannelIds = [], allowChannelFallback = true) {
     const isNewChannelPlay = sourceIndex === null && !isFallback;
     const sources = channel.sources?.length ? channel.sources : [{url:channel.url,listName:"Fonte principal"}];
     if (sourceIndex === null) {
@@ -1021,7 +1021,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     stopCurrentPlayback();
     els.title.textContent=channel.name; currentChannelId=channel.id; localStorage.setItem("flavio-tv-last-channel-id", channel.id); currentSourceIndex=sourceIndex;
     updateChannelNavigation(); updateSourceButton(); els.empty.style.display="none"; render(); updateFloatingPlayer();
-    const source=sources[sourceIndex];
+    let source=sources[sourceIndex];
     els.status.textContent=isFallback?"Tentando fonte alternativa...":"Conectando...";
     els.message.textContent="Fonte "+(sourceIndex+1)+" de "+sources.length+": "+(source.listName||"Transmissão");
     const failOver=()=>{
@@ -1046,7 +1046,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         }
       }
     };
-    const url=source.url;
     els.player.onerror=()=>failOver();
     els.player.onplaying=()=>{
       if(attempt!==playbackAttempt)return;
@@ -1065,6 +1064,23 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     playbackTimer=setTimeout(()=>{
       if(attempt===playbackAttempt && !playbackStarted) failOver();
     },20000);
+    // A resolução é opcional: fontes M3U comuns continuam seguindo diretamente ao player.
+    // Provedores externos só entram por adaptadores registrados localmente.
+    try {
+      if (window.FlavioTVEngine?.resolveSource) {
+        source = await window.FlavioTVEngine.resolveSource(source, {
+          channelId: channel.id, channelName: channel.name, sourceIndex
+        });
+      }
+    } catch (error) {
+      if (attempt === playbackAttempt) {
+        els.message.textContent = error?.message || "Não foi possível resolver esta fonte.";
+        failOver();
+      }
+      return;
+    }
+    if (attempt !== playbackAttempt || playbackFallbackTriggered) return;
+    const url=source.url;
     if(/\.mpd($|[?#])/i.test(url)&&window.dashjs){
       dash=dashjs.MediaPlayer().create();
       dash.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED,()=>{

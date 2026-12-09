@@ -1,25 +1,33 @@
 # Integração MegaFlix no Windows
 
-Esta integração abre o MegaFlix instalado pelo FLÁVIO TV e exibe um aviso temporário sobre a tela cheia: **Para fechar o MegaFlix, pressione ALT + F4**.
+## Instalação automática (recomendada)
 
-## Instalação ou atualização
+1. Baixe `instalar-megaflix.ps1` desta pasta.
+2. Salve o arquivo no computador.
+3. Abra o Windows PowerShell e execute:
 
-1. Baixe o arquivo `launch-megaflix.ps1` desta pasta.
-2. Salve uma cópia em:
-   `C:\Users\flavio.loureiro\AppData\Local\Programs\megaflixapp\launch-megaflix.ps1`
-3. Baixe e execute `install-megaflix-protocol.reg`, confirmando a importação no Registro do Windows.
-4. No FLÁVIO TV, clique em **Abrir MegaFlix instalado**.
+   ```powershell
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$HOME\Downloads\instalar-megaflix.ps1"
+   ```
 
-O aviso aparece no alto da tela por 10 segundos. Ele não recebe cliques, para não bloquear os controles do MegaFlix. Use ALT + F4 para fechar o aplicativo.
+   Se salvou em outra pasta, ajuste o caminho do arquivo.
+4. Se o MegaFlix não estiver na pasta padrão, o instalador pedirá para selecionar a pasta que contém `MegaFlix.exe`.
+5. O instalador cria os dois arquivos auxiliares ao lado do executável e registra o protocolo apenas para o usuário atual do Windows.
 
-## Remoção
+Depois, abra o FLÁVIO TV e clique em **Abrir MegaFlix instalado**.
 
-Execute `uninstall-megaflix-protocol.reg` para remover somente a associação do protocolo `megaflix-local`.
+## O que o instalador configura
+
+- Detecta o MegaFlix em `%LOCALAPPDATA%\Programs\megaflixapp` ou permite selecionar a pasta.
+- Cria `launch-megaflix.ps1` e `launch-megaflix-hidden.vbs` na pasta do programa.
+- Desbloqueia o script PowerShell criado localmente.
+- Registra `megaflix-local://` sem fixar o nome da pasta do usuário.
+- Mantém o aviso ALT + F4 por 10 segundos.
 
 ## Limitações
 
-- Funciona no Windows e no caminho de instalação indicado.
-- O aviso é uma janela auxiliar do Windows; não altera o programa original MegaFlix.
-- Não incorpora o catálogo nem o player do MegaFlix ao FLÁVIO TV.
-- Se o executável ou o perfil do Windows mudar de local, os caminhos deverão ser atualizados.
+- Requer Windows e uma instalação legítima do MegaFlix com `MegaFlix.exe`.
+- A instalação do protocolo é por usuário do Windows; execute o instalador em cada conta/computador.
+- O instalador não inclui nem redistribui o MegaFlix.
+- O aviso é uma janela auxiliar do Windows; não incorpora o catálogo nem o player do MegaFlix ao FLÁVIO TV.
 - Use somente software e conteúdo aos quais você tenha direito de acesso.

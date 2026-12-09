@@ -242,14 +242,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   border-top: 1px solid var(--line);
 }
 #list-dialog .error {
-  position: absolute;
-  left: 18px;
-  right: 18px;
-  bottom: 68px;
+  position: static;
+  display: block;
   z-index: 6;
-  margin: 0;
-  max-height: 34px;
+  margin: 8px 0 10px;
+  padding: 9px 11px;
+  max-height: 150px;
   overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.4;
+  border: 1px solid #8f4545;
+  border-radius: 8px;
+  background: #351d25;
 }
 @media (max-height: 600px) {
   #list-dialog form {
@@ -258,7 +263,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     padding-bottom: 92px;
   }
   #list-dialog .dialog-actions { padding-top: 6px; padding-bottom: 7px; }
-  #list-dialog .error { bottom: 58px; }
+  #list-dialog .error { max-height: 120px; }
 }
 
 

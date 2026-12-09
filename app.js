@@ -1194,6 +1194,16 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     closeMiniGuide();
     $("channels").scrollIntoView({behavior:"smooth", block:"start"});
   });
+  // A experiência padrão é consumo. A administração fica disponível no desktop.
+  const adminToggle = $("admin-mode-toggle");
+  if (adminToggle) adminToggle.addEventListener("click", () => {
+    const enabled = document.body.classList.toggle("admin-mode");
+    adminToggle.setAttribute("aria-pressed", String(enabled));
+    adminToggle.textContent = enabled ? "✓ Modo consumo" : "⚙ Administração";
+    if (!enabled && $("settings-view") && !$("settings-view").hidden) setView("home");
+  });
+  const homeImport = $("import-backup-home");
+  if (homeImport) homeImport.addEventListener("click", () => $("backup-file").click());
   // Backup portátil: os dados ficam neste aparelho até serem exportados/importados.
   $("export-backup").addEventListener("click", () => {
     if (!lists.length && !channels.length) { alert("Não há listas para exportar."); return; }
@@ -1214,7 +1224,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (backup.app !== "FLAVIO-TV" || backup.version !== 1 ||
           !Array.isArray(backup.lists) || !Array.isArray(backup.channels) ||
           !Array.isArray(backup.favorites)) throw new Error("Este arquivo não é um backup válido do FLÁVIO TV.");
-      if (!confirm("A restauração substituirá as listas, os canais e os favoritos deste iPhone. Continuar?")) return;
+      if (!confirm("A restauração substituirá as listas, os canais e os favoritos deste aparelho. Continuar?")) return;
       lists = backup.lists; channels = backup.channels.map(channel=>({...channel,sources:channel.sources?.length?channel.sources:[{url:channel.url,listId:channel.listId,listName:backup.lists.find(item=>item.id===channel.listId)?.name||"Fonte"}]})); favorites = new Set(backup.favorites); categoryNames = backup.categoryNames || {}; adultPasswordHash = backup.adultPasswordHash || "";
       save(); render();
       alert("Backup restaurado. Seus canais já estão disponíveis na lista.");

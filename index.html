@@ -227,6 +227,15 @@
     </section>
   </div>
     <section id="settings-view" class="lists-section" hidden>
+      <section class="addon-settings" id="mp4-link-tester">
+        <div class="section-heading"><div><p class="eyebrow">FERRAMENTA DE DIAGNÓSTICO</p><h2>Testar link MP4</h2></div><span class="count">Teste individual</span></div>
+        <p class="muted small">Cole um endereço direto de vídeo MP4 para testar a reprodução neste navegador. O teste não adiciona canais, não altera listas e não salva o endereço.</p>
+        <label for="mp4-test-url">Endereço do vídeo MP4</label>
+        <input id="mp4-test-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://servidor.com/video.mp4">
+        <div class="addon-presets"><button id="mp4-test-play" class="button button-primary" type="button">▶ Testar reprodução</button><button id="mp4-test-stop" class="button button-outline" type="button">Parar e limpar</button></div>
+        <p id="mp4-test-status" class="muted small" role="status" aria-live="polite">Aguardando um endereço MP4.</p>
+        <div id="mp4-test-player"></div>
+      </section>
       <div class="section-heading"><div><p class="eyebrow">GERENCIAMENTO</p><h2>Minhas listas</h2></div><div class="hero-actions"><button id="export-backup" class="button button-outline" type="button">Exportar backup</button><button id="import-backup" class="button button-outline" type="button">Importar backup</button><button id="add-list-bottom" class="button button-outline">＋ Nova lista</button></div></div>
 
       <section class="sync-panel">
@@ -292,7 +301,7 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/dashjs@4.7.4/dist/dash.all.min.js"></script>
-  <script src="./app.js?v=20261209-megaflix-buttonlaunch1"></script>
+  <script src="./app.js?v=20261210-mp4-link-test1"></script>
   <script>
     (() => {
       const tab = document.querySelector('.main-nav [data-view="megaflix"]');

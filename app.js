@@ -1832,9 +1832,22 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     externalLink.setAttribute("aria-label","Abrir esta fonte em outro aplicativo");
     externalLink.style.cssText="display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:20!important;width:100%!important;min-height:58px!important;margin:8px 0 14px!important;padding:14px!important;background:#0875df!important;color:#ffffff!important;border:2px solid #8bc5ff!important;border-radius:12px!important;font-size:17px!important;font-weight:800!important;line-height:1.3!important;text-align:center!important;justify-content:center!important;align-items:center!important;cursor:pointer!important";
     externalLink.addEventListener("click",()=>{
-      status.textContent="Abrindo a fonte em outro aplicativo. Se o Android perguntar, escolha seu reprodutor de vídeo.";
+      status.textContent="Abrindo a fonte externa. Se aparecer HTTP 429 (Too Many Requests), volte ao FLÁVIO TV e escolha outra fonte. O servidor externo controla esse bloqueio.";
       const opened=window.open(externalUrl,"_blank");
       if(!opened) window.location.href=externalUrl;
+    });
+    const alternativeButton=document.createElement("button");
+    alternativeButton.type="button";
+    alternativeButton.className="button button-outline addon-try-another";
+    alternativeButton.textContent="Escolher outra fonte";
+    alternativeButton.addEventListener("click",()=>{
+      video.pause();
+      if(area._addonHls){try{area._addonHls.destroy();}catch(_){}}
+      video.removeAttribute("src");
+      video.load();
+      area.remove();
+      const choices=scope.querySelector(".addon-playback");
+      if(choices){choices.scrollIntoView({behavior:"smooth",block:"center"});}
     });
     const close=document.createElement("button");
     close.type="button";
@@ -1861,7 +1874,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       status.textContent="O player interno não conseguiu abrir esta fonte. O navegador não informa aqui o status HTTP exato (por exemplo, 403 ou 429). Isso pode ser uma recusa do servidor da fonte, formato incompatível ou bloqueio de rede. Não é possível atribuir o 429 ao add-on sem verificar a resposta da fonte de vídeo.";
     });
 
-    area.append(heading,externalLink,video,status,close);
+    const tip=document.createElement("p");
+    tip.className="muted small";
+    tip.textContent="Se a página externa mostrar 429 Too Many Requests, essa fonte foi limitada pelo servidor. Volte aqui e escolha outra fonte; o FLÁVIO TV não consegue remover esse limite.";
+    area.append(heading,externalLink,tip,video,status,alternativeButton,close);
     const addonArea=scope.classList&&scope.classList.contains("addon-playback")?scope:scope.querySelector(".addon-playback");
     if(addonArea) addonArea.insertAdjacentElement("afterend",area);
     else scope.append(area);
@@ -1876,7 +1892,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         video.play().catch(()=>{status.textContent="Toque no botão de reprodução do vídeo para iniciar.";});
       });
       addonHls.on(Hls.Events.ERROR,(_,data)=>{
-        if(data.fatal) status.textContent="Não foi possível carregar esta fonte HLS no player interno. Tente a opção externa.";
+        if(data.fatal){
+          const httpCode=data.response&&Number(data.response.code);
+          status.textContent=httpCode===429
+            ?"A fonte respondeu HTTP 429 (Too Many Requests). O servidor limitou as solicitações. Aguarde ou escolha outra fonte."
+            :"Não foi possível carregar esta fonte HLS no player interno. Tente a opção externa ou escolha outra fonte.";
+        }
       });
     } else if(isHls && video.canPlayType("application/vnd.apple.mpegurl")){
       video.src=rawUrl;

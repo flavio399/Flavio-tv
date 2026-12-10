@@ -1,0 +1,54 @@
+name: Validate FLAVIO TV preview
+on:
+  push:
+    branches: [evolucao-saimo]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout preview branch
+        uses: actions/checkout@v4
+      - name: Check JavaScript syntax
+        run: node --check app.js
+      - name: Verify home and detail UI hooks
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const js = fs.readFileSync('app.js', 'utf8');
+          const requiredHtml = [
+            'home-movies-section', 'home-series-section',
+            'home-movies', 'home-series', 'catalog-detail-dialog',
+            'catalog-detail-body', 'catalog-detail-close'
+          ];
+          const requiredJs = [
+            'renderHomeAddonRails', 'openAddonMetaDetails',
+            'flavio-tv-addon-catalog-cache', 'showAddonChoices'
+          ];
+          const missing = [
+            ...requiredHtml.filter(id => !html.includes(id)).map(x => 'HTML: ' + x),
+            ...requiredJs.filter(id => !js.includes(x)).map(x => 'JS: ' + x)
+          ];
+          if (missing.length) {
+            console.error('Missing required UI hooks:\n' + missing.join('\n'));
+            process.exit(1);
+          }
+          console.log('Required home, catalog and detail hooks are present.');
+          NODE
+      - name: Package isolated preview
+        run: |
+          mkdir -p preview-package
+          cp index.html app.js styles.css sw.js preview-package/
+          if [ -d assets ]; then cp -r assets preview-package/; fi
+          if [ -d icons ]; then cp -r icons preview-package/; fi
+          cd preview-package
+          zip -r ../flavio-tv-preview.zip .
+      - name: Upload preview package
+        uses: actions/upload-artifact@v4
+        with:
+          name: flavio-tv-preview
+          path: flavio-tv-preview.zip
+          retention-days: 7

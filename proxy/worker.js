@@ -39,8 +39,14 @@ export default {
       return response("URL inválida", 400);
     }
 
-    // Permite somente a lista pública brasileira indicada, sem proxy genérico.
-    if (url.toString() !== ALLOWED_SOURCE) {
+    // Aceita somente os dois endereços públicos conhecidos do mesmo arquivo.
+    const allowedSources = new Set([
+      ALLOWED_SOURCE,
+      "https://github.com/iptv-com/iptv/raw/refs/heads/main/lists/brazil.m3u",
+      "https://github.com/iptv-com/iptv/raw/main/lists/brazil.m3u",
+      "https://raw.githubusercontent.com/iptv-com/iptv/refs/heads/main/lists/brazil.m3u"
+    ]);
+    if (!allowedSources.has(url.toString())) {
       return response("Fonte não autorizada", 403);
     }
 

@@ -1299,3 +1299,16 @@ footer span{color:var(--cyan)}
   .topbar .brand{order:1!important;flex:0 1 auto!important;min-width:0}
   .topbar .main-nav{order:3!important;flex:0 0 100%!important;width:100%!important}
 }
+
+
+/* FLÁVIO TV — corrige o banner inicial cortado em telas de computador */
+@media (min-width:761px){
+  .home-heading{
+    margin-left:calc((min(1500px,100vw - 48px) - 100vw)/2);
+    margin-right:calc((min(1500px,100vw - 48px) - 100vw)/2);
+    padding-left:max(28px,calc((100vw - 1500px)/2 + 24px));
+    padding-right:max(28px,calc((100vw - 1500px)/2 + 24px));
+  }
+  .home-hero-copy{min-width:0;flex:1 1 52%;}
+  .home-hero-art{flex:0 1 38%;min-width:220px;}
+}

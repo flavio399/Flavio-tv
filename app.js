@@ -1011,32 +1011,56 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
     if (status) status.textContent = entries.length + " endereço(s) exportado(s) para flavio-tv-canais-ao-vivo.m3u.";
   }
+  let verifyCancelled = false;
+  let verifyCurrentController = null;
+  const cancelVerifyButton = $("cancel-verify-channels");
+  if (cancelVerifyButton) {
+    cancelVerifyButton.addEventListener("click", () => {
+      verifyCancelled = true;
+      if (verifyCurrentController) verifyCurrentController.abort();
+      cancelVerifyButton.disabled = true;
+      cancelVerifyButton.textContent = "Cancelando...";
+    });
+  }
   async function verifyChannels() {
     const candidates = channels.filter(channel => adultUnlocked || !isAdultChannel(channel));
     if (!candidates.length) { alert("Não há canais nesta seção para verificar."); return; }
     if (!confirm("Verificar " + candidates.length + " canais? A verificação testa o acesso aos endereços. Alguns servidores bloqueiam testes pelo navegador; nesses casos o resultado será inconclusivo.")) return;
     const failed = [], unknown = [];
     const button = $("verify-channels");
+    verifyCancelled = false;
     if (button) { button.disabled = true; button.textContent = "Verificando..."; }
+    if (cancelVerifyButton) { cancelVerifyButton.hidden = false; cancelVerifyButton.disabled = false; cancelVerifyButton.textContent = "Cancelar verificação"; }
     try {
       for (let i = 0; i < candidates.length; i++) {
+        if (verifyCancelled) break;
         const channel = candidates[i];
         let result = "unknown";
         for (const source of (channel.sources?.length ? channel.sources : [{url:channel.url}])) {
+          if (verifyCancelled) break;
           if (!source.url || !/^https?:\/\//i.test(source.url)) continue;
           const controller = new AbortController();
+          verifyCurrentController = controller;
           const timer = setTimeout(() => controller.abort(), 7000);
           try {
             const response = await fetch(source.url, {method:"HEAD", mode:"cors", cache:"no-store", signal:controller.signal});
             if (response.ok) { result = "ok"; break; }
             if (response.status >= 400 && result !== "ok") result = "failed";
           } catch (_) {
-            if (result !== "failed") result = "unknown";
-          } finally { clearTimeout(timer); }
+            if (!verifyCancelled && result !== "failed") result = "unknown";
+          } finally {
+            clearTimeout(timer);
+            if (verifyCurrentController === controller) verifyCurrentController = null;
+          }
         }
+        if (verifyCancelled) break;
         if (result === "failed") failed.push(channel);
         else if (result === "unknown") unknown.push(channel);
         if (button) button.textContent = "Verificando " + (i + 1) + "/" + candidates.length;
+      }
+      if (verifyCancelled) {
+        alert("Verificação cancelada. Nenhum canal foi removido.");
+        return;
       }
       let message = "Verificação concluída.\n\nLinks que responderam com erro HTTP: " + failed.length + "\nNão foi possível verificar (CORS/servidor): " + unknown.length + "\nLinks que responderam: " + (candidates.length - failed.length - unknown.length);
       if (failed.length && confirm(message + "\n\nDeseja revisar e excluir os canais que responderam com erro?")) {
@@ -1046,7 +1070,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         }
       } else alert(message);
     } finally {
+      verifyCurrentController = null;
       if (button) { button.disabled = false; button.textContent = "🔎 Verificar canais"; }
+      if (cancelVerifyButton) { cancelVerifyButton.hidden = true; cancelVerifyButton.disabled = false; cancelVerifyButton.textContent = "Cancelar verificação"; }
     }
   }
   function renderLists() {

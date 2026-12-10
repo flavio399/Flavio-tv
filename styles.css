@@ -1312,3 +1312,11 @@ footer span{color:var(--cyan)}
   .home-hero-copy{min-width:0;flex:1 1 52%;}
   .home-hero-art{flex:0 1 38%;min-width:220px;}
 }
+
+
+/* Estado visual durante troca e busca de fontes do canal */
+.player-wrap{position:relative}
+.player-loading{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:20px;background:rgba(3,8,18,.88);color:#f4f8ff;text-align:center;font-weight:700;font-size:clamp(14px,2vw,19px);pointer-events:none}
+.player-loading[hidden]{display:none!important}
+.player-loading:before{content:"";width:34px;height:34px;border:3px solid #ffffff35;border-top-color:#42e0d0;border-radius:50%;animation:flavio-player-spin .8s linear infinite}
+@keyframes flavio-player-spin{to{transform:rotate(360deg)}}

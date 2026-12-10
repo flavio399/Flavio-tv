@@ -1624,14 +1624,62 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         const info=document.createElement("div");info.className="home-vod-info";
         const title=document.createElement("strong");title.textContent=item.name||item.id;
         const meta=document.createElement("small");meta.textContent=(type==="series"?"Série":"Filme")+" · "+(item.addonName||"Catálogo");
-        const button=document.createElement("button");button.type="button";button.className="button button-primary";button.textContent="Consultar fontes";
-        button.addEventListener("click",()=>showAddonChoices(type==="series"?"tv":"movie",item.id,item.name||item.id,info));
+        const button=document.createElement("button");button.type="button";button.className="button button-primary";button.textContent="Ver detalhes";
+        button.addEventListener("click",()=>openAddonMetaDetails(item,type,addonSources.find(addon=>addon.base===item.addonBase)));
         info.append(title,meta,button);card.append(poster,info);target.append(card);
       });
       section.hidden=target.children.length===0;
     }
   }
-  function renderAddonMetaCards(metas, addonName) {
+  async function openAddonMetaDetails(meta,type,addon){
+    detailBody.replaceChildren();
+    detailDialog.showModal();
+    const loading=document.createElement("p");loading.className="muted";loading.textContent="Carregando informações do título...";detailBody.append(loading);
+    let data=meta;
+    if(addon&&addon.base){
+      try{
+        const endpoint=addon.base+"/meta/"+(type==="series"?"series":"movie")+"/"+encodeURIComponent(meta.id)+".json";
+        const response=await fetch(endpoint,{headers:{Accept:"application/json"}});
+        if(response.ok){const payload=await response.json();if(payload.meta)data=payload.meta;}
+      }catch(error){console.warn("Detalhes do catálogo indisponíveis; usando dados já carregados.",error);}
+    }
+    detailBody.replaceChildren();
+    const layout=document.createElement("div");layout.className="detail-layout";
+    const poster=document.createElement("img");poster.className="detail-poster";poster.alt="Pôster de "+(data.name||meta.name||"");poster.src=data.poster||data.background||meta.poster||"";
+    poster.onerror=()=>{poster.style.visibility="hidden";};
+    const info=document.createElement("div");info.className="detail-info";
+    const heading=document.createElement("h2");heading.textContent=data.name||meta.name||"Sem título";
+    const facts=document.createElement("p");facts.className="detail-facts";
+    facts.textContent=[type==="series"?"Série":"Filme",data.releaseInfo||data.year||"",data.runtime||"",data.imdbRating?"Nota: "+data.imdbRating:"",data.genres?.join(" • ")||""].filter(Boolean).join("  |  ");
+    const overviewTitle=document.createElement("h3");overviewTitle.textContent="Sinopse";
+    const overview=document.createElement("p");overview.textContent=data.description||data.overview||"Sinopse não disponível neste catálogo.";
+    info.append(heading,facts,overviewTitle,overview);layout.append(poster,info);detailBody.append(layout);
+    if(type==="series"&&Array.isArray(data.videos)&&data.videos.length){
+      const seasonSection=document.createElement("section");seasonSection.className="detail-seasons";
+      const seasonHeading=document.createElement("h3");seasonHeading.textContent="Episódios";
+      const seasonSelect=document.createElement("select");seasonSelect.setAttribute("aria-label","Escolher temporada");
+      const seasonNumbers=[...new Set(data.videos.map(video=>Number(video.season)).filter(Number.isFinite))].sort((a,b)=>a-b);
+      seasonNumbers.forEach(number=>{const option=document.createElement("option");option.value=number;option.textContent=number===0?"Especiais":"Temporada "+number;seasonSelect.append(option);});
+      const episodeList=document.createElement("div");episodeList.className="episode-list";
+      const renderEpisodes=()=>{
+        episodeList.replaceChildren();
+        data.videos.filter(video=>Number(video.season)===Number(seasonSelect.value)).sort((a,b)=>Number(a.episode)-Number(b.episode)).forEach(video=>{
+          const row=document.createElement("article");row.className="episode-row";
+          const title=document.createElement("strong");title.textContent=(video.episode||"")+" · "+(video.title||"Episódio");
+          const desc=document.createElement("p");desc.textContent=video.overview||"";
+          const play=document.createElement("button");play.type="button";play.className="button button-outline episode-play";play.textContent="Buscar reprodução";
+          play.addEventListener("click",()=>showAddonChoices("tv",String(meta.id)+":"+video.season+":"+video.episode,(data.name||meta.name||"Série")+" · "+title.textContent,row));
+          row.append(title,desc,play);episodeList.append(row);
+        });
+        if(!episodeList.children.length)episodeList.textContent="Nenhum episódio informado para esta temporada.";
+      };
+      seasonSelect.addEventListener("change",renderEpisodes);seasonSection.append(seasonHeading,seasonSelect,episodeList);detailBody.append(seasonSection);if(seasonSelect.options.length)renderEpisodes();
+    }
+    if(type!=="series"||!data.videos?.length)await showAddonChoices(type==="series"?"tv":"movie",meta.id,data.name||meta.name||"Título",detailBody);
+    const note=document.createElement("p");note.className="detail-attribution";note.textContent="Informações fornecidas pelo complemento instalado. A disponibilidade e a reprodução dependem das fontes autorizadas do complemento.";
+    detailBody.append(note);
+  }
+  function renderAddonMetaCards(metas, addonName, addon) {
     metas.forEach(meta=>{
       if(!meta||!meta.id)return;
       const card=document.createElement("article");card.className="catalog-card";
@@ -1642,7 +1690,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const type=document.createElement("p");type.className="catalog-year";type.textContent=(meta.type==="series"?"Série":"Filme")+" · "+addonName;
       const overview=document.createElement("p");overview.className="catalog-overview";overview.textContent=meta.description||meta.releaseInfo||"";
       const button=document.createElement("button");button.type="button";button.className="button button-primary";button.textContent="Consultar fontes";
-      button.addEventListener("click",()=>showAddonChoices(meta.type||"movie",meta.id,meta.name||meta.id,info));
+      button.addEventListener("click",()=>openAddonMetaDetails(meta,meta.type==="series"?"series":"movie",addon));
       info.append(title,type,overview,button);card.append(poster,info);addonCatalogGrid.append(card);
     });
   }
@@ -1688,9 +1736,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           const metas=Array.isArray(data.metas)?data.metas:[];
           const cacheKey=addon.base||addon.id||addon.name;
           if(!addonCatalogCache[cacheKey])addonCatalogCache[cacheKey]={movie:[],series:[]};
-          addonCatalogCache[cacheKey][catalog.type]=metas.slice(0,40).map(meta=>({...meta,addonName:addon.name||"Add-on"}));
+          addonCatalogCache[cacheKey][catalog.type]=metas.slice(0,40) .map(meta=>({...meta,addonName:addon.name||"Add-on",addonBase:addon.base}));
           localStorage.setItem("flavio-tv-addon-catalog-cache",JSON.stringify(addonCatalogCache));
-          renderAddonMetaCards(metas,addon.name||"Add-on");
+          renderAddonMetaCards(metas,addon.name||"Add-on",addon);
           total+=metas.length;
           if(!metas.length)failures.push((addon.name||"Add-on")+" / "+(catalog.name||catalog.id)+": catálogo respondeu sem títulos.");
         }catch(error){

@@ -30,7 +30,7 @@ jobs:
           ];
           const missing = [
             ...requiredHtml.filter(id => !html.includes(id)).map(x => 'HTML: ' + x),
-            ...requiredJs.filter(id => !js.includes(x)).map(x => 'JS: ' + x)
+            ...requiredJs.filter(id => !js.includes(id)).map(x => 'JS: ' + x)
           ];
           if (missing.length) {
             console.error('Missing required UI hooks:\n' + missing.join('\n'));

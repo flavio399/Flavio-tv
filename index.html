@@ -39,6 +39,15 @@
       </div>
       <div class="section-heading"><div><p class="eyebrow">ASSISTA AGORA</p><h2> Canais ao Vivo</h2></div><button class="button button-outline" type="button" data-view="live">Ver todos os canais →</button></div>
       <div id="home-channels" class="home-channel-grid"><div class="empty-state">Adicione uma lista M3U para exibir seus canais aqui.</div></div>
+      <section class="addon-settings" id="mp4-link-tester">
+        <div class="section-heading"><div><p class="eyebrow">FERRAMENTA DE DIAGNÓSTICO</p><h2>Testar link MP4</h2></div><span class="count">Teste individual</span></div>
+        <p class="muted small">Cole um endereço direto de vídeo MP4 para testar a reprodução neste navegador. O teste não adiciona canais, não altera listas e não salva o endereço.</p>
+        <label for="mp4-test-url">Endereço do vídeo MP4</label>
+        <input id="mp4-test-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://servidor.com/video.mp4">
+        <div class="addon-presets"><button id="mp4-test-play" class="button button-primary" type="button">▶ Testar reprodução</button><button id="mp4-test-stop" class="button button-outline" type="button">Parar e limpar</button><button id="mp4-test-open" class="button button-outline" type="button" hidden>↗ Abrir vídeo em nova aba</button></div>
+        <p id="mp4-test-status" class="muted small" role="status" aria-live="polite">Aguardando um endereço MP4.</p>
+        <div id="mp4-test-player"></div>
+      </section>
       <div class="home-transfer-actions"><button id="import-backup-home" class="button button-outline" type="button">↓ Importar backup do PC</button><span class="muted small">Leve para este aparelho a organização preparada no computador.</span></div>
       <div class="section-heading quick-heading"><div><p class="eyebrow">NAVEGAÇÃO</p><h2>Acesso rápido</h2></div></div>
       <div class="quick-links">
@@ -227,15 +236,7 @@
     </section>
   </div>
     <section id="settings-view" class="lists-section" hidden>
-      <section class="addon-settings" id="mp4-link-tester">
-        <div class="section-heading"><div><p class="eyebrow">FERRAMENTA DE DIAGNÓSTICO</p><h2>Testar link MP4</h2></div><span class="count">Teste individual</span></div>
-        <p class="muted small">Cole um endereço direto de vídeo MP4 para testar a reprodução neste navegador. O teste não adiciona canais, não altera listas e não salva o endereço.</p>
-        <label for="mp4-test-url">Endereço do vídeo MP4</label>
-        <input id="mp4-test-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://servidor.com/video.mp4">
-        <div class="addon-presets"><button id="mp4-test-play" class="button button-primary" type="button">▶ Testar reprodução</button><button id="mp4-test-stop" class="button button-outline" type="button">Parar e limpar</button><button id="mp4-test-open" class="button button-outline" type="button" hidden>↗ Abrir vídeo em nova aba</button></div>
-        <p id="mp4-test-status" class="muted small" role="status" aria-live="polite">Aguardando um endereço MP4.</p>
-        <div id="mp4-test-player"></div>
-      </section>
+
       <div class="section-heading"><div><p class="eyebrow">GERENCIAMENTO</p><h2>Minhas listas</h2></div><div class="hero-actions"><button id="export-backup" class="button button-outline" type="button">Exportar backup</button><button id="import-backup" class="button button-outline" type="button">Importar backup</button><button id="add-list-bottom" class="button button-outline">＋ Nova lista</button></div></div>
 
       <section class="sync-panel">

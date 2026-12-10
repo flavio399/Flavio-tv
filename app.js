@@ -507,11 +507,13 @@
     const heading = document.createElement("h2"); heading.textContent = item.name || "Item sem título";
     const category = document.createElement("p"); category.textContent = "Categoria: " + (item.category || "Sem categoria");
     const kind = document.createElement("p"); kind.textContent = "Tipo de fonte: " + (item.sourceType || "não identificado");
+    const isExternalWebLink = item.sourceType === "link externo" && isBrazucaHttpUrl(item.source || "");
     const note = document.createElement("p");
-    note.className = "catalog-source-notice " + (item.playable ? "is-ready" : "is-unavailable");
-    note.textContent = item.playable ? "Fonte compatível encontrada. Você pode iniciar a reprodução." :
-      item.sourceType === "resolvedor Kodi" ? "TRANSMISSÃO INDISPONÍVEL: este catálogo fornece apenas um identificador interno do Kodi, não um endereço de vídeo. O player não pode iniciar este canal sem uma fonte de transmissão compatível." :
-      "TRANSMISSÃO NÃO CONFIRMADA: este item não contém um endereço de mídia direta reconhecido pelo player.";
+    note.className = "catalog-source-notice " + (item.playable || isExternalWebLink ? "is-ready" : "is-unavailable");
+    note.textContent = item.playable ? "Fonte de mídia direta identificada. O FLÁVIO TV tentará reproduzir no player interno." :
+      isExternalWebLink ? "Este item abre uma página ou serviço externo. A reprodução será feita fora do player do FLÁVIO TV, conforme as opções oferecidas pelo serviço." :
+      item.sourceType === "resolvedor Kodi" ? "Este catálogo fornece um identificador interno do Kodi, não um endereço de vídeo. É necessário um complemento Kodi compatível para resolver a fonte." :
+      "Não foi identificada uma fonte de mídia direta nem um endereço externo compatível.";
     body.append(heading, category, kind, note);
     if (isBrazucaHttpUrl(item.logo || "")) {
       const image = document.createElement("img"); image.src = item.logo; image.alt = "Logotipo de " + (item.name || "canal"); image.className = "detail-poster"; image.loading = "lazy"; body.append(image);
@@ -525,7 +527,7 @@
       body.append(copy);
     }
     if (item.playable && isBrazucaHttpUrl(item.source || "")) {
-      const play = document.createElement("button"); play.type = "button"; play.className = "button button-primary"; play.textContent = "▶ Reproduzir";
+      const play = document.createElement("button"); play.type = "button"; play.className = "button button-primary"; play.textContent = "▶ Reproduzir no FLÁVIO TV";
       play.addEventListener("click", () => {
         dialog.close();
         const channel = {id:item.id, name:item.name || "Conteúdo Brazuca", group:item.category || "Brazuca Play", logo:item.logo || "", url:item.source, sources:[{url:item.source,listName:"Brazuca Play"}]};
@@ -533,6 +535,14 @@
         playChannel(channel, 0, false, [], false);
       });
       body.append(play);
+    } else if (isExternalWebLink) {
+      const external = document.createElement("a");
+      external.className = "button button-primary";
+      external.textContent = "↗ Abrir serviço externo";
+      external.href = item.source;
+      external.target = "_blank";
+      external.rel = "noopener noreferrer";
+      body.append(external);
     }
     dialog.showModal();
   }
@@ -586,6 +596,10 @@
         const play = document.createElement("button"); play.type = "button"; play.className = "button button-primary brazuca-open-channel"; play.textContent = "▶ Reproduzir";
         play.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); openBrazucaDetails(item); });
         actions.append(play);
+      } else if (item.sourceType === "link externo" && isBrazucaHttpUrl(item.source || "")) {
+        const external = document.createElement("button"); external.type = "button"; external.className = "button button-outline brazuca-open-channel"; external.textContent = "↗ Abrir externo";
+        external.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); openBrazucaDetails(item); });
+        actions.append(external);
       }
       card.append(actions);
       card.tabIndex = 0;

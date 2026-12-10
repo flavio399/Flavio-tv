@@ -1601,12 +1601,49 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   function playAddonStream(stream,title,container) {
     const scope=container||detailBody;
     const previous=scope.querySelector(".ondemand-addon-player");
-    if(previous){const oldVideo=previous.querySelector("video");if(oldVideo){oldVideo.pause();oldVideo.removeAttribute("src");oldVideo.load();}previous.remove();}
-    const area=document.createElement("section");area.className="ondemand-addon-player";
-    const heading=document.createElement("h3");heading.textContent="Reproduzindo: "+title;
-    const video=document.createElement("video");video.className="ondemand-addon-video";video.controls=true;video.playsInline=true;video.preload="metadata";video.setAttribute("aria-label","Reprodutor de "+title);
-    const status=document.createElement("p");status.className="muted small ondemand-addon-status";status.textContent="Carregando vídeo...";
-    const externalUrl=stream.externalUrl||stream.url;
+    if(previous){
+      const oldVideo=previous.querySelector("video");
+      if(oldVideo){
+        oldVideo.pause();
+        oldVideo.removeAttribute("src");
+        oldVideo.load();
+      }
+      if(previous._addonHls){try{previous._addonHls.destroy();}catch(_){}}
+      previous.remove();
+    }
+
+    const rawUrl=stream.url;
+    let parsedUrl;
+    try { parsedUrl=new URL(rawUrl); }
+    catch(_) {
+      const warning=document.createElement("p");
+      warning.className="muted small";
+      warning.textContent="Endereço de reprodução inválido. Verifique a fonte cadastrada.";
+      scope.append(warning);
+      return;
+    }
+    if(!["http:","https:"].includes(parsedUrl.protocol)){
+      const warning=document.createElement("p");
+      warning.className="muted small";
+      warning.textContent="Este tipo de endereço não é compatível com o player interno.";
+      scope.append(warning);
+      return;
+    }
+
+    const area=document.createElement("section");
+    area.className="ondemand-addon-player";
+    const heading=document.createElement("h3");
+    heading.textContent="Reproduzindo: "+title;
+    const video=document.createElement("video");
+    video.className="ondemand-addon-video";
+    video.controls=true;
+    video.playsInline=true;
+    video.preload="metadata";
+    video.setAttribute("aria-label","Reprodutor de "+title);
+    const status=document.createElement("p");
+    status.className="muted small ondemand-addon-status";
+    status.textContent="Preparando reprodução...";
+    const externalUrl=stream.externalUrl||rawUrl;
     const externalLink=document.createElement("button");
     externalLink.type="button";
     externalLink.className="addon-external-player";
@@ -1614,22 +1651,57 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     externalLink.setAttribute("aria-label","Abrir esta fonte em outro aplicativo");
     externalLink.style.cssText="display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:20!important;width:100%!important;min-height:58px!important;margin:8px 0 14px!important;padding:14px!important;background:#0875df!important;color:#ffffff!important;border:2px solid #8bc5ff!important;border-radius:12px!important;font-size:17px!important;font-weight:800!important;line-height:1.3!important;text-align:center!important;justify-content:center!important;align-items:center!important;cursor:pointer!important";
     externalLink.addEventListener("click",()=>{
-      status.textContent="Abrindo a fonte em outra janela. Se o Android perguntar, escolha seu reprodutor de vídeo."; 
+      status.textContent="Abrindo a fonte em outro aplicativo. Se o Android perguntar, escolha seu reprodutor de vídeo.";
       const opened=window.open(externalUrl,"_blank");
       if(!opened) window.location.href=externalUrl;
     });
-    const close=document.createElement("button");close.type="button";close.className="button button-outline";close.textContent="Fechar vídeo";
-    close.addEventListener("click",()=>{video.pause();video.removeAttribute("src");video.load();area.remove();});
+    const close=document.createElement("button");
+    close.type="button";
+    close.className="button button-outline";
+    close.textContent="Fechar vídeo";
+    close.addEventListener("click",()=>{
+      video.pause();
+      if(area._addonHls){try{area._addonHls.destroy();}catch(_){}}
+      video.removeAttribute("src");
+      video.load();
+      area.remove();
+    });
+
     video.addEventListener("playing",()=>{status.textContent="Reproduzindo no On Demand.";});
     video.addEventListener("waiting",()=>{status.textContent="Carregando transmissão...";});
-    video.addEventListener("error",()=>{status.textContent="Não foi possível reproduzir esta fonte neste navegador. Tente outra qualidade ou formato compatível.";});
+    video.addEventListener("error",()=>{
+      status.textContent="O player interno não conseguiu abrir esta fonte. Isso pode ocorrer por formato incompatível, CORS ou bloqueio HTTP/HTTPS. Você pode tentar abrir externamente.";
+    });
+
     area.append(heading,externalLink,video,status,close);
-    externalLink.hidden=false;
     const addonArea=scope.classList&&scope.classList.contains("addon-playback")?scope:scope.querySelector(".addon-playback");
-    if(addonArea)addonArea.insertAdjacentElement("afterend",area);else scope.append(area);
-    video.src=stream.url;
-    const playPromise=video.play();
-    if(playPromise&&typeof playPromise.catch==="function")playPromise.catch(()=>{status.textContent="Toque no botão de reprodução do vídeo para iniciar.";});
+    if(addonArea) addonArea.insertAdjacentElement("afterend",area);
+    else scope.append(area);
+
+    const isHls=/\.m3u8$/i.test(parsedUrl.pathname);
+    if(isHls && window.Hls && Hls.isSupported()){
+      const addonHls=new Hls({enableWorker:true});
+      area._addonHls=addonHls;
+      addonHls.loadSource(rawUrl);
+      addonHls.attachMedia(video);
+      addonHls.on(Hls.Events.MANIFEST_PARSED,()=>{
+        video.play().catch(()=>{status.textContent="Toque no botão de reprodução do vídeo para iniciar.";});
+      });
+      addonHls.on(Hls.Events.ERROR,(_,data)=>{
+        if(data.fatal) status.textContent="Não foi possível carregar esta fonte HLS no player interno. Tente a opção externa.";
+      });
+    } else if(isHls && video.canPlayType("application/vnd.apple.mpegurl")){
+      video.src=rawUrl;
+      video.play().catch(()=>{status.textContent="Toque no botão de reprodução do vídeo para iniciar.";});
+    } else {
+      // MP4 e demais URLs diretas compatíveis seguem pelo elemento de vídeo nativo.
+      video.src=rawUrl;
+      video.play().catch(()=>{status.textContent="Toque no botão de reprodução do vídeo para iniciar.";});
+    }
+
+    if(parsedUrl.protocol==="http:" && location.protocol==="https:"){
+      status.textContent="Fonte HTTP detectada. O navegador pode bloquear conteúdo misto; se não iniciar, use a opção externa.";
+    }
   }
   async function showAddonChoices(type,contentId,title,container) {
     const area=document.createElement("section"); area.className="addon-playback";

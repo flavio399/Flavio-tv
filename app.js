@@ -1585,18 +1585,25 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   $("install-watchhub-addon").addEventListener("click",()=>installOfficialAddon("https://watchhub.strem.io/manifest.json"));
   async function getAddonStreams(type, contentId) {
     const streams=[];
+    const issues=[];
     for(const addon of addonSources.filter(item=>item.kind==="stremio")) {
       const url=addon.base+"/stream/"+(type==="tv"?"series":"movie")+"/"+encodeURIComponent(contentId).replace(/%3A/gi,":")+".json";
       try {
         const response=await fetch(url);
-        if(!response.ok) continue;
+        if(!response.ok) {
+          issues.push({addonName:addon.name,status:response.status});
+          continue;
+        }
         const data=await response.json();
         (data.streams||[]).forEach(stream=>{
           if(stream.url && /^https?:\/\//i.test(stream.url)) streams.push({...stream, addonName:addon.name});
         });
-      } catch(error) { console.warn("Falha ao consultar add-on",addon.name,error); }
+      } catch(error) {
+        issues.push({addonName:addon.name,status:0});
+        console.warn("Falha ao consultar add-on",addon.name,error);
+      }
     }
-    return streams;
+    return {streams,issues};
   }
   function playAddonStream(stream,title,container) {
     const scope=container||detailBody;
@@ -1677,7 +1684,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     video.addEventListener("playing",()=>{clearAddonLoadTimer();status.textContent="Reproduzindo no On Demand.";});
     video.addEventListener("waiting",()=>{status.textContent="Carregando transmissão...";});
     video.addEventListener("error",()=>{
-      status.textContent="O player interno não conseguiu abrir esta fonte. Isso pode ocorrer por formato incompatível, CORS ou bloqueio HTTP/HTTPS. Você pode tentar abrir externamente.";
+      status.textContent="O player interno não conseguiu abrir esta fonte. O navegador não informa aqui o status HTTP exato (por exemplo, 403 ou 429). Isso pode ser uma recusa do servidor da fonte, formato incompatível ou bloqueio de rede. Não é possível atribuir o 429 ao add-on sem verificar a resposta da fonte de vídeo.";
     });
 
     area.append(heading,externalLink,video,status,close);
@@ -1716,8 +1723,20 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const status=document.createElement("p"); status.className="muted small"; status.textContent=addonSources.length?"Consultando fontes cadastradas...":"Cadastre um add-on autorizado na área Fontes de reprodução.";
     area.append(heading,status); container.append(area);
     if(!addonSources.length)return;
-    const streams=await getAddonStreams(type,contentId);
-    status.textContent=streams.length?streams.length+" fonte(s) direta(s) encontrada(s).":"Nenhuma fonte direta compatível encontrada. O add-on pode não oferecer este título, exigir configuração/serviço externo ou bloquear acesso pelo navegador.";
+    const result=await getAddonStreams(type,contentId);
+    const streams=result.streams;
+    const rateLimited=result.issues.filter(issue=>issue.status===429);
+    const failed=result.issues.filter(issue=>issue.status!==429);
+    if(streams.length) {
+      status.textContent=streams.length+" fonte(s) direta(s) encontrada(s).";
+      if(rateLimited.length) status.textContent+=" Atenção: "+rateLimited.map(issue=>issue.addonName).join(", ")+" respondeu HTTP 429 ao consultar o catálogo de reprodução.";
+    } else if(rateLimited.length) {
+      status.textContent="O servidor do add-on "+rateLimited.map(issue=>issue.addonName).join(", ")+" respondeu HTTP 429 (limite de requisições). Aguarde e tente mais tarde; o FLÁVIO TV não repetirá a consulta automaticamente.";
+    } else if(failed.length) {
+      status.textContent="Não foi possível consultar "+failed.length+" add-on(s). Verifique a conexão ou a disponibilidade das fontes cadastradas.";
+    } else {
+      status.textContent="Nenhuma fonte direta compatível encontrada. O add-on pode não oferecer este título ou exigir configuração/serviço externo.";
+    }
     streams.forEach(stream=>{
       const button=document.createElement("button"); button.type="button"; button.className="button button-primary addon-stream";
       button.textContent=(stream.title||stream.name||stream.addonName||"Reproduzir fonte")+(stream.behaviorHints?.notWebReady?" · pode não funcionar no navegador":"");

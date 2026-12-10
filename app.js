@@ -1679,7 +1679,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const note=document.createElement("p");note.className="detail-attribution";note.textContent="Informações fornecidas pelo complemento instalado. A disponibilidade e a reprodução dependem das fontes autorizadas do complemento.";
     detailBody.append(note);
   }
-  function renderAddonMetaCards(metas, addonName, addon) {
+  function renderAddonMetaCards(metas, addonName, addon, catalogType) {
     metas.forEach(meta=>{
       if(!meta||!meta.id)return;
       const card=document.createElement("article");card.className="catalog-card";
@@ -1690,7 +1690,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const type=document.createElement("p");type.className="catalog-year";type.textContent=(meta.type==="series"?"Série":"Filme")+" · "+addonName;
       const overview=document.createElement("p");overview.className="catalog-overview";overview.textContent=meta.description||meta.releaseInfo||"";
       const button=document.createElement("button");button.type="button";button.className="button button-primary";button.textContent="Consultar fontes";
-      button.addEventListener("click",()=>openAddonMetaDetails(meta,meta.type==="series"?"series":"movie",addon));
+      button.addEventListener("click",()=>openAddonMetaDetails(meta,catalogType==="series"?"series":"movie",addon));
       info.append(title,type,overview,button);card.append(poster,info);addonCatalogGrid.append(card);
     });
   }
@@ -1736,9 +1736,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           const metas=Array.isArray(data.metas)?data.metas:[];
           const cacheKey=addon.base||addon.id||addon.name;
           if(!addonCatalogCache[cacheKey])addonCatalogCache[cacheKey]={movie:[],series:[]};
-          addonCatalogCache[cacheKey][catalog.type]=metas.slice(0,40) .map(meta=>({...meta,addonName:addon.name||"Add-on",addonBase:addon.base}));
+          addonCatalogCache[cacheKey][catalog.type]=metas.slice(0,40).map(meta=>({...meta,type:catalog.type,addonName:addon.name||"Add-on",addonBase:addon.base}));
           localStorage.setItem("flavio-tv-addon-catalog-cache",JSON.stringify(addonCatalogCache));
-          renderAddonMetaCards(metas,addon.name||"Add-on",addon);
+          renderAddonMetaCards(metas,addon.name||"Add-on",addon,catalog.type);
           total+=metas.length;
           if(!metas.length)failures.push((addon.name||"Add-on")+" / "+(catalog.name||catalog.id)+": catálogo respondeu sem títulos.");
         }catch(error){

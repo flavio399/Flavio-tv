@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'capacitor.config.json'
+      - 'app.js'\n      - 'index.html'\n      - 'styles.css'\n      - 'capacitor.config.json'
       - 'package.json'
       - '.github/workflows/build-android-apk.yml'
       - 'scripts/add-android-deep-link.py'

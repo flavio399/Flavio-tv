@@ -1667,7 +1667,14 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       area.remove();
     });
 
-    video.addEventListener("playing",()=>{status.textContent="Reproduzindo no On Demand.";});
+    let addonLoadTimer=setTimeout(()=>{
+      if(video.readyState<2){
+        status.textContent="A fonte não entregou vídeo após 25 segundos. Pode estar indisponível, lenta ou recusando a conexão. Tente novamente mais tarde ou use uma fonte alternativa autorizada.";
+      }
+    },25000);
+    const clearAddonLoadTimer=()=>{if(addonLoadTimer){clearTimeout(addonLoadTimer);addonLoadTimer=null;}};
+    video.addEventListener("loadedmetadata",clearAddonLoadTimer,{once:true});
+    video.addEventListener("playing",()=>{clearAddonLoadTimer();status.textContent="Reproduzindo no On Demand.";});
     video.addEventListener("waiting",()=>{status.textContent="Carregando transmissão...";});
     video.addEventListener("error",()=>{
       status.textContent="O player interno não conseguiu abrir esta fonte. Isso pode ocorrer por formato incompatível, CORS ou bloqueio HTTP/HTTPS. Você pode tentar abrir externamente.";

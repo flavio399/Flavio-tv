@@ -1081,7 +1081,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.player.removeAttribute("src");
     els.player.load();
   }
-  function playChannel(channel, sourceIndex = 0, isFallback = false, triedChannelIds = [], allowChannelFallback = true) {
+  function playChannel(channel, sourceIndex = 0, isFallback = false, triedChannelIds = [], allowChannelFallback = false) {
     if (sourceIndex === 0 && !isFallback) {
       playCounts[channel.id]=(playCounts[channel.id]||0)+1;
       localStorage.setItem("flavio-tv-play-counts", JSON.stringify(playCounts));
@@ -1164,7 +1164,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     // Evita deixar o player preso indefinidamente numa fonte que não inicia.
     playbackTimer=setTimeout(()=>{
       if(attempt===playbackAttempt && !playbackStarted) failOver();
-    },12000);
+    },5000);
     if(/\.mpd($|[?#])/i.test(url)&&window.dashjs){
       dash=dashjs.MediaPlayer().create();
       dash.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED,()=>{
@@ -1180,12 +1180,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         maxBufferLength:30,
         maxMaxBufferLength:60,
         backBufferLength:30,
-        manifestLoadingMaxRetry:3,
-        manifestLoadingRetryDelay:1000,
-        levelLoadingMaxRetry:3,
-        levelLoadingRetryDelay:1000,
-        fragLoadingMaxRetry:4,
-        fragLoadingRetryDelay:1000
+        manifestLoadingMaxRetry:1,
+        manifestLoadingRetryDelay:500,
+        levelLoadingMaxRetry:1,
+        levelLoadingRetryDelay:500,
+        fragLoadingMaxRetry:2,
+        fragLoadingRetryDelay:500
       });
       let recoveredMediaError = false;
       let recoveredNetworkError = false;

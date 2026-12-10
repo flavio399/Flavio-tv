@@ -1608,6 +1608,29 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   });
   renderAddons();
   const addonCatalogGrid=$("addon-catalog-grid"), addonCatalogMessage=$("addon-catalog-message");
+  let addonCatalogCache=load("flavio-tv-addon-catalog-cache",{});
+  function renderHomeAddonRails(){
+    for(const type of ["movie","series"]){
+      const section=$(type==="movie"?"home-movies-section":"home-series-section");
+      const target=$(type==="movie"?"home-movies":"home-series");
+      if(!section||!target)continue;
+      target.replaceChildren();
+      const entries=Object.values(addonCatalogCache||{}).flatMap(group=>Array.isArray(group[type])?group[type]:[]);
+      const seen=new Set();
+      entries.filter(item=>item&&item.id&&!seen.has(String(item.id))&&seen.add(String(item.id))).slice(0,12).forEach(item=>{
+        const card=document.createElement("article");card.className="home-vod-card";
+        const poster=document.createElement("img");poster.className="home-vod-poster";poster.loading="lazy";poster.alt="Capa de "+(item.name||"");poster.src=item.poster||item.background||"";
+        poster.onerror=()=>{poster.style.visibility="hidden";};
+        const info=document.createElement("div");info.className="home-vod-info";
+        const title=document.createElement("strong");title.textContent=item.name||item.id;
+        const meta=document.createElement("small");meta.textContent=(type==="series"?"Série":"Filme")+" · "+(item.addonName||"Catálogo");
+        const button=document.createElement("button");button.type="button";button.className="button button-primary";button.textContent="Consultar fontes";
+        button.addEventListener("click",()=>showAddonChoices(type==="series"?"tv":"movie",item.id,item.name||item.id,info));
+        info.append(title,meta,button);card.append(poster,info);target.append(card);
+      });
+      section.hidden=target.children.length===0;
+    }
+  }
   function renderAddonMetaCards(metas, addonName) {
     metas.forEach(meta=>{
       if(!meta||!meta.id)return;
@@ -1663,6 +1686,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           if(!response.ok)throw new Error("HTTP "+response.status);
           const data=await response.json();
           const metas=Array.isArray(data.metas)?data.metas:[];
+          const cacheKey=addon.base||addon.id||addon.name;
+          if(!addonCatalogCache[cacheKey])addonCatalogCache[cacheKey]={movie:[],series:[]};
+          addonCatalogCache[cacheKey][catalog.type]=metas.slice(0,40).map(meta=>({...meta,addonName:addon.name||"Add-on"}));
+          localStorage.setItem("flavio-tv-addon-catalog-cache",JSON.stringify(addonCatalogCache));
           renderAddonMetaCards(metas,addon.name||"Add-on");
           total+=metas.length;
           if(!metas.length)failures.push((addon.name||"Add-on")+" / "+(catalog.name||catalog.id)+": catálogo respondeu sem títulos.");
@@ -1672,7 +1699,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       }
     }
     addonCatalogMessage.textContent=total+" título(s) carregado(s)."+(failures.length?" Detalhes: "+failures.join(" | "):total?"":" Nenhum catálogo retornou títulos.");
+    renderHomeAddonRails();
   });
+  renderHomeAddonRails();
   async function installOfficialAddon(manifestUrl) {
     addonTypeInput.value="stremio";
     addonUrlInput.value=manifestUrl;

@@ -1,6 +1,6 @@
 {
-  "appId": "com.flaviotv.app",
-  "appName": "FLÁVIO TV",
+  "appId": "com.flaviotv.parallel",
+  "appName": "FLÁVIO TV Novo",
   "webDir": "www",
   "server": {
     "url": "https://flavio399.github.io/Flavio-tv/",

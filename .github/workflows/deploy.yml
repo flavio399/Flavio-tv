@@ -27,6 +27,9 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
+      # Give GitHub's artifact metadata API time to expose the uploaded Pages artifact.
+      - name: Wait for artifact registration
+        run: sleep 15
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4

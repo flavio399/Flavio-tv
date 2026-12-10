@@ -719,7 +719,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (!response.ok) {
       let detail = "";
       try { detail = (await response.text()).trim().slice(0, 240); } catch (_) {}
-      const safeDetail = detail.replace(/[\\r\\n]+/g, " ").replace(/https?:\\/\\/\\S+/gi, "[endereço ocultado]");
+      const safeDetail = detail.replace(/[\r\n]+/g, " ").replace(/https?:\/\/\S+/gi, "[endereço ocultado]");
       throw new Error("Worker respondeu HTTP " + response.status + (safeDetail ? ": " + safeDetail : ". Verifique a resposta do servidor de origem e os redirecionamentos permitidos."));
     }
     return response.text();

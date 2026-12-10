@@ -646,14 +646,24 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const file = els.file.files[0];
     const url = els.url.value.trim();
     const name = els.name.value.trim();
+    const proxyUrl = (els.proxy.value || localStorage.getItem("flavio-tv-proxy") || "").trim();
     const adult = $("list-destination").value === "adult";
     if (!file && !url) { els.error.textContent="Informe uma URL ou selecione um arquivo M3U."; return; }
+    if (!file && proxyUrl) {
+      try {
+        const workerUrl = new URL(proxyUrl);
+        if (workerUrl.protocol !== "https:" || !workerUrl.hostname.endsWith(".workers.dev")) throw new Error();
+      } catch (_) {
+        els.error.textContent="O endereço do Worker deve ser uma URL HTTPS válida terminada em .workers.dev.";
+        return;
+      }
+    }
     els.form.dataset.importing = "true";
     if (submitButton) { submitButton.disabled = true; submitButton.textContent = "Aguarde..."; }
     try {
       const format = $("list-format").value;
       setProgress(file ? "Lendo arquivo selecionado..." : "Conectando ao endereço do catálogo...");
-      const text = file ? await file.text() : await fetchText(url, 30000);
+      const text = file ? await file.text() : await fetchText(url, 30000, proxyUrl);
       setProgress("Lendo catálogo e organizando canais...");
       const id = "list-"+Date.now();
       let parsed = format === "saimo" ? parseSaimoCatalog(text,id,name) : parseM3U(text,id,name);

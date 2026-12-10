@@ -836,30 +836,72 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if(catalogSort==="custom") { const pos=new Map(channelOrder.map((id,i)=>[String(id),i])); return copy.sort((a,b)=>(pos.get(String(a.id))??Number.MAX_SAFE_INTEGER)-(pos.get(String(b.id))??Number.MAX_SAFE_INTEGER)||byName(a,b)); }
     return copy;
   }
+  function createHomeRailCard(channel, label) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "home-rail-card";
+    card.setAttribute("aria-label", "Assistir " + (channel.name || "canal"));
+    const logo = document.createElement("span");
+    logo.className = "home-rail-logo";
+    if (channel.logo) {
+      const image = document.createElement("img");
+      image.src = channel.logo; image.alt = ""; image.loading = "lazy";
+      image.onerror = () => { image.remove(); logo.textContent = "▶"; };
+      logo.append(image);
+    } else logo.textContent = "▶";
+    const info = document.createElement("span");
+    info.className = "home-rail-info";
+    const name = document.createElement("strong"); name.textContent = channel.name || "Canal";
+    const meta = document.createElement("small"); meta.textContent = label || channel.group || "Ao vivo";
+    info.append(name, meta);
+    const action = document.createElement("span"); action.className = "home-rail-action"; action.textContent = "▶";
+    card.append(logo, info, action);
+    card.addEventListener("click", () => { setView("live"); playChannel(channel); });
+    return card;
+  }
   function renderHomeChannels() {
     const target = $("home-channels");
     if (!target) return;
     target.replaceChildren();
-    const featured = orderedChannels(channels.filter(channel => !isAdultChannel(channel))).slice(0, 12);
+    const available = channels.filter(channel => !isAdultChannel(channel));
+    const featured = orderedChannels(available).slice(0, 12);
     if (!featured.length) {
       const empty = document.createElement("div"); empty.className = "empty-state";
       empty.textContent = "Adicione uma lista M3U para ver seus canais nesta página.";
-      target.append(empty); return;
+      target.append(empty);
+    } else {
+      featured.forEach(channel => {
+        const card = document.createElement("button"); card.type = "button"; card.className = "home-channel-card";
+        const logoWrap = document.createElement("span"); logoWrap.className = "home-channel-logo";
+        if (channel.logo) {
+          const image = document.createElement("img"); image.src = channel.logo; image.alt = ""; image.loading = "lazy";
+          image.onerror = () => { image.remove(); logoWrap.textContent = "▶"; };
+          logoWrap.append(image);
+        } else logoWrap.textContent = "▶";
+        const name = document.createElement("span"); name.className = "home-channel-name"; name.textContent = channel.name;
+        const play = document.createElement("span"); play.className = "home-channel-play"; play.textContent = "▶";
+        card.append(logoWrap, name, play);
+        card.addEventListener("click", () => { setView("live"); playChannel(channel); });
+        target.append(card);
+      });
     }
-    featured.forEach(channel => {
-      const card = document.createElement("button"); card.type = "button"; card.className = "home-channel-card";
-      const logoWrap = document.createElement("span"); logoWrap.className = "home-channel-logo";
-      if (channel.logo) {
-        const image = document.createElement("img"); image.src = channel.logo; image.alt = ""; image.loading = "lazy";
-        image.onerror = () => { image.remove(); logoWrap.textContent = "▶"; };
-        logoWrap.append(image);
-      } else logoWrap.textContent = "▶";
-      const name = document.createElement("span"); name.className = "home-channel-name"; name.textContent = channel.name;
-      const play = document.createElement("span"); play.className = "home-channel-play"; play.textContent = "▶";
-      card.append(logoWrap, name, play);
-      card.addEventListener("click", () => { setView("live"); playChannel(channel); });
-      target.append(card);
-    });
+    const continueSection = $("home-continue-section");
+    const continueTarget = $("home-continue");
+    if (continueSection && continueTarget) {
+      const recent = [...available].filter(channel => (playCounts[channel.id] || 0) > 0)
+        .sort((a,b) => (playCounts[b.id] || 0) - (playCounts[a.id] || 0)).slice(0, 10);
+      continueTarget.replaceChildren();
+      recent.forEach(channel => continueTarget.append(createHomeRailCard(channel, "Assistido anteriormente")));
+      continueSection.hidden = recent.length === 0;
+    }
+    const favoriteSection = $("home-favorites-section");
+    const favoriteTarget = $("home-favorites");
+    if (favoriteSection && favoriteTarget) {
+      const selected = available.filter(channel => favorites.has(channel.id)).slice(0, 10);
+      favoriteTarget.replaceChildren();
+      selected.forEach(channel => favoriteTarget.append(createHomeRailCard(channel, "Seu favorito")));
+      favoriteSection.hidden = selected.length === 0;
+    }
   }
   function updateActiveChannelCard() {
     if (!els.channels) return;

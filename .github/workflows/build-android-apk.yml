@@ -8,6 +8,8 @@ on:
       - 'capacitor.config.json'
       - 'package.json'
       - '.github/workflows/build-android-apk.yml'
+      - 'scripts/add-android-deep-link.py'
+      - 'abrir/**'
 
 permissions:
   contents: write
@@ -48,6 +50,7 @@ jobs:
           npm install
           npx cap add android
           npx cap sync android
+          python3 scripts/add-android-deep-link.py
 
       - name: Compilar APK de lançamento
         run: |

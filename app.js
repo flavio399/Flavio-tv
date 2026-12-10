@@ -1650,14 +1650,20 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     video.play().catch(error=>{testVideoMessage.textContent="Toque em Play no vídeo para iniciar. "+(error.message||"");});
   });
   // Teste manual de um único endereço MP4; não altera nem persiste listas.
-  const mp4TestUrl=$("mp4-test-url"), mp4TestPlayer=$("mp4-test-player"), mp4TestStatus=$("mp4-test-status");
-  let mp4TestVideo=null;
+  const mp4TestUrl=$("mp4-test-url"), mp4TestPlayer=$("mp4-test-player"), mp4TestStatus=$("mp4-test-status"), mp4TestOpen=$("mp4-test-open");
+  let mp4TestVideo=null, mp4TestLastUrl="";
   function stopMp4Test(clear=true){
     if(mp4TestVideo){mp4TestVideo.pause();mp4TestVideo.removeAttribute("src");mp4TestVideo.load();mp4TestVideo=null;}
     if(clear) mp4TestPlayer.replaceChildren();
   }
+  mp4TestOpen.addEventListener("click",()=>{
+    if(!mp4TestLastUrl) return;
+    window.open(mp4TestLastUrl,"_blank","noopener");
+  });
   $("mp4-test-stop").addEventListener("click",()=>{
     stopMp4Test(true);
+    mp4TestOpen.hidden=true;
+    mp4TestLastUrl="";
     mp4TestStatus.textContent="Teste parado. Nenhum canal ou lista foi alterado.";
   });
   $("mp4-test-play").addEventListener("click",async()=>{
@@ -1666,6 +1672,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     try{parsed=new URL(raw);}catch(_){mp4TestStatus.textContent="Cole um endereço válido começando com http:// ou https://.";mp4TestUrl.focus();return;}
     if(!["http:","https:"].includes(parsed.protocol)){mp4TestStatus.textContent="Por segurança, use somente endereços HTTP ou HTTPS.";return;}
     stopMp4Test(true);
+    mp4TestLastUrl=parsed.href;
+    mp4TestOpen.hidden=false;
+    const isMixedContent=parsed.protocol==="http:"&&location.protocol==="https:";
     const video=document.createElement("video");
     mp4TestVideo=video;
     video.controls=true;video.playsInline=true;video.preload="metadata";
@@ -1676,13 +1685,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     video.addEventListener("error",()=>{
       const code=video.error?.code||0;
       const reasons={1:"reprodução interrompida",2:"falha de rede ou servidor",3:"formato ou codec não compatível",4:"endereço ou formato não suportado"};
-      mp4TestStatus.textContent="Não foi possível reproduzir (código "+code+"): "+(reasons[code]||"erro não identificado")+". Verifique o endereço, a autorização de acesso e se o servidor permite reprodução no navegador.";
+      mp4TestStatus.textContent=isMixedContent
+        ?"O link é HTTP e o FLÁVIO TV está em HTTPS. O navegador pode bloquear o vídeo dentro do aplicativo. Use “Abrir vídeo em nova aba” para confirmar a reprodução."
+        :"Não foi possível reproduzir (código "+code+"): "+(reasons[code]||"erro não identificado")+". O botão “Abrir vídeo em nova aba” permite testar o endereço diretamente no navegador.";
     });
     mp4TestPlayer.append(video);
-    mp4TestStatus.textContent=parsed.protocol==="http:"&&location.protocol==="https:"?"Atenção: este endereço HTTP pode ser bloqueado por conteúdo misto dentro do FLÁVIO TV HTTPS. Tentando carregar...":"Conectando ao arquivo MP4...";
+    mp4TestStatus.textContent=isMixedContent
+      ?"Este endereço é HTTP e o aplicativo está em HTTPS. O navegador pode bloquear a reprodução incorporada; também deixamos a opção de abrir o vídeo em uma nova aba."
+      :"Conectando ao arquivo MP4...";
     video.src=parsed.href;
     try{await video.play();}catch(error){
-      if(mp4TestVideo===video) mp4TestStatus.textContent="O endereço foi carregado. Se não iniciar automaticamente, pressione Play no vídeo. "+(error?.message||"");
+      if(mp4TestVideo===video && !video.error) mp4TestStatus.textContent="O navegador não iniciou automaticamente. Pressione Play no vídeo ou abra o endereço em uma nova aba.";
     }
   });
   // Catálogo de filmes identificados como domínio público no Internet Archive.

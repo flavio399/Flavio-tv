@@ -61,7 +61,7 @@ if not gradle_path.is_file():
     raise SystemExit(f"Arquivo Gradle não encontrado: {gradle_path}")
 gradle = gradle_path.read_text(encoding="utf-8")
 gradle, code_count = re.subn(r"(versionCode\s+)\d+", r"\g<1>2", gradle, count=1)
-gradle, name_count = re.subn(r"""(versionName\s+)[\"'][^\"']+[\"']""", r'\g<1>"2.0.1"', gradle, count=1)
+gradle, name_count = re.subn(r"""(versionName\s+)[\"'][^\"']+[\"']""", r'\g<1>"2.0.2"', gradle, count=1)
 if code_count != 1 or name_count != 1:
     raise SystemExit("Não foi possível atualizar versionCode/versionName com segurança.")
 gradle_path.write_text(gradle, encoding="utf-8")

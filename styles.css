@@ -1334,4 +1334,11 @@ footer span{color:var(--cyan)}
 .home-rail-info small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .home-rail-action{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:50%;background:#2787f522;color:#8ec5ff}
 @media(max-width:760px){.home-rail-section{margin:24px 0}.home-rail-card{flex-basis:235px;min-height:76px}.home-rail-logo{width:46px;height:46px;flex-basis:46px}}
+.home-vod-card{display:flex;gap:11px;align-items:stretch;flex:0 0 clamp(245px,29vw,310px);min-width:0;min-height:142px;padding:10px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#172b43,#101b2b);scroll-snap-align:start}
+.home-vod-poster{width:82px;min-width:82px;height:122px;object-fit:cover;border-radius:9px;background:#07111f}
+.home-vod-info{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;flex:1}
+.home-vod-info strong{font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.home-vod-info small{font-size:11px;color:var(--muted)}
+.home-vod-info .button{margin-top:auto;min-height:34px;padding:7px 10px;font-size:11px}
+@media(max-width:760px){.home-vod-card{flex-basis:245px;min-height:132px}.home-vod-poster{width:74px;min-width:74px;height:112px}}
 @media(prefers-reduced-motion:reduce){.home-rail-card{transition:none}}

@@ -1093,7 +1093,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   flex:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;
   min-height:38px;padding:8px 12px;border:1px solid transparent;border-radius:13px;
   color:#c4ccda;background:transparent;text-decoration:none;white-space:nowrap;
-  font:600 12px/1.2 inherit;cursor:pointer;
+  font:600 12px/1.2 Inter,system-ui,sans-serif;cursor:pointer;
 }
 .nav-tab:hover{color:#fff;background:#ffffff0d}
 .nav-tab.active{

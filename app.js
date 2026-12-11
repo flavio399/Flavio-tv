@@ -250,9 +250,9 @@
             const match = line.match(new RegExp(key + '="([^"]*)"', "i"));
             return match ? match[1] : "";
           };
-          meta = {name:name || "Canal sem nome", logo:attr("tvg-logo"), group:attr("group-title") || "Outros"};
+          meta = {name:name || "Canal sem nome", logo:attr("tvg-logo"), tvgId:attr("tvg-id"), group:attr("group-title") || "Outros"};
         } else if (!line.startsWith("#") && meta) {
-          found.push({id:listId+"-"+safeId(line+"|"+meta.name), listId, name:meta.name, logo:meta.logo, group:meta.group, url:line, sources:[{url:line,listId,listName}]});
+          found.push({id:listId+"-"+safeId(line+"|"+meta.name), listId, name:meta.name, logo:meta.logo, tvgId:meta.tvgId || "", group:meta.group, url:line, sources:[{url:line,listId,listName}]});
           meta = null;
         }
       }
@@ -274,13 +274,57 @@
           const match = line.match(new RegExp(key + '="([^"]*)"','i'));
           return match ? match[1] : "";
         };
-        meta = {name:name || "Canal sem nome", logo:attr("tvg-logo"), group:attr("group-title") || "Outros"};
+        meta = {name:name || "Canal sem nome", logo:attr("tvg-logo"), tvgId:attr("tvg-id"), group:attr("group-title") || "Outros"};
       } else if (!line.startsWith("#") && meta) {
         found.push({id:listId+"-"+safeId(line+"|"+meta.name), listId, name:meta.name, logo:meta.logo, group:meta.group, url:line, sources:[{url:line,listId,listName}]});
         meta = null;
       }
     }
     return found;
+  }
+
+  // Completa automaticamente logos ausentes usando o catálogo público iptv-org.
+  // Prioriza tvg-id; usa correspondência exata de nome apenas para canais brasileiros.
+  let channelLogosLookupStarted = false;
+  function normalizeLogoName(value) {
+    return String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+      .toLocaleLowerCase("pt-BR").replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  async function enrichMissingChannelLogos() {
+    if (channelLogosLookupStarted || !channels.some(channel => !channel.logo && (channel.contentType || "live") === "live")) return;
+    channelLogosLookupStarted = true;
+    try {
+      const [channelsResponse, logosResponse] = await Promise.all([
+        fetch("https://iptv-org.github.io/api/channels.json"),
+        fetch("https://iptv-org.github.io/api/logos.json")
+      ]);
+      if (!channelsResponse.ok || !logosResponse.ok) throw new Error("Catálogo de logos indisponível");
+      const [directory, logoRows] = await Promise.all([channelsResponse.json(), logosResponse.json()]);
+      const logosById = new Map();
+      logoRows.filter(item => item && item.channel && item.url && /^https:\\/\\//i.test(item.url))
+        .sort((a,b) => Number(!!b.in_use)-Number(!!a.in_use) || (b.width||0)-(a.width||0))
+        .forEach(item => { if (!logosById.has(item.channel)) logosById.set(item.channel, item.url); });
+      const byName = new Map();
+      directory.filter(item => item && item.country === "BR").forEach(item => {
+        const logo = logosById.get(item.id);
+        if (!logo) return;
+        [item.name, ...(Array.isArray(item.alt_names) ? item.alt_names : [])].forEach(name => {
+          const key = normalizeLogoName(name);
+          if (key && !byName.has(key)) byName.set(key, logo);
+        });
+      });
+      let changed = 0;
+      channels.forEach(channel => {
+        if (channel.logo || (channel.contentType || "live") !== "live") return;
+        const tvgId = String(channel.tvgId || "").split("@")[0].trim();
+        const matched = (tvgId && logosById.get(tvgId)) || byName.get(normalizeLogoName(channel.name));
+        if (matched) { channel.logo = matched; changed++; }
+      });
+      if (changed) { save(); render(); }
+      console.info("FLÁVIO TV: logos automáticos encontrados:", changed);
+    } catch (error) {
+      console.warn("FLÁVIO TV: não foi possível completar todos os logos:", error);
+    }
   }
 
   // Importação opcional de playlists públicas M3U. Mantém as listas pessoais intactas.
@@ -2759,4 +2803,5 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
   setView("home");
   render();
+  enrichMissingChannelLogos();
 })();

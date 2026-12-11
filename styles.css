@@ -1339,3 +1339,12 @@ footer span{color:var(--cyan)}
 #home-movie-posters{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:18px!important;max-width:1100px!important}
 #home-movie-posters .home-movie-card img{width:100%!important;aspect-ratio:2/3!important;object-fit:cover!important}
 @media(max-width:760px){#home-channels .home-channel-logo{width:68px!important;height:68px!important;min-width:68px!important;min-height:68px!important}#home-channels .home-channel-card{min-height:136px!important}#home-movie-posters{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}}
+
+
+/* Catálogo ao lado/abaixo do preview: um canal por linha e logotipo ampliado */
+#live-view.watch-layout .channels-section #channels{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+#live-view.watch-layout .channels-section #channels .channel-card{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:14px!important;min-height:88px!important;padding:10px 14px!important}
+#live-view.watch-layout .channels-section #channels .channel-logo{width:68px!important;height:68px!important;min-width:68px!important;min-height:68px!important;object-fit:contain!important;padding:5px!important}
+#live-view.watch-layout .channels-section #channels .channel-name{font-size:14px!important;white-space:normal!important}
+#live-view.watch-layout .channels-section #channels .channel-info{flex:1!important;min-width:0!important}
+@media(max-width:760px){#live-view.watch-layout .channels-section #channels .channel-card{min-height:78px!important;padding:8px 10px!important}#live-view.watch-layout .channels-section #channels .channel-logo{width:60px!important;height:60px!important;min-width:60px!important;min-height:60px!important}}

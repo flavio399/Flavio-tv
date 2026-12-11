@@ -1,5 +1,7 @@
 name: Deploy FLAVIO TV preview on same origin
 on:
+  push:
+    branches: [evolucao-saimo]
   workflow_dispatch:
 permissions:
   contents: read

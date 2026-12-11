@@ -287,7 +287,7 @@
   // Prioriza tvg-id; usa correspondência exata de nome apenas para canais brasileiros.
   let channelLogosLookupStarted = false;
   function normalizeLogoName(value) {
-    return String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+    return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
       .toLocaleLowerCase("pt-BR").replace(/[^a-z0-9]+/g, " ").trim();
   }
   async function enrichMissingChannelLogos() {
@@ -301,7 +301,7 @@
       if (!channelsResponse.ok || !logosResponse.ok) throw new Error("Catálogo de logos indisponível");
       const [directory, logoRows] = await Promise.all([channelsResponse.json(), logosResponse.json()]);
       const logosById = new Map();
-      logoRows.filter(item => item && item.channel && item.url && /^https:\\/\\//i.test(item.url))
+      logoRows.filter(item => item && item.channel && item.url && /^https:\/\//i.test(item.url))
         .sort((a,b) => Number(!!b.in_use)-Number(!!a.in_use) || (b.width||0)-(a.width||0))
         .forEach(item => { if (!logosById.has(item.channel)) logosById.set(item.channel, item.url); });
       const byName = new Map();

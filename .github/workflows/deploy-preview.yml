@@ -1,0 +1,41 @@
+name: Deploy FLAVIO TV preview on same origin
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy-preview:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout production site
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+      - name: Checkout development preview
+        uses: actions/checkout@v4
+        with:
+          ref: evolucao-saimo
+          path: site/preview
+      - name: Isolate preview service worker cache
+        working-directory: site/preview
+        run: |
+          sed -i 's/flavio-tv-shell-v129/flavio-tv-preview-shell-v1/g' sw.js
+          sed -i 's/keys.filter(key => key !== CACHE)/keys.filter(key => key.startsWith("flavio-tv-preview-shell-") \&\& key !== CACHE)/' sw.js
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload combined site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -2337,6 +2337,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   function setView(view) {
     const libraryView = view === "library-movies" || view === "library-series";
+    document.body.classList.toggle("library-view-active", libraryView);
     // Ao sair da área de TV ao vivo, interrompe completamente o áudio e invalida tentativas pendentes.
     if (view !== "live" && !libraryView) {
       playbackAttempt++;

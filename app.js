@@ -465,6 +465,8 @@
         channelIndex.set(key, incoming);
         return;
       }
+      if (!existing.contentType && incoming.contentType) existing.contentType = incoming.contentType;
+      if (!existing.language && incoming.language) existing.language = incoming.language;
       existing.sources = existing.sources || [{url:existing.url,listId:existing.listId,listName:lists.find(item=>String(item.id)===String(existing.listId))?.name || "Fonte"}];
       existing.listIds = [...new Set([...(existing.listIds || []), existing.listId, incoming.listId, ...(incoming.listIds || [])].filter(Boolean).map(String))];
       (incoming.sources || []).forEach(source => {
@@ -1519,6 +1521,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
   });
   $("category").addEventListener("change", render);
+  $("language-filter")?.addEventListener("change", render);
   $("verify-channels").addEventListener("click", verifyChannels);
   $("export-live-m3u").addEventListener("click", exportLiveM3U);
   $("adult-mode").addEventListener("click", async () => {

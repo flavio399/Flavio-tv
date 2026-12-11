@@ -1360,3 +1360,36 @@ footer span{color:var(--cyan)}
     width:48px!important;height:70px!important;min-width:48px!important;min-height:70px!important;
   }
 }
+
+
+/* Filmes e Séries: player primeiro, catálogo abaixo e ferramentas depois */
+body.library-view-active #live-view.watch-layout{display:flex!important;flex-direction:column!important;gap:18px!important;align-items:stretch!important}
+body.library-view-active #live-view .player-section,body.library-view-active #live-view .channels-section{width:100%!important;min-width:0!important;margin:0!important}
+body.library-view-active #live-view .player-section{order:1}
+body.library-view-active #live-view .channels-section{order:2}
+body.library-view-active #live-view .player-wrap{width:100%!important;max-height:min(56vw,480px)!important;aspect-ratio:16/9!important}
+body.library-view-active #live-view .player-section .channel-navigation,
+body.library-view-active #live-view .player-section .player-actions,
+body.library-view-active #live-view .player-section #player-message,
+body.library-view-active #live-view .player-section #live-dashboard,
+body.library-view-active #live-view .channels-section .public-playlists-panel,
+body.library-view-active #live-view .channels-section #adult-mode,
+body.library-view-active #live-view .channels-section #verify-channels,
+body.library-view-active #live-view .channels-section #cancel-verify-channels,
+body.library-view-active #live-view .channels-section #toggle-quarantine,
+body.library-view-active #live-view .channels-section #export-live-m3u,
+body.library-view-active #live-view .channels-section #export-m3u-status,
+body.library-view-active #live-view .channels-section #quarantine-panel{display:none!important}
+body.library-view-active #live-view .channels-section .section-heading{margin-top:4px}
+body.library-view-active #live-view .channels-section #channels{max-height:none!important;height:auto!important;overflow:visible!important;display:grid!important;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important;gap:12px!important;padding:0!important}
+body.library-view-active #live-view .channels-section #channels .channel-card{min-height:100px!important;padding:10px!important;gap:10px!important}
+body.library-view-active #live-view .channels-section #channels .channel-play-button{min-height:78px!important;align-items:center!important}
+body.library-view-active #live-view .channels-section #channels .channel-logo.library-poster{width:66px!important;height:94px!important;min-width:66px!important;min-height:94px!important;object-fit:cover!important;border-radius:8px!important;padding:0!important}
+body.library-view-active #live-view .channels-section .toolbar{margin:12px 0 16px}
+@media(max-width:650px){
+ body.library-view-active #live-view.watch-layout{gap:14px!important}
+ body.library-view-active #live-view .player-wrap{max-height:56vw!important}
+ body.library-view-active #live-view .channels-section #channels{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ body.library-view-active #live-view .channels-section #channels .channel-card{min-height:88px!important;padding:7px!important}
+ body.library-view-active #live-view .channels-section #channels .channel-logo.library-poster{width:52px!important;height:76px!important;min-width:52px!important;min-height:76px!important}
+}

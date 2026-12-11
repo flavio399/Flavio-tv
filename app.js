@@ -2702,6 +2702,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     localStorage.setItem("flavio-tv-tmdb-key",key);
     catalogMessage.textContent="Chave salva neste navegador.";
     loadCatalog();
+    render();
   });
   tmdbKey.value=localStorage.getItem("flavio-tv-tmdb-key")||"";
   $("catalog-search-button").addEventListener("click",()=>loadCatalog($("catalog-search").value.trim()));

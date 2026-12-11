@@ -1732,7 +1732,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         if (run === libraryPosterRun && channel.posterUrl) {
           const card = els.channels.querySelector('[data-channel-id="' + CSS.escape(String(channel.id)) + '"]');
           const oldImage = card?.querySelector(".channel-play-button .channel-logo");
-          if (oldImage && oldImage.tagName === "DIV") {
+          if (oldImage) {
             const image = document.createElement("img");
             image.className = "channel-logo library-poster";
             image.alt = "Capa de " + channel.name;

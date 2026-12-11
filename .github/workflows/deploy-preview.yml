@@ -26,7 +26,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: evolucao-saimo
-          path: site/preview
+          path: preview-src
+      - name: Assemble isolated preview folder
+        run: mkdir -p site/preview && cp -a preview-src/. site/preview/
       - name: Isolate preview service worker cache
         working-directory: site/preview
         run: |

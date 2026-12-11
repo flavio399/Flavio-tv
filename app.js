@@ -1760,6 +1760,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   async function getAddonStreams(type, contentId) {
     const streams=[];
     const issues=[];
+    const isWebUrl=value=>{
+      if(typeof value!=="string" || !value.trim()) return false;
+      try { const parsed=new URL(value); return parsed.protocol==="http:" || parsed.protocol==="https:"; }
+      catch(_) { return false; }
+    };
     for(const addon of addonSources.filter(item=>item.kind==="stremio")) {
       const url=addon.base+"/stream/"+(type==="tv"?"series":"movie")+"/"+encodeURIComponent(contentId).replace(/%3A/gi,":")+".json";
       try {
@@ -1770,7 +1775,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         }
         const data=await response.json();
         (data.streams||[]).forEach(stream=>{
-          if(stream.url && /^https?:\/\//i.test(stream.url)) streams.push({...stream, addonName:addon.name});
+          const direct=isWebUrl(stream.url);
+          const external=isWebUrl(stream.externalUrl);
+          const torrent=typeof stream.infoHash==="string" && /^[a-f0-9]{40}$/i.test(stream.infoHash);
+          if(direct) streams.push({...stream,addonName:addon.name,_flavioKind:"direct"});
+          else if(external) streams.push({...stream,addonName:addon.name,_flavioKind:"external"});
+          else if(torrent) streams.push({...stream,addonName:addon.name,_flavioKind:"torrent"});
         });
       } catch(error) {
         issues.push({addonName:addon.name,status:0});
@@ -1793,6 +1803,47 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       previous.remove();
     }
 
+    if(stream._flavioKind==="external") {
+      const target=stream.externalUrl;
+      let safeTarget;
+      try { safeTarget=new URL(target); } catch(_) {}
+      if(!safeTarget || !["http:","https:"].includes(safeTarget.protocol)) {
+        const warning=document.createElement("p");
+        warning.className="muted small";
+        warning.textContent="O complemento informou um endereço externo inválido.";
+        scope.append(warning);
+        return;
+      }
+      const area=document.createElement("section");
+      area.className="ondemand-addon-player";
+      const heading=document.createElement("h3");
+      heading.textContent=stream.title||stream.name||"Opção externa para "+title;
+      const note=document.createElement("p");
+      note.className="muted small";
+      note.textContent="Este complemento encontrou uma opção externa, não um arquivo de vídeo direto. A reprodução será aberta no serviço indicado e poderá exigir uma conta ou assinatura.";
+      const open=document.createElement("button");
+      open.type="button";
+      open.className="button button-primary addon-external-player";
+      open.textContent="Abrir serviço externo ↗";
+      open.addEventListener("click",()=>window.open(safeTarget.href,"_blank","noopener,noreferrer"));
+      area.append(heading,note,open);
+      const addonArea=scope.classList&&scope.classList.contains("addon-playback")?scope:scope.querySelector(".addon-playback");
+      if(addonArea) addonArea.insertAdjacentElement("afterend",area); else scope.append(area);
+      return;
+    }
+    if(stream._flavioKind==="torrent") {
+      const area=document.createElement("section");
+      area.className="ondemand-player-notice";
+      const heading=document.createElement("h3");
+      heading.textContent=stream.title||stream.name||"Fonte via torrent";
+      const note=document.createElement("p");
+      note.className="muted small";
+      note.textContent="Este complemento retornou uma fonte torrent (infoHash), não um link HTTP de vídeo. O FLÁVIO TV ainda não possui um mecanismo de reprodução torrent/debrid configurado para esta fonte; por isso, não tentará reproduzi-la como vídeo direto.";
+      area.append(heading,note);
+      const addonArea=scope.classList&&scope.classList.contains("addon-playback")?scope:scope.querySelector(".addon-playback");
+      if(addonArea) addonArea.insertAdjacentElement("afterend",area); else scope.append(area);
+      return;
+    }
     const rawUrl=stream.url;
     let parsedUrl;
     try { parsedUrl=new URL(rawUrl); }
@@ -1922,8 +1973,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const streams=result.streams;
     const rateLimited=result.issues.filter(issue=>issue.status===429);
     const failed=result.issues.filter(issue=>issue.status!==429);
+    const direct=streams.filter(stream=>stream._flavioKind==="direct");
+    const external=streams.filter(stream=>stream._flavioKind==="external");
+    const torrent=streams.filter(stream=>stream._flavioKind==="torrent");
     if(streams.length) {
-      status.textContent=streams.length+" fonte(s) direta(s) encontrada(s).";
+      const parts=[];
+      if(direct.length) parts.push(direct.length+" direta(s)");
+      if(external.length) parts.push(external.length+" externa(s)");
+      if(torrent.length) parts.push(torrent.length+" torrent");
+      status.textContent=parts.join(" · ")+" encontrada(s).";
       if(rateLimited.length) status.textContent+=" Atenção: "+rateLimited.map(issue=>issue.addonName).join(", ")+" respondeu HTTP 429 ao consultar o catálogo de reprodução.";
     } else if(rateLimited.length) {
       status.textContent="O servidor do add-on "+rateLimited.map(issue=>issue.addonName).join(", ")+" respondeu HTTP 429 (limite de requisições). Aguarde e tente mais tarde; o FLÁVIO TV não repetirá a consulta automaticamente.";
@@ -1934,7 +1992,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
     streams.forEach(stream=>{
       const button=document.createElement("button"); button.type="button"; button.className="button button-primary addon-stream";
-      button.textContent=(stream.title||stream.name||stream.addonName||"Reproduzir fonte")+(stream.behaviorHints?.notWebReady?" · pode não funcionar no navegador":"");
+      const kindLabel=stream._flavioKind==="external"?" · abrir serviço externo":stream._flavioKind==="torrent"?" · torrent (não reproduzível diretamente)":" · reprodução direta";
+      button.textContent=(stream.title||stream.name||stream.addonName||"Opção de reprodução")+kindLabel;
       button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();playAddonStream(stream,title,area);}); area.append(button);
     });
   }

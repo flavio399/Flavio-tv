@@ -1320,3 +1320,13 @@ footer span{color:var(--cyan)}
 .player-loading[hidden]{display:none!important}
 .player-loading:before{content:"";width:34px;height:34px;border:3px solid #ffffff35;border-top-color:#42e0d0;border-radius:50%;animation:flavio-player-spin .8s linear infinite}
 @keyframes flavio-player-spin{to{transform:rotate(360deg)}}
+
+/* Capas de filmes na tela inicial */
+.home-movies-section{margin:22px 0 34px}
+.home-movies-section .section-heading{margin:0 0 8px}
+.home-movie-posters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;overflow:hidden}
+.home-movie-card{min-width:0;padding:0;border:1px solid #284766;border-radius:12px;overflow:hidden;background:#0e1c2e;color:#fff;text-align:left;cursor:pointer;box-shadow:0 7px 20px #0004;transition:transform .18s,border-color .18s}
+.home-movie-card:hover{transform:translateY(-4px);border-color:#2787f5}
+.home-movie-card img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;background:#12243a}
+.home-movie-card span{display:block;padding:8px 9px;font-size:13px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px){.home-movie-posters{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.home-movie-card span{font-size:12px;padding:7px}}

@@ -1,4 +1,4 @@
-(() => {
+(async () => {
   // Remove qualquer menu remoto residual antes de inicializar a interface.
   document.querySelectorAll(".tv-select-overlay").forEach(overlay => overlay.remove());
   const DEFAULT_LIST = "https://github.com/iptv-com/iptv/raw/refs/heads/main/lists/brazil.m3u";
@@ -59,7 +59,48 @@
   if (liveView && "MutationObserver" in window) new MutationObserver(syncLivePlayerVisibility).observe(liveView,{attributes:true,attributeFilter:["hidden"]});
   document.querySelectorAll(".nav-tab").forEach(tab=>tab.addEventListener("click",()=>requestAnimationFrame(syncLivePlayerVisibility)));
   let lists = load("flavio-tv-lists", []);
-  let channels = load("flavio-tv-channels", []);
+  const CHANNEL_DB_NAME = "flavio-tv-storage";
+  const CHANNEL_DB_STORE = "catalog";
+  function openChannelDB() {
+    return new Promise((resolve, reject) => {
+      if (!("indexedDB" in window)) { reject(new Error("IndexedDB indisponível")); return; }
+      const request = indexedDB.open(CHANNEL_DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains(CHANNEL_DB_STORE)) request.result.createObjectStore(CHANNEL_DB_STORE);
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("Falha ao abrir banco local"));
+    });
+  }
+  async function readStoredChannels() {
+    const db = await openChannelDB();
+    return new Promise((resolve, reject) => {
+      const request = db.transaction(CHANNEL_DB_STORE, "readonly").objectStore(CHANNEL_DB_STORE).get("channels");
+      request.onsuccess = () => { db.close(); resolve(Array.isArray(request.result) ? request.result : null); };
+      request.onerror = () => { db.close(); reject(request.error); };
+    });
+  }
+  let channelSaveQueue = Promise.resolve();
+  function writeStoredChannels(value) {
+    channelSaveQueue = channelSaveQueue.then(async () => {
+      const db = await openChannelDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(CHANNEL_DB_STORE, "readwrite");
+        tx.objectStore(CHANNEL_DB_STORE).put(value, "channels");
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error("Falha ao salvar canais"));
+        tx.onabort = () => reject(tx.error || new Error("Gravação cancelada"));
+      });
+      db.close();
+    });
+    return channelSaveQueue;
+  }
+  let channels;
+  try { channels = await readStoredChannels(); } catch (_) { channels = null; }
+  if (!channels) {
+    channels = load("flavio-tv-channels", []);
+    if (channels.length) writeStoredChannels(channels).catch(() => {});
+  }
   let quarantinedChannels = load("flavio-tv-quarantine", []);
   let favorites = new Set(load("flavio-tv-favorites", []));
   let catalogSort = load("flavio-tv-catalog-sort", "original");
@@ -174,7 +215,7 @@
   function load(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
   function save() {
     localStorage.setItem("flavio-tv-lists", JSON.stringify(lists));
-    localStorage.setItem("flavio-tv-channels", JSON.stringify(channels));
+    writeStoredChannels(channels).catch(error => console.error("FLÁVIO TV: falha ao salvar catálogo", error));
     localStorage.setItem("flavio-tv-quarantine", JSON.stringify(quarantinedChannels));
     localStorage.setItem("flavio-tv-favorites", JSON.stringify([...favorites]));
     localStorage.setItem("flavio-tv-catalog-sort", JSON.stringify(catalogSort));
@@ -187,6 +228,34 @@
     let hash = 2166136261;
     for (let i=0;i<value.length;i++) { hash ^= value.charCodeAt(i); hash = Math.imul(hash,16777619); }
     return (hash>>>0).toString(16);
+  }
+  async function parseM3UInChunks(text, listId, listName = "Fonte") {
+    const found = [];
+    let meta = null;
+    let cursor = text.charCodeAt(0) === 0xFEFF ? 1 : 0;
+    let processed = 0;
+    while (cursor < text.length) {
+      let end = text.indexOf("\n", cursor);
+      if (end < 0) end = text.length;
+      const line = text.slice(cursor, end).trim();
+      cursor = end + 1;
+      if (line) {
+        if (line.startsWith("#EXTINF")) {
+          const comma = line.lastIndexOf(",");
+          const name = comma >= 0 ? line.slice(comma + 1).trim() : "Canal sem nome";
+          const attr = key => {
+            const match = line.match(new RegExp(key + '="([^"]*)"', "i"));
+            return match ? match[1] : "";
+          };
+          meta = {name:name || "Canal sem nome", logo:attr("tvg-logo"), group:attr("group-title") || "Outros"};
+        } else if (!line.startsWith("#") && meta) {
+          found.push({id:listId+"-"+safeId(line+"|"+meta.name), listId, name:meta.name, logo:meta.logo, group:meta.group, url:line, sources:[{url:line,listId,listName}]});
+          meta = null;
+        }
+      }
+      if (++processed % 1200 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+    }
+    return found;
   }
   function parseM3U(text, listId, listName = "Fonte") {
     const lines = text.replace(/^\uFEFF/,"").split(/\r?\n/);
@@ -379,11 +448,15 @@
     return clean(channel.name) + "|" + clean(channel.group || "Outros");
   }
   function mergeChannels(parsed) {
+    const channelIndex = new Map(channels.map(channel => [channelKey(channel), channel]));
     parsed.forEach(incoming => {
-      const existing = channels.find(channel => channelKey(channel) === channelKey(incoming));
+      const key = channelKey(incoming);
+      const existing = channelIndex.get(key);
       if (!existing) {
         incoming.listIds = [...new Set([...(incoming.listIds || []), incoming.listId].filter(Boolean).map(String))];
-        channels.push(incoming); return;
+        channels.push(incoming);
+        channelIndex.set(key, incoming);
+        return;
       }
       existing.sources = existing.sources || [{url:existing.url,listId:existing.listId,listName:lists.find(item=>String(item.id)===String(existing.listId))?.name || "Fonte"}];
       existing.listIds = [...new Set([...(existing.listIds || []), existing.listId, incoming.listId, ...(incoming.listIds || [])].filter(Boolean).map(String))];
@@ -677,10 +750,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     try {
       const format = $("list-format").value;
       setProgress(file ? "Lendo arquivo selecionado..." : "Conectando ao endereço do catálogo...");
+      if (file && file.size > 5 * 1024 * 1024) throw new Error("Este arquivo tem mais de 5 MB. Divida a lista em partes menores para evitar travamento no celular.");
       const text = file ? await file.text() : await fetchText(url, 30000, proxyUrl);
-      setProgress("Lendo catálogo e organizando canais...");
+      setProgress("Lendo catálogo em blocos...");
       const id = "list-"+Date.now();
-      let parsed = format === "saimo" ? parseSaimoCatalog(text,id,name) : parseM3U(text,id,name);
+      let parsed = format === "saimo" ? parseSaimoCatalog(text,id,name) : await parseM3UInChunks(text,id,name);
       if (format === "saimo" && !file && /catalogo\.txt(?:[?#]|$)/i.test(url)) {
         const extrasUrl = url.replace(/catalogo\.txt(?=[?#]|$)/i,"canais.txt");
         setProgress("Catálogo recebido. Verificando canais adicionais...");
@@ -698,10 +772,14 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (!parsed.length) throw new Error(format === "saimo"
         ? "O endereço respondeu, mas não encontrei canais no catálogo. Confira se é o catalogo.txt correto."
         : "Não encontrei canais no arquivo. Verifique se é uma lista M3U válida.");
-      setProgress("Salvando " + parsed.length + " canais...");
+      setProgress("Organizando " + parsed.length + " canais...");
+      await new Promise(resolve => setTimeout(resolve, 0));
       lists.push({id,name,source:file ? file.name : url,count:parsed.length,adult,format});
       mergeChannels(parsed);
-      save(); render();
+      setProgress("Gravando catálogo no armazenamento do aparelho...");
+      save();
+      await channelSaveQueue;
+      render();
       setProgress("Importação concluída: " + parsed.length + " canais adicionados.");
       els.dialog.close();
     } catch (error) {

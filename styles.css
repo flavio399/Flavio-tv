@@ -1330,3 +1330,12 @@ footer span{color:var(--cyan)}
 .home-movie-card img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;background:#12243a}
 .home-movie-card span{display:block;padding:8px 9px;font-size:13px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:760px){.home-movie-posters{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:560px}.home-movie-card span{font-size:14px;padding:9px}.home-movie-card img{aspect-ratio:2/3}}
+
+
+/* Capas e logotipos maiores na tela inicial: canais e filmes */
+#home-channels .home-channel-logo{width:82px!important;height:82px!important;min-width:82px!important;min-height:82px!important}
+#home-channels .home-channel-logo img{width:100%!important;height:100%!important;object-fit:contain!important;padding:4px!important}
+#home-channels .home-channel-card{min-height:158px!important;padding:14px 9px!important}
+#home-movie-posters{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:18px!important;max-width:1100px!important}
+#home-movie-posters .home-movie-card img{width:100%!important;aspect-ratio:2/3!important;object-fit:cover!important}
+@media(max-width:760px){#home-channels .home-channel-logo{width:68px!important;height:68px!important;min-width:68px!important;min-height:68px!important}#home-channels .home-channel-card{min-height:136px!important}#home-movie-posters{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}}

@@ -1348,3 +1348,15 @@ footer span{color:var(--cyan)}
 #live-view.watch-layout .channels-section #channels .channel-name{font-size:14px!important;white-space:normal!important}
 #live-view.watch-layout .channels-section #channels .channel-info{flex:1!important;min-width:0!important}
 @media(max-width:760px){#live-view.watch-layout .channels-section #channels .channel-card{min-height:78px!important;padding:8px 10px!important}#live-view.watch-layout .channels-section #channels .channel-logo{width:60px!important;height:60px!important;min-width:60px!important;min-height:60px!important}}
+
+
+/* Capas verticais de filmes e séries nas listas importadas */
+#live-view #channels .channel-logo.library-poster{
+  width:54px!important;height:78px!important;min-width:54px!important;min-height:78px!important;
+  object-fit:cover!important;border-radius:8px!important;padding:0!important;background:#07111f!important;
+}
+@media(max-width:650px){
+  #live-view #channels .channel-logo.library-poster{
+    width:48px!important;height:70px!important;min-width:48px!important;min-height:70px!important;
+  }
+}

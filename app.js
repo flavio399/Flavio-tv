@@ -933,6 +933,53 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if(catalogSort==="custom") { const pos=new Map(channelOrder.map((id,i)=>[String(id),i])); return copy.sort((a,b)=>(pos.get(String(a.id))??Number.MAX_SAFE_INTEGER)-(pos.get(String(b.id))??Number.MAX_SAFE_INTEGER)||byName(a,b)); }
     return copy;
   }
+  let homeMoviesLoaded = false;
+  async function loadHomeMoviePosters(force = false) {
+    const target = $("home-movie-posters");
+    const message = $("home-movies-message");
+    if (!target || (homeMoviesLoaded && !force)) return;
+    const key = (tmdbKey?.value || localStorage.getItem("flavio-tv-tmdb-key") || "").trim();
+    if (!key) {
+      message.textContent = "Configure a chave TMDB em Administração para exibir as capas dos filmes.";
+      return;
+    }
+    homeMoviesLoaded = true;
+    message.textContent = "Carregando filmes em destaque...";
+    target.replaceChildren();
+    try {
+      const response = await fetch("https://api.themoviedb.org/3/trending/movie/week?api_key=" + encodeURIComponent(key) + "&language=pt-BR");
+      if (!response.ok) throw new Error(response.status === 401 ? "Chave TMDB inválida. Confira em Administração." : "Não foi possível carregar os filmes (HTTP " + response.status + ").");
+      const data = await response.json();
+      const items = (data.results || []).filter(item => item.poster_path).slice(0, 12);
+      if (!items.length) {
+        message.textContent = "Nenhuma capa disponível no momento.";
+        homeMoviesLoaded = false;
+        return;
+      }
+      items.forEach(item => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "home-movie-card";
+        card.setAttribute("aria-label", "Ver detalhes de " + (item.title || "filme"));
+        const poster = document.createElement("img");
+        poster.src = tmdbImage(item.poster_path);
+        poster.alt = "Capa de " + (item.title || "filme");
+        poster.loading = "lazy";
+        const title = document.createElement("span");
+        title.textContent = item.title || "Filme";
+        card.append(poster, title);
+        card.addEventListener("click", () => {
+          catalogType = "movie";
+          openCatalogDetails(item);
+        });
+        target.append(card);
+      });
+      message.textContent = "Filmes populares atualizados pelo TMDB.";
+    } catch (error) {
+      homeMoviesLoaded = false;
+      message.textContent = error.message || "Erro ao carregar capas de filmes.";
+    }
+  }
   function renderHomeChannels() {
     const target = $("home-channels");
     if (!target) return;
@@ -2194,6 +2241,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     $("language-filter").hidden = !(channelMode === "movie" || channelMode === "series");
     $("language-filter").value = "";
     $("home-view").hidden = view !== "home";
+    if (view === "home") loadHomeMoviePosters();
     $("live-view").hidden = !live;
     $("catalog-view").hidden = !catalog;
     $("play-extra-view").hidden = !playExtra;

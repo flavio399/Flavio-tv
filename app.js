@@ -1760,6 +1760,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   async function getAddonStreams(type, contentId) {
     const streams=[];
     const issues=[];
+    const diagnostics=[];
     const isWebUrl=value=>{
       if(typeof value!=="string" || !value.trim()) return false;
       try { const parsed=new URL(value); return parsed.protocol==="http:" || parsed.protocol==="https:"; }
@@ -1774,20 +1775,24 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           continue;
         }
         const data=await response.json();
-        (data.streams||[]).forEach(stream=>{
+        const returned=Array.isArray(data.streams)?data.streams:[];
+        const formats={direct:0,external:0,torrent:0,other:0};
+        returned.forEach(stream=>{
           const direct=isWebUrl(stream.url);
           const external=isWebUrl(stream.externalUrl);
           const torrent=typeof stream.infoHash==="string" && /^[a-f0-9]{40}$/i.test(stream.infoHash);
-          if(direct) streams.push({...stream,addonName:addon.name,_flavioKind:"direct"});
-          else if(external) streams.push({...stream,addonName:addon.name,_flavioKind:"external"});
-          else if(torrent) streams.push({...stream,addonName:addon.name,_flavioKind:"torrent"});
+          if(direct) { formats.direct++; streams.push({...stream,addonName:addon.name,_flavioKind:"direct"}); }
+          else if(external) { formats.external++; streams.push({...stream,addonName:addon.name,_flavioKind:"external"}); }
+          else if(torrent) { formats.torrent++; streams.push({...stream,addonName:addon.name,_flavioKind:"torrent"}); }
+          else formats.other++;
         });
+        diagnostics.push({addonName:addon.name,httpStatus:response.status,returned:returned.length,formats});
       } catch(error) {
         issues.push({addonName:addon.name,status:0});
         console.warn("Falha ao consultar add-on",addon.name,error);
       }
     }
-    return {streams,issues};
+    return {streams,issues,diagnostics};
   }
   function playAddonStream(stream,title,container) {
     const scope=container||detailBody;
@@ -1971,6 +1976,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if(!addonSources.length)return;
     const result=await getAddonStreams(type,contentId);
     const streams=result.streams;
+    const diagnostics=result.diagnostics||[];
     const rateLimited=result.issues.filter(issue=>issue.status===429);
     const failed=result.issues.filter(issue=>issue.status!==429);
     const direct=streams.filter(stream=>stream._flavioKind==="direct");
@@ -1988,7 +1994,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     } else if(failed.length) {
       status.textContent="Não foi possível consultar "+failed.length+" add-on(s). Verifique a conexão ou a disponibilidade das fontes cadastradas.";
     } else {
-      status.textContent="Nenhuma fonte direta compatível encontrada. O add-on pode não oferecer este título ou exigir configuração/serviço externo.";
+      const details=diagnostics.map(item=>item.addonName+": HTTP "+item.httpStatus+", "+item.returned+" fonte(s) retornada(s) (diretas: "+item.formats.direct+", externas: "+item.formats.external+", torrent: "+item.formats.torrent+", outros formatos: "+item.formats.other+")");
+      status.textContent=diagnostics.length
+        ?"Os complementos responderam, mas não forneceram fontes reconhecidas para este título. "+details.join(" | ")
+        :"Nenhuma fonte compatível foi recebida. Verifique a conexão e a disponibilidade dos complementos.";
     }
     streams.forEach(stream=>{
       const button=document.createElement("button"); button.type="button"; button.className="button button-primary addon-stream";

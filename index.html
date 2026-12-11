@@ -52,8 +52,8 @@
       <div class="section-heading quick-heading"><div><p class="eyebrow">NAVEGAÇÃO</p><h2>Acesso rápido</h2></div></div>
       <div class="quick-links">
         <button class="quick-link quick-live" type="button" data-view="live"><span>▣</span>Ao Vivo</button>
-        <button class="quick-link quick-movies" type="button" data-view="movies"><span>▧</span>Filmes</button>
-        <button class="quick-link quick-series" type="button" data-view="series"><span>▤</span>Séries</button>
+        <button class="quick-link quick-movies" type="button" data-view="library-movies"><span>▧</span>Filmes</button>
+        <button class="quick-link quick-series" type="button" data-view="library-series"><span>▤</span>Séries</button>
         <button class="quick-link quick-events" type="button" data-view="events"><span>⚽</span>Eventos</button>
         <button class="quick-link quick-radio" type="button" data-view="radio"><span>♫</span>Rádios</button>
         <button class="quick-link quick-favorites" type="button" data-view="favorites"><span>★</span>Favoritos</button>
@@ -226,7 +226,7 @@
         <p id="public-playlist-status" class="muted small" role="status">Escolha uma lista para importar. Nenhuma lista será adicionada automaticamente.</p>
       </div>
       <div class="section-heading"><div><p class="eyebrow">SUA PROGRAMAÇÃO</p><h2 id="channel-section-title">Canais</h2></div><span id="channel-count" class="count">0 canais</span></div>
-      <div class="toolbar"><input id="search" type="search" placeholder="Buscar canal..." aria-label="Buscar canal"><select id="category"><option value="">Todas as categorias</option></select><select id="list-filter"><option value="">Todas as listas</option></select><select id="catalog-sort" aria-label="Ordenar catálogo"><option value="original">Ordem da lista</option><option value="az">Nome: A a Z</option><option value="za">Nome: Z a A</option><option value="popular">Mais acessados</option><option value="favorites">Favoritos primeiro</option><option value="category">Por categoria</option><option value="custom">Personalizar (arrastar canais)</option></select></div><div class="category-actions"><button id="edit-category" class="button button-outline" type="button">✎ Renomear categoria selecionada</button><button id="verify-channels" class="button button-outline" type="button">🔎 Verificar canais</button><button id="cancel-verify-channels" class="button button-outline" type="button" hidden>Cancelar verificação</button><button id="toggle-quarantine" class="button button-outline" type="button">🗃 Quarentena (0)</button><button id="export-live-m3u" class="button button-primary" type="button">↓ Exportar canais M3U</button></div><p id="export-m3u-status" class="muted small" role="status">Baixe seus canais ao vivo em um arquivo M3U.</p><div class="category-actions"><button id="adult-mode" class="button button-outline adult-mode" type="button">🔒 ADULTO</button></div>
+      <div class="toolbar"><input id="search" type="search" placeholder="Buscar título..." aria-label="Buscar título"><select id="language-filter" aria-label="Idioma" hidden><option value="">Dublado e legendado</option><option value="dub">Dublado</option><option value="leg">Legendado</option></select><select id="category"><option value="">Todas as categorias</option></select><select id="list-filter"><option value="">Todas as listas</option></select><select id="catalog-sort" aria-label="Ordenar catálogo"><option value="original">Ordem da lista</option><option value="az">Nome: A a Z</option><option value="za">Nome: Z a A</option><option value="popular">Mais acessados</option><option value="favorites">Favoritos primeiro</option><option value="category">Por categoria</option><option value="custom">Personalizar (arrastar canais)</option></select></div><div class="category-actions"><button id="edit-category" class="button button-outline" type="button">✎ Renomear categoria selecionada</button><button id="verify-channels" class="button button-outline" type="button">🔎 Verificar canais</button><button id="cancel-verify-channels" class="button button-outline" type="button" hidden>Cancelar verificação</button><button id="toggle-quarantine" class="button button-outline" type="button">🗃 Quarentena (0)</button><button id="export-live-m3u" class="button button-primary" type="button">↓ Exportar canais M3U</button></div><p id="export-m3u-status" class="muted small" role="status">Baixe seus canais ao vivo em um arquivo M3U.</p><div class="category-actions"><button id="adult-mode" class="button button-outline adult-mode" type="button">🔒 ADULTO</button></div>
       <div id="channels" class="channel-grid"><div class="empty-state">Adicione uma lista M3U para carregar seus canais.</div></div>
       <section id="quarantine-panel" class="addon-settings" hidden>
         <div class="section-heading"><div><p class="eyebrow">RECUPERAÇÃO</p><h3>Canais em quarentena</h3></div><span id="quarantine-count" class="count">0 canais</span></div>
@@ -266,7 +266,8 @@
     <form id="list-form" method="dialog">
       <div class="dialog-heading"><div><p class="eyebrow">NOVA FONTE</p><h2>Adicionar lista M3U</h2></div><button type="button" id="close-dialog" class="icon-button" aria-label="Fechar">✕</button></div>
       <label for="list-name">Nome da lista</label><input id="list-name" placeholder="Ex.: Minha lista" required>
-      <label for="list-destination">Direcionar esta lista para</label><select id="list-destination"><option value="tv">TV / Canais normais</option><option value="adult">🔒 ADULTO (protegido por senha)</option></select>
+      <label for="list-destination">Direcionar esta lista para</label><select id="list-destination"><option value="tv">TV / Canais normais</option><option value="movie">Filmes</option><option value="series">Séries</option><option value="adult">🔒 ADULTO (protegido por senha)</option></select>
+      <label for="list-language">Idioma do conteúdo</label><select id="list-language"><option value="dub">Dublado</option><option value="leg">Legendado</option></select>
       <label for="list-format">Formato da lista</label><select id="list-format"><option value="m3u">M3U tradicional</option><option value="saimo">Catálogo Saimo (catalogo.txt)</option></select>
       <label for="list-url">Endereço da lista ou do catálogo</label><input id="list-url" type="url" placeholder="https://.../catalogo.txt ou link M3U">
       <label for="proxy-url">Serviço intermediário CORS (opcional)</label><input id="proxy-url" type="url" placeholder="https://seu-worker.workers.dev"><p class="muted small">Configure um Worker próprio para importar URLs de servidores que não liberam CORS. O endereço fica salvo neste dispositivo.</p>
@@ -302,7 +303,7 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/dashjs@4.7.4/dist/dash.all.min.js"></script>
-  <script src="./app.js?v=20261211-import-idb1"></script>
+  <script src="./app.js?v=20261211-library-classification1"></script>
   <script>
     (() => {
       const tab = document.querySelector('.main-nav [data-view="megaflix"]');

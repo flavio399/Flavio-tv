@@ -82,16 +82,19 @@
   }
   let channelSaveQueue = Promise.resolve();
   function writeStoredChannels(value) {
-    channelSaveQueue = channelSaveQueue.then(async () => {
+    channelSaveQueue = channelSaveQueue.catch(() => {}).then(async () => {
       const db = await openChannelDB();
-      await new Promise((resolve, reject) => {
-        const tx = db.transaction(CHANNEL_DB_STORE, "readwrite");
-        tx.objectStore(CHANNEL_DB_STORE).put(value, "channels");
-        tx.oncomplete = resolve;
-        tx.onerror = () => reject(tx.error || new Error("Falha ao salvar canais"));
-        tx.onabort = () => reject(tx.error || new Error("Gravação cancelada"));
-      });
-      db.close();
+      try {
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(CHANNEL_DB_STORE, "readwrite");
+          tx.objectStore(CHANNEL_DB_STORE).put(value, "channels");
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error || new Error("Falha ao salvar canais"));
+          tx.onabort = () => reject(tx.error || new Error("Gravação cancelada"));
+        });
+      } finally {
+        db.close();
+      }
     });
     return channelSaveQueue;
   }

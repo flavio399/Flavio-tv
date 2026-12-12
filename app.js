@@ -1001,6 +1001,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   function openImportedMoviePreview(channel) {
     const dialog = $("catalog-detail-dialog");
     const body = $("catalog-detail-body");
+    dialog?.classList.remove("imported-series-preview");
     dialog?.classList.add("imported-movie-preview");
     if (!dialog || !body) {
       setView("live");
@@ -1083,7 +1084,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const card=document.createElement("div");card.className="channel-card imported-series-card";
     const play=document.createElement("button");play.type="button";play.className="channel-play-button";
     let artwork;if(series.posterUrl){artwork=document.createElement("img");artwork.src=series.posterUrl;artwork.alt="Capa de "+series.name;artwork.loading="lazy";artwork.onerror=()=>{const fallback=document.createElement("div");fallback.className="channel-logo channel-placeholder";fallback.textContent="▶";artwork.replaceWith(fallback);};}else{artwork=document.createElement("div");artwork.className="channel-logo channel-placeholder";artwork.textContent="▶";}
-    artwork.className="channel-logo library-poster";
+    artwork.className="channel-logo"+(series.posterUrl?" library-poster":" channel-placeholder");
     const info=document.createElement("div");info.className="channel-info";const name=document.createElement("div");name.className="channel-name";name.textContent=series.name;
     const meta=document.createElement("div");meta.className="channel-meta";meta.textContent=series.seasons.length+" temporada(s) • "+series.episodes.length+" episódio(s)";
     info.append(name,meta);play.append(artwork,info);play.setAttribute("aria-label","Abrir série "+series.name);play.addEventListener("click",()=>openImportedSeriesDetails(series));card.append(play);return card;

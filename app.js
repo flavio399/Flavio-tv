@@ -61,6 +61,11 @@
   if (liveView && "MutationObserver" in window) new MutationObserver(syncLivePlayerVisibility).observe(liveView,{attributes:true,attributeFilter:["hidden"]});
   document.querySelectorAll(".nav-tab").forEach(tab=>tab.addEventListener("click",()=>requestAnimationFrame(syncLivePlayerVisibility)));
   let lists = load("flavio-tv-lists", []);
+  const storedActiveListIds = load("flavio-tv-active-list-ids", null);
+  let activeListIds = new Set(Array.isArray(storedActiveListIds)
+    ? storedActiveListIds.map(String)
+    : lists.filter(list => list.active !== false).map(list => String(list.id)));
+  let knownListIds = new Set(lists.map(list => String(list.id)));
   const openChannelDB = (...args) => window.FlavioStorage
     ? window.FlavioStorage.openChannelDB(...args)
     : Promise.reject(new Error("Camada de armazenamento não carregada"));
@@ -189,7 +194,13 @@
 
   function load(key, fallback) { return window.FlavioStorage ? window.FlavioStorage.loadJSON(key, fallback) : fallback; }
   function save() {
+    const currentIds = new Set(lists.map(list => String(list.id)));
+    currentIds.forEach(id => { if (!knownListIds.has(id)) activeListIds.add(id); });
+    activeListIds = new Set([...activeListIds].filter(id => currentIds.has(id)));
+    knownListIds = currentIds;
+    lists.forEach(list => { list.active = activeListIds.has(String(list.id)); });
     localStorage.setItem("flavio-tv-lists", JSON.stringify(lists));
+    localStorage.setItem("flavio-tv-active-list-ids", JSON.stringify([...activeListIds]));
     writeStoredChannels(channels).catch(error => console.error("FLÁVIO TV: falha ao salvar catálogo", error));
     localStorage.setItem("flavio-tv-quarantine", JSON.stringify(quarantinedChannels));
     localStorage.setItem("flavio-tv-favorites", JSON.stringify([...favorites]));
@@ -810,7 +821,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const category = els.category.value;
     const listId = els.listFilter.value;
     const selectedList = lists.find(list => String(list.id) === String(listId));
-    const activeListIds = new Set(lists.filter(list => list.active !== false).map(list => String(list.id)));
+
     const belongsToActiveLists = channel => {
       const linkedIds = [...new Set([
         ...(channel.listIds || []), channel.listId,
@@ -1192,7 +1203,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const summary = document.createElement("span");
     summary.className = "muted small";
     const updateSummary = () => {
-      const active = lists.filter(list => list.active !== false).length;
+      const active = activeListIds.size;
       summary.textContent = active + " de " + lists.length + " listas selecionadas";
     };
     const saveSelection = () => { save(); updateSummary(); };
@@ -1204,7 +1215,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       button.addEventListener("click", event => {
         event.preventDefault();
         event.stopPropagation();
-        lists.forEach(list => { list.active = active; });
+        lists.forEach(list => {
+          const id = String(list.id);
+          if (active) activeListIds.add(id);
+          else activeListIds.delete(id);
+          list.active = active;
+        });
         els.lists.querySelectorAll("input[data-list-active]").forEach(input => { input.checked = active; });
         saveSelection();
       });
@@ -1239,7 +1255,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const toggle = document.createElement("input");
       toggle.type = "checkbox";
       toggle.className = "list-active-checkbox";
-      toggle.checked = list.active !== false;
+      toggle.checked = activeListIds.has(String(list.id));
       toggle.dataset.listActive = String(list.id);
       toggle.setAttribute("aria-label", "Ativar lista " + list.name);
       toggle.addEventListener("click", event => event.stopPropagation());
@@ -1247,6 +1263,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         event.stopPropagation();
         const targetList = lists.find(entry => String(entry.id) === toggle.dataset.listActive);
         if (!targetList) return;
+        if (toggle.checked) activeListIds.add(String(targetList.id));
+        else activeListIds.delete(String(targetList.id));
         targetList.active = toggle.checked;
         saveSelection();
       });

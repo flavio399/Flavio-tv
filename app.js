@@ -15,13 +15,15 @@
   const playerWrap = $("player-wrap");
   const playerSection = document.querySelector("#live-view .player-section");
   const channelsSection = document.querySelector("#live-view .channels-section");
-  const mobileAppMode = Boolean(
-    window.Capacitor?.isNativePlatform?.() ||
-    window.navigator.standalone === true ||
-    window.matchMedia("(display-mode: standalone)").matches ||
-    /; wv\)/i.test(navigator.userAgent) ||
-    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
-  );
+  const mobileAppMode = window.FlavioPlatform
+    ? window.FlavioPlatform.isMobileAppMode()
+    : Boolean(
+        window.Capacitor?.isNativePlatform?.() ||
+        window.navigator.standalone === true ||
+        window.matchMedia("(display-mode: standalone)").matches ||
+        /; wv\)/i.test(navigator.userAgent) ||
+        /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+      );
   const mobileAppViewport = window.matchMedia("(max-width: 760px)");
   const landscapeMobileViewport = window.matchMedia("(orientation: landscape) and (max-height: 600px) and (pointer: coarse)");
   const stickyHeader = document.querySelector(".topbar");

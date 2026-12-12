@@ -1406,3 +1406,10 @@ body.library-view-active #live-view .channels-section .toolbar{margin:12px 0 16p
 #live-view.watch-layout .public-playlists-panel{display:none!important}
 #live-view.watch-layout .channels-section .section-heading{margin-top:0!important}
 @media(max-width:900px){#live-view.watch-layout{gap:16px!important}}
+
+/* Prioridade do catálogo mesmo quando a visualização de biblioteca está ativa */
+body.library-view-active #live-view.watch-layout{display:flex!important;flex-direction:column!important;gap:18px!important;align-items:stretch!important}
+body.library-view-active #live-view.watch-layout .channels-section{order:1!important;width:100%!important;min-width:0!important}
+body.library-view-active #live-view.watch-layout .player-section{order:2!important;width:100%!important;min-width:0!important}
+body.library-view-active #live-view.watch-layout .live-dashboard,
+body.library-view-active #live-view.watch-layout .public-playlists-panel{display:none!important}

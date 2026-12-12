@@ -497,8 +497,7 @@
         const categoryCount = new Set(items.map(item => item.category)).size;
         status.textContent = "Catálogo analisado: " + items.length + " itens em " + categoryCount +
           " categorias. " + summary.direct + " links diretos compatíveis; " + summary.kodi +
-          " identificadores internos do Kodi; " + summary.external +          " links externos. O catálogo foi salvo separadamente; nenhum canal ou lista existente foi alterado.";      } catch (error) {        status.textContent = "Não foi possível analisar o catálogo: " + (error.message || "erro de conexão/CORS");
-      } finally {
+          " identificadores internos do Kodi; " + summary.external +          " links externos. O catálogo foi salvo separadamente; nenhum canal ou lista existente foi alterado.";      } catch (error) {        status.textContent = "Não foi possível analisar o catálogo: " + (error.message || "erro de conexão/CORS");      } finally {
         brazucaXmlButton.disabled = false;
         brazucaXmlButton.textContent = originalText;
       }
@@ -997,8 +996,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     play.addEventListener("click", () => {
       dialog.close();
       setView("live");
-      playChannel(channel);    });
-    info.append(heading, facts, description, play);
+      playChannel(channel);    });    info.append(heading, facts, description, play);
     layout.append(artwork, info);
     body.append(layout);
     dialog.showModal();
@@ -1027,7 +1025,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       event.preventDefault();
       event.stopPropagation();
       try {
-        if (channel.contentType === "movie") openImportedMoviePreview(channel);
+        if (channelMode === "movie" || channel.contentType === "movie") openImportedMoviePreview(channel);
         else playChannel(channel);
       } catch (error) {
         els.status.textContent="Não foi possível abrir este conteúdo.";
@@ -1497,8 +1495,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
   }
   function updateSourceButton(){    const button=$("switch-source"), channel=channels.find(item=>item.id===currentChannelId), total=channel?.sources?.length||1;
-    button.hidden=total<2; button.textContent="Fonte "+(currentSourceIndex+1)+"/"+total+" · Trocar"; $("fs-source").hidden=total<2; $("fs-source").textContent="Fonte "+(currentSourceIndex+1)+"/"+total+" · Trocar";
-  }
+    button.hidden=total<2; button.textContent="Fonte "+(currentSourceIndex+1)+"/"+total+" · Trocar"; $("fs-source").hidden=total<2; $("fs-source").textContent="Fonte "+(currentSourceIndex+1)+"/"+total+" · Trocar";  }
   $("switch-source").addEventListener("click",()=>{
     const channel=channels.find(item=>item.id===currentChannelId);
     if(channel?.sources?.length>1)playChannel(channel,(currentSourceIndex+1)%channel.sources.length);
@@ -1997,8 +1994,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       video.pause();
       if(area._addonHls){try{area._addonHls.destroy();}catch(_){}}      video.removeAttribute("src");
       video.load();
-      area.remove();
-    });
+      area.remove();    });
 
     let addonLoadTimer=setTimeout(()=>{
       if(video.readyState<2){
@@ -2497,8 +2493,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       external.href = url;      frame.src = "about:blank";
       panel.hidden = false;
       frame.src = url;
-      panel.scrollIntoView({behavior:"smooth", block:"start"});
-      servicePlaybackHintTimer = setTimeout(() => {
+      panel.scrollIntoView({behavior:"smooth", block:"start"});      servicePlaybackHintTimer = setTimeout(() => {
         showServicePlaybackHint("Se o vídeo ainda não começou, esta plataforma pode exigir reprodução fora do FLÁVIO TV. Use o botão abaixo para continuar no site oficial.");
       }, 12000);
     });

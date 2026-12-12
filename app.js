@@ -996,7 +996,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     play.textContent = "▶ Assistir filme";
     play.addEventListener("click", () => {
       dialog.close();
-      setView("live");
+      // A reprodução de filmes permanece na biblioteca de filmes; não muda para Ao Vivo.
+      setView("library-movies");
       playChannel(channel);    });    info.append(heading, facts, description, play);
     layout.append(artwork, info);
     body.append(layout);
@@ -1323,10 +1324,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     });
     updateSummary();
   }
+  function listFilterStorageKey(mode = channelMode) {
+    // Cada área mantém sua própria seleção de listas: TV ao vivo, filmes e séries.
+    const section = mode === "movie" ? "movies" : mode === "series" ? "series" : "live";
+    return "flavio-tv-selected-list-filter-" + section;
+  }
   function renderFilters() {
     const currentCategory=els.category.value;
     const inMemoryLists=[...els.listFilter.selectedOptions].map(option=>String(option.value));
-    const savedLists=load("flavio-tv-selected-list-filter", []);
+    const savedLists=load(listFilterStorageKey(), []);
     const currentLists=inMemoryLists.length ? inMemoryLists : (Array.isArray(savedLists) ? savedLists.map(String) : []);
     const groups=[...new Set(channels.filter(c=>!isAdultChannel(c)).map(c=>c.group))].sort((a,b)=>a.localeCompare(b));
     els.category.replaceChildren(new Option("Todas as categorias",""));
@@ -1675,7 +1681,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   });
   $("list-filter").addEventListener("change", async () => {
     const selectedIds = [...els.listFilter.selectedOptions].map(option => String(option.value));
-    localStorage.setItem("flavio-tv-selected-list-filter", JSON.stringify(selectedIds));
+    localStorage.setItem(listFilterStorageKey(), JSON.stringify(selectedIds));
     const adultSelections = lists.filter(list => selectedIds.includes(String(list.id)) && list.adult === true);
     if (adultSelections.length && !adultUnlocked) {
       try { await openAdultSection(); } catch (error) { alert("Não foi possível validar a senha neste navegador. Atualize o navegador e tente novamente."); }
@@ -1686,7 +1692,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       adultSelections.forEach(list => { const option=[...els.listFilter.options].find(item=>String(item.value)===String(list.id)); if(option) option.selected=true; });
       $("adult-mode").textContent = "🔓 ADULTO — FECHAR";
     } else if (!adultSelections.length) { adultUnlocked=false; $("adult-mode").textContent="🔒 ADULTO"; }
-    els.search.value=""; els.category.value=""; favoriteOnly=false; channelMode="all"; $("now-title").textContent="Selecione um canal"; render();
+    els.search.value=""; els.category.value=""; favoriteOnly=false; $("now-title").textContent="Selecione um canal"; render();
   });
 
   // Gerenciador de complementos: Stremio e listas IPTV M3U/M3U8.

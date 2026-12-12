@@ -497,8 +497,7 @@
         const categoryCount = new Set(items.map(item => item.category)).size;
         status.textContent = "Catálogo analisado: " + items.length + " itens em " + categoryCount +
           " categorias. " + summary.direct + " links diretos compatíveis; " + summary.kodi +
-          " identificadores internos do Kodi; " + summary.external +          " links externos. O catálogo foi salvo separadamente; nenhum canal ou lista existente foi alterado.";
-      } catch (error) {
+          " identificadores internos do Kodi; " + summary.external +          " links externos. O catálogo foi salvo separadamente; nenhum canal ou lista existente foi alterado.";      } catch (error) {
         status.textContent = "Não foi possível analisar o catálogo: " + (error.message || "erro de conexão/CORS");
       } finally {
         brazucaXmlButton.disabled = false;
@@ -966,6 +965,45 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (play) play.setAttribute("aria-current", active ? "true" : "false");
     });
   }
+  function openImportedMoviePreview(channel) {
+    const dialog = $("catalog-detail-dialog");
+    const body = $("catalog-detail-body");
+    if (!dialog || !body) {
+      setView("live");
+      playChannel(channel);
+      return;
+    }
+    body.replaceChildren();
+    const layout = document.createElement("div");
+    layout.className = "detail-layout";
+    const artwork = document.createElement("img");
+    artwork.className = "detail-poster";
+    artwork.alt = "Capa de " + (channel.name || "filme");
+    artwork.src = channel.posterUrl || channel.logo || "";
+    if (!artwork.src) artwork.hidden = true;
+    const info = document.createElement("div");
+    info.className = "detail-info";
+    const heading = document.createElement("h2");
+    heading.textContent = channel.name || "Filme";
+    const facts = document.createElement("p");
+    facts.className = "detail-facts";
+    facts.textContent = [channel.group || "Filme", channel.language === "dub" ? "Dublado" : channel.language === "leg" ? "Legendado" : ""].filter(Boolean).join(" • ");
+    const description = document.createElement("p");
+    description.textContent = "Prévia do conteúdo importado. A reprodução utilizará o player principal do FLÁVIO TV.";
+    const play = document.createElement("button");
+    play.type = "button";
+    play.className = "button button-primary";
+    play.textContent = "▶ Assistir filme";
+    play.addEventListener("click", () => {
+      dialog.close();
+      setView("live");
+      playChannel(channel);
+    });
+    info.append(heading, facts, description, play);
+    layout.append(artwork, info);
+    body.append(layout);
+    dialog.showModal();
+  }
   function channelCard(channel) {
     const card=document.createElement("div"); card.className="channel-card"+(String(channel.id)===String(currentChannelId)?" active":""); card.dataset.channelId=String(channel.id);
     card.draggable = catalogSort === "custom";
@@ -990,15 +1028,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       event.preventDefault();
       event.stopPropagation();
       try {
-        playChannel(channel);
+        if (channel.contentType === "movie") openImportedMoviePreview(channel);
+        else playChannel(channel);
       } catch (error) {
-        els.status.textContent="Não foi possível abrir este canal.";
+        els.status.textContent="Não foi possível abrir este conteúdo.";
         els.message.textContent=error?.message || "Tente novamente.";
       }
     });
     const actions=document.createElement("div"); actions.className="channel-card-actions";    const fav=document.createElement("button"); fav.type="button"; fav.className="favorite"+(favorites.has(channel.id)?" active":""); fav.textContent=favorites.has(channel.id)?"★":"☆"; fav.setAttribute("aria-label","Favoritar "+channel.name);
-    fav.addEventListener("click",()=>{favorites.has(channel.id)?favorites.delete(channel.id):favorites.add(channel.id);save();render();});
-    const remove=document.createElement("button"); remove.type="button"; remove.className="remove-channel"; remove.textContent="🗑"; remove.title="Mover para quarentena"; remove.setAttribute("aria-label","Mover "+channel.name+" para quarentena");
+    fav.addEventListener("click",()=>{favorites.has(channel.id)?favorites.delete(channel.id):favorites.add(channel.id);save();render();});    const remove=document.createElement("button"); remove.type="button"; remove.className="remove-channel"; remove.textContent="🗑"; remove.title="Mover para quarentena"; remove.setAttribute("aria-label","Mover "+channel.name+" para quarentena");
     remove.addEventListener("click",()=>quarantineChannel(channel));
     actions.append(fav,remove); card.append(play,actions); return card;
   }
@@ -1497,8 +1535,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (isPlayerFullscreen()) showFullscreenControls();
     else { playerWrap.classList.remove("controls-hidden"); if (fullscreenControlsTimer) clearTimeout(fullscreenControlsTimer); }  });
   document.addEventListener("webkitfullscreenchange", () => {
-    if (isPlayerFullscreen()) showFullscreenControls();
-    else { playerWrap.classList.remove("controls-hidden"); if (fullscreenControlsTimer) clearTimeout(fullscreenControlsTimer); }
+    if (isPlayerFullscreen()) showFullscreenControls();    else { playerWrap.classList.remove("controls-hidden"); if (fullscreenControlsTimer) clearTimeout(fullscreenControlsTimer); }
   });
   document.addEventListener("pointerdown", () => showFullscreenControls(), true);
   document.addEventListener("mousemove", () => showFullscreenControls(), true);
@@ -1997,8 +2034,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         if(data.fatal) status.textContent="Não foi possível carregar esta fonte HLS no player interno. Tente a opção externa.";      });
     } else if(isHls && video.canPlayType("application/vnd.apple.mpegurl")){
       video.src=rawUrl;
-      video.play().catch(()=>{status.textContent="Toque no botão de reprodução do vídeo para iniciar.";});
-    } else {
+      video.play().catch(()=>{status.textContent="Toque no botão de reprodução do vídeo para iniciar.";});    } else {
       // MP4 e demais URLs diretas compatíveis seguem pelo elemento de vídeo nativo.
       video.src=rawUrl;
       video.play().catch(()=>{status.textContent="Toque no botão de reprodução do vídeo para iniciar.";});
@@ -2497,8 +2533,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         return rect.width > 0 && rect.height > 0 && getComputedStyle(element).visibility !== "hidden";
       });
   }
-  // Controles explícitos de rolagem para controles de Smart TV.
-  const channelScrollControls = document.createElement("div");
+  // Controles explícitos de rolagem para controles de Smart TV.  const channelScrollControls = document.createElement("div");
   channelScrollControls.className = "channel-scroll-controls";
   channelScrollControls.innerHTML = '<button type="button" class="button button-outline" id="channels-scroll-up">▲ Canais anteriores</button><button type="button" class="button button-primary" id="channels-scroll-down">▼ Mais canais</button>';
   $("channels").before(channelScrollControls);

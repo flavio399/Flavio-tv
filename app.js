@@ -1183,9 +1183,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (!lists.length) { const e=document.createElement("div");e.className="empty-state";e.textContent="Nenhuma lista adicionada.";els.lists.append(e); return; }
     const actions=document.createElement("div");actions.className="list-selection-actions";
     const summary=document.createElement("span");summary.className="muted small";
-    const updateSummary=()=>{const active=lists.filter(list=>list.active!==false).length;summary.textContent=active+" de "+lists.length+" listas ativas";};
-    const makeAction=(label,active)=>{const button=document.createElement("button");button.type="button";button.className="button button-outline";button.textContent=label;button.addEventListener("click",()=>{lists.forEach(list=>{list.active=active;});save();render();});return button;};
-    actions.append(summary,makeAction("Selecionar todas",true),makeAction("Desmarcar todas",false));els.lists.append(actions);updateSummary();
+    const updateSummary=()=>{const active=lists.filter(list=>list.active!==false).length;summary.textContent=active+" de "+lists.length+" listas selecionadas";};
+    const refreshChecks=()=>{els.lists.querySelectorAll('input[data-list-active]').forEach(input=>{const list=lists.find(item=>String(item.id)===input.dataset.listActive);if(list)input.checked=list.active!==false;});updateSummary();};
+    const makeAction=(label,active)=>{const button=document.createElement("button");button.type="button";button.className="button button-outline";button.textContent=label;button.addEventListener("click",()=>{lists.forEach(list=>{list.active=active;});refreshChecks();save();});return button;};
+    const apply=document.createElement("button");apply.type="button";apply.className="button button-primary";apply.textContent="Aplicar seleção";apply.addEventListener("click",()=>{save();render();});
+    actions.append(summary,makeAction("Selecionar todas",true),makeAction("Desmarcar todas",false),apply);els.lists.append(actions);updateSummary();
     lists.forEach(list=>{
       const item=document.createElement("div");item.className="list-card";
       const info=document.createElement("div");info.className="list-card-info";
@@ -1193,21 +1195,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const detail=document.createElement("small");detail.textContent=list.count+" canais • "+(list.adult ? "ADULTO • " : "TV • ")+list.source;info.append(title,detail);
       const controls=document.createElement("div");controls.className="list-card-controls";
       const label=document.createElement("label");label.className="list-active-toggle";
-      // Impede que o toque no controle seja interpretado como navegação/fechamento
-      // por algum contêiner externo da tela de administração.
       label.addEventListener("click",event=>event.stopPropagation());
-      const toggle=document.createElement("input");toggle.type="checkbox";toggle.checked=list.active!==false;toggle.setAttribute("aria-label","Ativar lista "+list.name);
+      const toggle=document.createElement("input");toggle.type="checkbox";toggle.checked=list.active!==false;toggle.dataset.listActive=String(list.id);toggle.setAttribute("aria-label","Ativar lista "+list.name);
       toggle.addEventListener("click",event=>event.stopPropagation());
-      toggle.addEventListener("change",()=>{
-        list.active=toggle.checked;
-        save();
-        updateSummary();
-        // Atualiza o catálogo sem reconstruir a tela de gerenciamento,
-        // preservando a posição e permitindo marcar várias listas seguidas.
-        render();
-      });
+      toggle.addEventListener("change",()=>{list.active=toggle.checked;save();updateSummary();});
       const toggleText=document.createElement("span");toggleText.textContent="Ativa";label.append(toggle,toggleText);
-      const remove=document.createElement("button");remove.className="remove-list";remove.textContent="Remover";
+      const remove=document.createElement("button");remove.type="button";remove.className="remove-list";remove.textContent="Remover";
       remove.addEventListener("click",()=>{if(!confirm("Remover esta lista e os endereços dela nos canais?"))return;
         channels = window.FlavioLists.removeListSources(channels, list.id);
         lists=lists.filter(l=>l.id!==list.id);save();render();});

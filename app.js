@@ -308,9 +308,12 @@
 
   channels = channels.map(channel => {
     const linkedList = lists.find(item => String(item.id) === String(channel.listId) || (channel.listIds || []).some(id => String(id) === String(item.id)));
-    const listMeta = ((linkedList?.name || "") + " " + (linkedList?.source || "")).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR");
-    const inferredType = /serie|series|temporada|episodio/.test(listMeta) ? "series" : /filme|movies?/.test(listMeta) ? "movie" : "live";
+    const listMeta = ((linkedList?.name || "") + " " + (linkedList?.source || "") + " " + (channel.group || "")).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR");
+    const looksLikeEpisode = /^(.*?)\s*[-–—:]\s*(?:T|S)\d{1,2}\s*E\d{1,3}\b/i.test(String(channel.name || "").trim());
+    const inferredType = looksLikeEpisode || /serie|series|temporada|episodio/.test(listMeta) ? "series" : /filme|movies?/.test(listMeta) ? "movie" : "live";
     const inferredLanguage = /\b(dub|dublado|dublada)\b/.test(listMeta) ? "dub" : /\b(leg|legendado|legendada)\b/.test(listMeta) ? "leg" : "";
+    const contentType = channel.contentType === "live" && looksLikeEpisode ? "series" : (channel.contentType || linkedList?.contentType || inferredType);
+    const language = channel.language || inferredLanguage;
     const sources = Array.isArray(channel.sources) && channel.sources.length
       ? channel.sources.map(source => {
           const matchedList = lists.find(item => String(item.id) === String(source.listId || channel.listId) || (source.listName && item.name === source.listName));
@@ -318,7 +321,7 @@
         })
       : [{url:channel.url,listId:channel.listId || "",listName:lists.find(item=>String(item.id)===String(channel.listId))?.name || "Fonte"}];
     const listIds = [...new Set([...(channel.listIds || []), channel.listId, ...sources.map(source => source.listId)].filter(Boolean).map(String))];
-    return {...channel, contentType:channel.contentType || linkedList?.contentType || inferredType, language:channel.language || linkedList?.language || inferredLanguage, listIds, sources};
+    return {...channel, contentType, language:language || linkedList?.language || inferredLanguage, listIds, sources};
   });
   // Recupera associações perdidas quando a mesma URL M3U foi adicionada com nomes diferentes.
   lists.forEach(list => {
@@ -398,7 +401,9 @@
   }
   function channelKey(channel) {
     const clean = value => (value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLocaleLowerCase("pt-BR");
-    return clean(channel.name) + "|" + clean(channel.group || "Outros") + "|" + clean(channel.contentType || "live");
+    const type = clean(channel.contentType || "live");
+    const language = type === "movie" || type === "series" ? clean(channel.language || "") : "";
+    return clean(channel.name) + "|" + clean(channel.group || "Outros") + "|" + type + "|" + language;
   }
   function mergeChannels(parsed) {
     const channelIndex = new Map(channels.map(channel => [channelKey(channel), channel]));
@@ -893,17 +898,16 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const positions = new Map(channelOrder.map((id,index)=>[String(id),index]));
       visible.sort((a,b)=>(positions.get(String(a.id)) ?? Number.MAX_SAFE_INTEGER)-(positions.get(String(b.id)) ?? Number.MAX_SAFE_INTEGER) || byName(a,b));
     }
-    els.count.textContent = visible.length+" canais";
-    const sectionTitle = $("channel-section-title");
-    if (sectionTitle) sectionTitle.textContent = channelMode === "radio" ? "Estações de rádio" : channelMode === "events" ? "Eventos e esportes" : channelMode === "movie" ? "Filmes" : channelMode === "series" ? "Séries" : favoriteOnly ? "Meus Favoritos" : "Canais";
-    els.channels.replaceChildren();
-    updatePlayerWelcome(visible);
-    if (!visible.length) {
-      const empty=document.createElement("div"); empty.className="empty-state";
-      empty.textContent=channels.length ? "Nenhum canal corresponde aos filtros." : "Adicione uma lista M3U para carregar seus canais.";
-      els.channels.append(empty);
-    } else visible.forEach(channel => els.channels.append(channelCard(channel)));
-    enrichLibraryPosters(visible, channelMode);
+    const seriesGroups=channelMode==="series"?buildImportedSeriesGroups(visible):[];
+    const displayItems=channelMode==="series"?seriesGroups:visible;
+    els.count.textContent=channelMode==="series"?displayItems.length+" séries":visible.length+" canais";
+    const sectionTitle=$("channel-section-title");
+    if(sectionTitle)sectionTitle.textContent=channelMode==="radio"?"Estações de rádio":channelMode==="events"?"Eventos e esportes":channelMode==="movie"?"Filmes":channelMode==="series"?"Séries":favoriteOnly?"Meus Favoritos":"Canais";
+    els.channels.replaceChildren();updatePlayerWelcome(visible);
+    if(!displayItems.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent=channels.length?(channelMode==="series"?"Nenhuma série com episódios T01E01 foi encontrada nesta lista.":"Nenhum canal corresponde aos filtros."):"Adicione uma lista M3U para carregar seus canais.";els.channels.append(empty);}
+    else if(channelMode==="series")displayItems.forEach(series=>els.channels.append(importedSeriesCard(series)));
+    else displayItems.forEach(channel=>els.channels.append(channelCard(channel)));
+    enrichLibraryPosters(visible,channelMode);
     updateActiveChannelCard(); renderLists(); renderFilters(); updateChannelNavigation(); renderHomeChannels(); renderMiniGuide(); renderLiveDashboard(); renderQuarantine();
   }
   function orderedChannels(items) {
@@ -1002,6 +1006,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   function openImportedMoviePreview(channel) {
     const dialog = $("catalog-detail-dialog");
     const body = $("catalog-detail-body");
+    dialog?.classList.remove("imported-series-preview");
     dialog?.classList.add("imported-movie-preview");
     if (!dialog || !body) {
       setView("live");
@@ -1038,6 +1043,57 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     layout.append(artwork, info);
     body.append(layout);
     dialog.showModal();
+  }
+  function parseImportedEpisode(channel) {
+    const match=String(channel.name||"").trim().match(/^(.*?)\s*[-–—:]\s*(?:T|S)(\d{1,2})\s*E(\d{1,3})\b/i);
+    return match && match[1].trim() ? {seriesName:match[1].trim(),season:Number(match[2]),episode:Number(match[3])} : null;
+  }
+  function buildImportedSeriesGroups(items) {
+    const groups=new Map();
+    items.forEach(channel=>{
+      const parsed=parseImportedEpisode(channel); if(!parsed)return;
+      const key=parsed.seriesName.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR")+"|"+(channel.language||"");
+      if(!groups.has(key))groups.set(key,{id:"series-"+key,name:parsed.seriesName,posterUrl:channel.posterUrl||channel.logo||"",language:channel.language||"",episodes:[]});
+      const group=groups.get(key); if(!group.posterUrl)group.posterUrl=channel.posterUrl||channel.logo||"";
+      let episode=group.episodes.find(item=>item.season===parsed.season&&item.number===parsed.episode);
+      if(!episode){episode={season:parsed.season,number:parsed.episode,channel:{...channel,sources:[...(channel.sources||[])]}};group.episodes.push(episode);}
+      else {const known=new Set((episode.channel.sources||[]).map(source=>source.url));(channel.sources||[]).forEach(source=>{if(source.url&&!known.has(source.url)){episode.channel.sources.push(source);known.add(source.url);}});}
+    });
+    return [...groups.values()].map(group=>{group.episodes.sort((a,b)=>a.season-b.season||a.number-b.number);group.seasons=[...new Set(group.episodes.map(item=>item.season))].sort((a,b)=>a-b);return group;}).sort((a,b)=>a.name.localeCompare(b.name,"pt-BR",{sensitivity:"base"}));
+  }
+  function openImportedSeriesDetails(series) {
+    const dialog=$("catalog-detail-dialog"),body=$("catalog-detail-body");if(!dialog||!body)return;
+    dialog.classList.remove("imported-movie-preview");dialog.classList.add("imported-series-preview");body.replaceChildren();
+    const layout=document.createElement("div");layout.className="detail-layout";
+    const poster=document.createElement("img");poster.className="detail-poster";poster.alt="Capa de "+series.name;if(series.posterUrl)poster.src=series.posterUrl;else poster.hidden=true;
+    const info=document.createElement("div");info.className="detail-info";
+    const heading=document.createElement("h2");heading.textContent=series.name;
+    const facts=document.createElement("p");facts.className="detail-facts";facts.textContent=series.seasons.length+" temporada(s) • "+series.episodes.length+" episódio(s)"+(series.language==="dub"?" • Dublado":series.language==="leg"?" • Legendado":"");
+    const description=document.createElement("p");description.textContent="Escolha uma temporada e depois selecione o episódio que deseja assistir.";
+    info.append(heading,facts,description);layout.append(poster,info);body.append(layout);
+    const section=document.createElement("section");section.className="detail-seasons";
+    const title=document.createElement("h3");title.textContent="Temporadas";
+    const select=document.createElement("select");select.setAttribute("aria-label","Escolher temporada");
+    series.seasons.forEach(number=>select.add(new Option(number===0?"Especiais":"Temporada "+number,String(number))));
+    const episodeList=document.createElement("div");episodeList.className="episode-list";
+    const renderEpisodes=()=>{episodeList.replaceChildren();series.episodes.filter(item=>item.season===Number(select.value)).forEach(item=>{
+      const row=document.createElement("article");row.className="episode-row";const label=document.createElement("div");
+      const name=document.createElement("strong");name.textContent="E"+String(item.number).padStart(2,"0")+" · "+(item.channel.name||series.name);
+      const sourceInfo=document.createElement("p");sourceInfo.className="detail-muted";sourceInfo.textContent=(item.channel.sources||[]).length+" fonte(s) disponível(is)";
+      label.append(name,sourceInfo);const play=document.createElement("button");play.type="button";play.className="button button-primary";play.textContent="▶ Assistir";
+      play.addEventListener("click",()=>{dialog.close();setView("library-series");playChannel(item.channel);});row.append(label,play);episodeList.append(row);
+    });if(!episodeList.children.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Nenhum episódio encontrado nesta temporada.";episodeList.append(empty);}};
+    select.addEventListener("change",renderEpisodes);section.append(title,select,episodeList);body.append(section);renderEpisodes();dialog.showModal();
+  }
+  function importedSeriesCard(series) {
+    const card=document.createElement("div");card.className="channel-card imported-series-card";
+    card.dataset.seriesKey=series.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR")+"|"+(series.language||"");
+    const play=document.createElement("button");play.type="button";play.className="channel-play-button";
+    let artwork;if(series.posterUrl){artwork=document.createElement("img");artwork.src=series.posterUrl;artwork.alt="Capa de "+series.name;artwork.loading="lazy";artwork.onerror=()=>{const fallback=document.createElement("div");fallback.className="channel-logo channel-placeholder";fallback.textContent="▶";artwork.replaceWith(fallback);};}else{artwork=document.createElement("div");artwork.className="channel-logo channel-placeholder";artwork.textContent="▶";}
+    artwork.className="channel-logo"+(series.posterUrl?" library-poster":" channel-placeholder");
+    const info=document.createElement("div");info.className="channel-info";const name=document.createElement("div");name.className="channel-name";name.textContent=series.name;
+    const meta=document.createElement("div");meta.className="channel-meta";meta.textContent=series.seasons.length+" temporada(s) • "+series.episodes.length+" episódio(s)";
+    info.append(name,meta);play.append(artwork,info);play.setAttribute("aria-label","Abrir série "+series.name);play.addEventListener("click",()=>openImportedSeriesDetails(series));card.append(play);return card;
   }
   function channelCard(channel) {
     const card=document.createElement("div"); card.className="channel-card"+(String(channel.id)===String(currentChannelId)?" active":""); card.dataset.channelId=String(channel.id);
@@ -1793,12 +1849,18 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         const channel = candidates[cursor++];
         await lookupLibraryPoster(channel, type, key);
         if (run === libraryPosterRun && channel.posterUrl) {
-          const card = els.channels.querySelector('[data-channel-id="' + CSS.escape(String(channel.id)) + '"]');
+          const episode = type === "series" ? parseImportedEpisode(channel) : null;
+          const seriesKey = episode
+            ? episode.seriesName.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR") + "|" + (channel.language || "")
+            : "";
+          const card = type === "series" && episode
+            ? els.channels.querySelector('.imported-series-card[data-series-key="' + CSS.escape(seriesKey) + '"]')
+            : els.channels.querySelector('[data-channel-id="' + CSS.escape(String(channel.id)) + '"]');
           const oldImage = card?.querySelector(".channel-play-button .channel-logo");
           if (oldImage) {
             const image = document.createElement("img");
             image.className = "channel-logo library-poster";
-            image.alt = "Capa de " + channel.name;
+            image.alt = "Capa de " + (episode ? episode.seriesName : channel.name);
             image.loading = "lazy";
             image.src = channel.posterUrl;
             image.onerror = () => image.replaceWith(oldImage);

@@ -1,0 +1,97 @@
+// Parsers puros de listas do FLÁVIO TV. Mantém o formato dos objetos já usado pelo app.
+(() => {
+  function safeId(value) {
+    let hash = 2166136261;
+    for (let i=0;i<value.length;i++) { hash ^= value.charCodeAt(i); hash = Math.imul(hash,16777619); }
+    return (hash>>>0).toString(16);
+  }
+  async function parseM3UInChunks(text, listId, listName = "Fonte") {
+    const found = [];
+    let meta = null;
+    let cursor = text.charCodeAt(0) === 0xFEFF ? 1 : 0;
+    let processed = 0;
+    while (cursor < text.length) {
+      let end = text.indexOf("\n", cursor);
+      if (end < 0) end = text.length;
+      const line = text.slice(cursor, end).trim();
+      cursor = end + 1;
+      if (line) {
+        if (line.startsWith("#EXTINF")) {
+          const comma = line.lastIndexOf(",");
+          const name = comma >= 0 ? line.slice(comma + 1).trim() : "Canal sem nome";
+          const attr = key => {
+            const match = line.match(new RegExp(key + '="([^"]*)"', "i"));
+            return match ? match[1] : "";
+          };
+          meta = {name:name || "Canal sem nome", logo:attr("tvg-logo"), tvgId:attr("tvg-id"), group:attr("group-title") || "Outros"};
+        } else if (!line.startsWith("#") && meta) {
+          found.push({id:listId+"-"+safeId(line+"|"+meta.name), listId, name:meta.name, logo:meta.logo, tvgId:meta.tvgId || "", group:meta.group, url:line, sources:[{url:line,listId,listName}]});
+          meta = null;
+        }
+      }
+      if (++processed % 1200 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+    }
+    return found;
+  }
+  function parseM3U(text, listId, listName = "Fonte") {
+    const lines = text.replace(/^\uFEFF/,"").split(/\r?\n/);
+    const found = [];
+    let meta = null;
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line) continue;
+      if (line.startsWith("#EXTINF")) {
+        const comma = line.lastIndexOf(",");
+        const name = comma >= 0 ? line.slice(comma+1).trim() : "Canal sem nome";
+        const attr = (key) => {
+          const match = line.match(new RegExp(key + '="([^"]*)"','i'));
+          return match ? match[1] : "";
+        };
+        meta = {name:name || "Canal sem nome", logo:attr("tvg-logo"), tvgId:attr("tvg-id"), group:attr("group-title") || "Outros"};
+      } else if (!line.startsWith("#") && meta) {
+        found.push({id:listId+"-"+safeId(line+"|"+meta.name), listId, name:meta.name, logo:meta.logo, group:meta.group, url:line, sources:[{url:line,listId,listName}]});
+        meta = null;
+      }
+    }
+    return found;
+  }
+  function parseSaimoCatalog(text, listId, listName = "Saimo TV") {
+    const found = [];
+    let channel = null;
+    let source = null;
+    const finish = () => {
+      if (!channel || !channel.sources.length) return;
+      channel.id = listId + "-" + safeId(channel.name + "|" + channel.group);
+      channel.listId = listId;
+      channel.url = channel.sources[0].url;
+      found.push(channel);
+    };
+    text.replace(/^\uFEFF/, "").split(/\r?\n/).forEach(raw => {
+      const line = raw.trim();
+      if (!line || line.startsWith("#")) return;
+      const colon = line.indexOf(":");
+      if (colon < 1) return;
+      const key = line.slice(0, colon).trim().toLowerCase();
+      const value = line.slice(colon + 1).trim();
+      if (key === "canal") {
+        finish();
+        channel = {name:value || "Canal sem nome", group:"Outros", logo:"", listId, sources:[]};
+        source = null;
+      } else if (channel) {
+        if (key === "categoria") channel.group = value || "Outros";
+        else if (key === "logo") channel.logo = value;
+        else if (key === "fonte" && /^https?:\/\//i.test(value)) {
+          source = {url:value,listId,listName,sourceName:"",quality:"",referer:"",userAgent:"",key:""};
+          channel.sources.push(source);
+        } else if (source && key === "nome") source.sourceName = value;
+        else if (source && key === "qualidade") source.quality = value;
+        else if (source && key === "referer") source.referer = value;
+        else if (source && key === "agente") source.userAgent = value;
+        else if (source && key === "chave") source.key = value;
+      }
+    });
+    finish();
+    return found;
+  }
+  window.FlavioLists = Object.freeze({safeId, parseM3UInChunks, parseM3U, parseSaimoCatalog});
+})();

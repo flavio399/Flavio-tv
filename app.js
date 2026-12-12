@@ -812,6 +812,41 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     fill("dashboard-favorites", favoriteChannels, () => "★ Favorito");
     fill("dashboard-recent", recentChannels, channel => (playCounts[channel.id] || 0) + " reprodução(ões)");
   }
+  function updatePlayerWelcome(items) {
+    if (!els.empty) return;
+    const mode = channelMode === "movie" ? "movie" : channelMode === "series" ? "series" : "live";
+    const title = mode === "movie" ? "Escolha seu filme" : mode === "series" ? "Escolha sua série" : "Escolha seu canal";
+    const subtitle = mode === "movie" ? "Seu próximo filme começa aqui" : mode === "series" ? "Escolha uma série para assistir" : "Selecione um canal e aproveite";
+    const heading = document.createElement("strong");
+    heading.className = "player-welcome-title";
+    heading.textContent = title;
+    const caption = document.createElement("p");
+    caption.className = "player-welcome-caption";
+    caption.textContent = subtitle;
+    const grid = document.createElement("div");
+    grid.className = "player-welcome-artwork " + (mode === "live" ? "is-live" : "is-library");
+    const candidates = (items || []).filter(item => {
+      const image = mode === "live" ? item.logo : (item.posterUrl || item.logo);
+      return !!image;
+    }).slice(0, 8);
+    candidates.forEach(item => {
+      const image = document.createElement("img");
+      image.src = mode === "live" ? item.logo : (item.posterUrl || item.logo);
+      image.alt = "";
+      image.loading = "lazy";
+      image.onerror = () => image.remove();
+      grid.append(image);
+    });
+    if (!candidates.length) {
+      const fallback = document.createElement("div");
+      fallback.className = "player-welcome-fallback";
+      fallback.textContent = mode === "live" ? "TV" : mode === "movie" ? "FILMES" : "SÉRIES";
+      grid.append(fallback);
+    }
+    els.empty.replaceChildren(grid, heading, caption);
+    els.empty.setAttribute("aria-label", title);
+  }
+
   function render() {
     const term = els.search.value.trim().toLocaleLowerCase("pt-BR");
     const category = els.category.value;
@@ -862,6 +897,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const sectionTitle = $("channel-section-title");
     if (sectionTitle) sectionTitle.textContent = channelMode === "radio" ? "Estações de rádio" : channelMode === "events" ? "Eventos e esportes" : channelMode === "movie" ? "Filmes" : channelMode === "series" ? "Séries" : favoriteOnly ? "Meus Favoritos" : "Canais";
     els.channels.replaceChildren();
+    updatePlayerWelcome(visible);
     if (!visible.length) {
       const empty=document.createElement("div"); empty.className="empty-state";
       empty.textContent=channels.length ? "Nenhum canal corresponde aos filtros." : "Adicione uma lista M3U para carregar seus canais.";

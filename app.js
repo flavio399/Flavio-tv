@@ -61,45 +61,15 @@
   if (liveView && "MutationObserver" in window) new MutationObserver(syncLivePlayerVisibility).observe(liveView,{attributes:true,attributeFilter:["hidden"]});
   document.querySelectorAll(".nav-tab").forEach(tab=>tab.addEventListener("click",()=>requestAnimationFrame(syncLivePlayerVisibility)));
   let lists = load("flavio-tv-lists", []);
-  const CHANNEL_DB_NAME = "flavio-tv-storage";
-  const CHANNEL_DB_STORE = "catalog";
-  function openChannelDB() {
-    return new Promise((resolve, reject) => {
-      if (!("indexedDB" in window)) { reject(new Error("IndexedDB indisponível")); return; }
-      const request = indexedDB.open(CHANNEL_DB_NAME, 1);
-      request.onupgradeneeded = () => {
-        if (!request.result.objectStoreNames.contains(CHANNEL_DB_STORE)) request.result.createObjectStore(CHANNEL_DB_STORE);
-      };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error || new Error("Falha ao abrir banco local"));
-    });
-  }
-  async function readStoredChannels() {
-    const db = await openChannelDB();
-    return new Promise((resolve, reject) => {
-      const request = db.transaction(CHANNEL_DB_STORE, "readonly").objectStore(CHANNEL_DB_STORE).get("channels");
-      request.onsuccess = () => { db.close(); resolve(Array.isArray(request.result) ? request.result : null); };
-      request.onerror = () => { db.close(); reject(request.error); };
-    });
-  }
-  let channelSaveQueue = Promise.resolve();
-  function writeStoredChannels(value) {
-    channelSaveQueue = channelSaveQueue.catch(() => {}).then(async () => {
-      const db = await openChannelDB();
-      try {
-        await new Promise((resolve, reject) => {
-          const tx = db.transaction(CHANNEL_DB_STORE, "readwrite");
-          tx.objectStore(CHANNEL_DB_STORE).put(value, "channels");
-          tx.oncomplete = resolve;
-          tx.onerror = () => reject(tx.error || new Error("Falha ao salvar canais"));
-          tx.onabort = () => reject(tx.error || new Error("Gravação cancelada"));
-        });
-      } finally {
-        db.close();
-      }
-    });
-    return channelSaveQueue;
-  }
+  const openChannelDB = (...args) => window.FlavioStorage
+    ? window.FlavioStorage.openChannelDB(...args)
+    : Promise.reject(new Error("Camada de armazenamento não carregada"));
+  const readStoredChannels = (...args) => window.FlavioStorage
+    ? window.FlavioStorage.readStoredChannels(...args)
+    : Promise.reject(new Error("Camada de armazenamento não carregada"));
+  const writeStoredChannels = (...args) => window.FlavioStorage
+    ? window.FlavioStorage.writeStoredChannels(...args)
+    : Promise.reject(new Error("Camada de armazenamento não carregada"));
   let channels;
   try { channels = await readStoredChannels(); } catch (_) { channels = null; }
   if (!channels) {
@@ -217,7 +187,7 @@
   }
   function toggleMiniGuide() { miniGuideOpen ? closeMiniGuide() : openMiniGuide(); }
 
-  function load(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
+  function load(key, fallback) { return window.FlavioStorage ? window.FlavioStorage.loadJSON(key, fallback) : fallback; }
   function save() {
     localStorage.setItem("flavio-tv-lists", JSON.stringify(lists));
     writeStoredChannels(channels).catch(error => console.error("FLÁVIO TV: falha ao salvar catálogo", error));

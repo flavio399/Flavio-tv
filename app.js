@@ -966,6 +966,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   function openImportedMoviePreview(channel) {
     const dialog = $("catalog-detail-dialog");
     const body = $("catalog-detail-body");
+    dialog?.classList.add("imported-movie-preview");
     if (!dialog || !body) {
       setView("live");
       playChannel(channel);
@@ -2282,6 +2283,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   const detailDialog=$("catalog-detail-dialog"), detailBody=$("catalog-detail-body");
   $("catalog-detail-close").addEventListener("click",()=>detailDialog.close());
   async function openCatalogDetails(item) {
+    detailDialog.classList.remove("imported-movie-preview");
     const key=(tmdbKey.value||localStorage.getItem("flavio-tv-tmdb-key")||"").trim();
     const type=catalogType==="movie"?"movie":"tv";
     detailBody.replaceChildren();

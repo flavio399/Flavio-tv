@@ -1498,3 +1498,14 @@ body.library-view-active #live-view.watch-layout .public-playlists-panel{display
 .player-loading:before{display:none}
 .player-loading img{display:block;width:clamp(96px,18%,150px);height:auto;max-height:58%;object-fit:contain;filter:drop-shadow(0 8px 20px #0009)}
 .player-loading-message{font-size:clamp(12px,1.8vw,16px);color:#d7e6f6}
+
+/* Logo vetorial incorporada: não depende de arquivo externo */
+.player-empty{z-index:5!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;background:radial-gradient(ellipse at center,#142b49 0%,#081426 68%,#02060c 100%);text-align:center;color:#fff;pointer-events:none}
+.player-brand-art{width:clamp(108px,22%,190px);max-height:64%;filter:drop-shadow(0 10px 24px #0009)}
+.player-brand-art svg,.player-brand-mini svg{display:block;width:100%;height:auto}
+.player-empty strong{font-size:clamp(17px,3vw,25px);letter-spacing:.14em;color:#fff}
+.player-empty p{margin:0;color:#a9bdd4;font-size:clamp(11px,1.6vw,14px)}
+.player-loading{z-index:6;background:radial-gradient(ellipse at center,#142b49 0%,rgba(8,20,38,.97) 68%,rgba(2,6,12,.98) 100%);gap:12px}
+.player-loading:before{display:none}
+.player-brand-mini{display:block;width:clamp(96px,18%,150px);max-height:58%;filter:drop-shadow(0 8px 20px #0009)}
+.player-loading-message{font-size:clamp(12px,1.8vw,16px);color:#d7e6f6}

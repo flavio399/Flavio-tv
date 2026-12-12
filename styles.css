@@ -1368,3 +1368,13 @@ footer span{color:var(--cyan)}
 .vod-loading-message{font-size:clamp(13px,2vw,16px)}
 .vod-loading-spinner{width:30px;height:30px;border:3px solid #ffffff35;border-top-color:#42e0d0;border-radius:50%;animation:flavio-player-spin .8s linear infinite}
 @media(max-width:420px){.vod-loading-overlay .brand-mark{width:50px;height:50px;border-radius:14px}.vod-loading-overlay .player-loading-brand-copy strong{font-size:24px}}
+
+/* Identidade FLÁVIO TV quando o player está sem reprodução */
+#player-empty.player-empty{z-index:2;background:radial-gradient(ellipse at center,rgba(16,61,112,.96),rgba(3,9,27,.98) 76%);gap:14px;text-align:center;padding:18px}
+#player-empty .player-loading-brand{display:flex;align-items:center;justify-content:center;gap:12px}
+#player-empty .brand-mark{display:grid;place-items:center;width:58px;height:58px;border:2px solid var(--orange);border-radius:17px;background:linear-gradient(135deg,#168cff,#0b2850);color:#fff;font-size:27px;box-shadow:0 0 28px rgba(22,140,255,.3)}
+#player-empty .player-loading-brand-copy{display:flex;flex-direction:column;align-items:flex-start;line-height:1.05}
+#player-empty .player-loading-brand-copy strong{font-size:clamp(23px,4vw,34px);font-weight:900;letter-spacing:.03em;color:#f5f8ff}
+#player-empty .player-loading-brand-copy strong b{color:#42e0d0}
+#player-empty .player-loading-brand-copy small{margin-top:7px;color:#9fd4ff;font-size:clamp(11px,1.8vw,14px);font-weight:800;letter-spacing:.24em}
+#player-empty p{margin:0;color:#e7f2ff;font-size:13px;font-weight:650}

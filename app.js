@@ -810,6 +810,14 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const category = els.category.value;
     const listId = els.listFilter.value;
     const selectedList = lists.find(list => String(list.id) === String(listId));
+    const activeListIds = new Set(lists.filter(list => list.active !== false).map(list => String(list.id)));
+    const belongsToActiveLists = channel => {
+      const linkedIds = [...new Set([
+        ...(channel.listIds || []), channel.listId,
+        ...(channel.sources || []).map(source => source.listId)
+      ].filter(Boolean).map(String))];
+      return !linkedIds.length || linkedIds.some(id => activeListIds.has(id));
+    };
     const belongsToSelectedList = channel => {
       if (!listId) return true;
       if (String(channel.listId || "") === String(listId)) return true;
@@ -834,7 +842,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       return typeMatch && modeMatch && (!languageFilter || c.language === languageFilter) &&
         (!term || c.name.toLocaleLowerCase("pt-BR").includes(term)) &&
         (!favoriteOnly || favorites.has(c.id)) && (!category || c.group === category) &&
-        belongsToSelectedList(c);
+        belongsToActiveLists(c) && belongsToSelectedList(c);
     });
     const byName = (a,b) => (a.name || "").localeCompare(b.name || "", "pt-BR", {sensitivity:"base"});
     if (catalogSort === "az") visible.sort(byName);
@@ -1172,16 +1180,27 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   function renderLists() {
     els.lists.replaceChildren();
-    if (!lists.length) { const e=document.createElement("div");e.className="empty-state";e.textContent="Nenhuma lista adicionada.";els.lists.append(e); }
+    if (!lists.length) { const e=document.createElement("div");e.className="empty-state";e.textContent="Nenhuma lista adicionada.";els.lists.append(e); return; }
+    const actions=document.createElement("div");actions.className="list-selection-actions";
+    const summary=document.createElement("span");summary.className="muted small";
+    const updateSummary=()=>{const active=lists.filter(list=>list.active!==false).length;summary.textContent=active+" de "+lists.length+" listas ativas";};
+    const makeAction=(label,active)=>{const button=document.createElement("button");button.type="button";button.className="button button-outline";button.textContent=label;button.addEventListener("click",()=>{lists.forEach(list=>{list.active=active;});save();render();});return button;};
+    actions.append(summary,makeAction("Selecionar todas",true),makeAction("Desmarcar todas",false));els.lists.append(actions);updateSummary();
     lists.forEach(list=>{
       const item=document.createElement("div");item.className="list-card";
-      const info=document.createElement("div");const title=document.createElement("strong");title.textContent=list.name;
+      const info=document.createElement("div");info.className="list-card-info";
+      const title=document.createElement("strong");title.textContent=list.name;
       const detail=document.createElement("small");detail.textContent=list.count+" canais • "+(list.adult ? "ADULTO • " : "TV • ")+list.source;info.append(title,detail);
+      const controls=document.createElement("div");controls.className="list-card-controls";
+      const label=document.createElement("label");label.className="list-active-toggle";
+      const toggle=document.createElement("input");toggle.type="checkbox";toggle.checked=list.active!==false;toggle.setAttribute("aria-label","Ativar lista "+list.name);
+      toggle.addEventListener("change",()=>{list.active=toggle.checked;save();render();});
+      const toggleText=document.createElement("span");toggleText.textContent="Ativa";label.append(toggle,toggleText);
       const remove=document.createElement("button");remove.className="remove-list";remove.textContent="Remover";
       remove.addEventListener("click",()=>{if(!confirm("Remover esta lista e os endereços dela nos canais?"))return;
         channels = window.FlavioLists.removeListSources(channels, list.id);
         lists=lists.filter(l=>l.id!==list.id);save();render();});
-      item.append(info,remove);els.lists.append(item);
+      controls.append(label,remove);item.append(info,controls);els.lists.append(item);
     });
   }
   function renderFilters() {

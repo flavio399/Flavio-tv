@@ -1804,6 +1804,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
             image.onerror = () => image.replaceWith(oldImage);
             oldImage.replaceWith(image);
           }
+          updatePlayerWelcome(items);
         }
       }
     });

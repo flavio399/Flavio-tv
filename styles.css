@@ -1418,3 +1418,16 @@ body.library-view-active #live-view.watch-layout .public-playlists-panel{display
 #live-view.watch-layout:not([hidden]){display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:22px!important}
 #live-view.watch-layout:not([hidden])>.channels-section{order:1!important;width:100%!important;min-width:0!important}
 #live-view.watch-layout:not([hidden])>.player-section{order:2!important;width:100%!important;min-width:0!important}
+
+
+/* Tela de espera com a identidade FLÁVIO TV ONLINE */
+.player-loading{gap:18px;background:radial-gradient(ellipse at center,rgba(16,61,112,.94),rgba(3,9,27,.97) 72%);}
+.player-loading-brand{display:flex;align-items:center;justify-content:center;gap:13px;}
+.player-loading-brand .brand-mark{display:grid;place-items:center;width:58px;height:58px;border:2px solid var(--orange);border-radius:17px;background:linear-gradient(135deg,#168cff,#0b2850);color:#fff;font-size:27px;box-shadow:0 0 28px rgba(22,140,255,.3);}
+.player-loading-brand-copy{display:flex;flex-direction:column;align-items:flex-start;line-height:1.05;}
+.player-loading-brand-copy strong{font-size:clamp(23px,4vw,34px);font-weight:900;letter-spacing:.03em;color:#f5f8ff;}
+.player-loading-brand-copy strong b{color:#42e0d0;}
+.player-loading-brand-copy small{margin-top:7px;color:#9fd4ff;font-size:clamp(11px,1.8vw,14px);font-weight:800;letter-spacing:.24em;}
+#player-loading-message{color:#e7f2ff;font-size:clamp(13px,2vw,16px);font-weight:650;}
+.player-loading:before{width:30px;height:30px;border-width:3px;border-top-color:#42e0d0;}
+@media(max-width:420px){.player-loading-brand .brand-mark{width:50px;height:50px;border-radius:14px}.player-loading-brand-copy strong{font-size:24px}}

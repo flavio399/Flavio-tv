@@ -1179,8 +1179,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const detail=document.createElement("small");detail.textContent=list.count+" canais • "+(list.adult ? "ADULTO • " : "TV • ")+list.source;info.append(title,detail);
       const remove=document.createElement("button");remove.className="remove-list";remove.textContent="Remover";
       remove.addEventListener("click",()=>{if(!confirm("Remover esta lista e os endereços dela nos canais?"))return;
-        channels=channels.map(channel=>({...channel,sources:(channel.sources||[]).filter(source=>source.listId!==list.id)})).filter(channel=>channel.sources.length);
-        channels.forEach(channel=>{channel.url=channel.sources[0].url;channel.listId=channel.sources[0].listId;});
+        channels = window.FlavioLists.removeListSources(channels, list.id);
         lists=lists.filter(l=>l.id!==list.id);save();render();});
       item.append(info,remove);els.lists.append(item);
     });
@@ -1671,8 +1670,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       remove.addEventListener("click",()=>{
         if(!confirm("Remover "+(addon.name||"este complemento")+"?"))return;
         if(addon.kind==="m3u" && addon.listId){
-          channels=channels.map(channel=>({...channel,sources:(channel.sources||[]).filter(source=>String(source.listId)!==String(addon.listId))})).filter(channel=>channel.sources.length);
-          channels.forEach(channel=>{channel.url=channel.sources[0].url;channel.listId=channel.sources[0].listId;});
+          channels = window.FlavioLists.removeListSources(channels, addon.listId);
           lists=lists.filter(list=>String(list.id)!==String(addon.listId));save();render();
         }
         addonSources.splice(index,1);localStorage.setItem("flavio-tv-addons",JSON.stringify(addonSources));renderAddons();

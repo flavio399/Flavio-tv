@@ -199,61 +199,14 @@
     localStorage.setItem("flavio-tv-category-names", JSON.stringify(categoryNames));
     localStorage.setItem("flavio-tv-adult-password-hash", JSON.stringify(adultPasswordHash));
   }
-  function safeId(value) {
-    let hash = 2166136261;
-    for (let i=0;i<value.length;i++) { hash ^= value.charCodeAt(i); hash = Math.imul(hash,16777619); }
-    return (hash>>>0).toString(16);
-  }
+  const safeId = value => window.FlavioLists.safeId(value);
   async function parseM3UInChunks(text, listId, listName = "Fonte") {
-    const found = [];
-    let meta = null;
-    let cursor = text.charCodeAt(0) === 0xFEFF ? 1 : 0;
-    let processed = 0;
-    while (cursor < text.length) {
-      let end = text.indexOf("\n", cursor);
-      if (end < 0) end = text.length;
-      const line = text.slice(cursor, end).trim();
-      cursor = end + 1;
-      if (line) {
-        if (line.startsWith("#EXTINF")) {
-          const comma = line.lastIndexOf(",");
-          const name = comma >= 0 ? line.slice(comma + 1).trim() : "Canal sem nome";
-          const attr = key => {
-            const match = line.match(new RegExp(key + '="([^"]*)"', "i"));
-            return match ? match[1] : "";
-          };
-          meta = {name:name || "Canal sem nome", logo:attr("tvg-logo"), tvgId:attr("tvg-id"), group:attr("group-title") || "Outros"};
-        } else if (!line.startsWith("#") && meta) {
-          found.push({id:listId+"-"+safeId(line+"|"+meta.name), listId, name:meta.name, logo:meta.logo, tvgId:meta.tvgId || "", group:meta.group, url:line, sources:[{url:line,listId,listName}]});
-          meta = null;
-        }
-      }
-      if (++processed % 1200 === 0) await new Promise(resolve => setTimeout(resolve, 0));
-    }
-    return found;
+    return window.FlavioLists.parseM3UInChunks(text, listId, listName);
   }
   function parseM3U(text, listId, listName = "Fonte") {
-    const lines = text.replace(/^\uFEFF/,"").split(/\r?\n/);
-    const found = [];
-    let meta = null;
-    for (const raw of lines) {
-      const line = raw.trim();
-      if (!line) continue;
-      if (line.startsWith("#EXTINF")) {
-        const comma = line.lastIndexOf(",");
-        const name = comma >= 0 ? line.slice(comma+1).trim() : "Canal sem nome";
-        const attr = (key) => {
-          const match = line.match(new RegExp(key + '="([^"]*)"','i'));
-          return match ? match[1] : "";
-        };
-        meta = {name:name || "Canal sem nome", logo:attr("tvg-logo"), tvgId:attr("tvg-id"), group:attr("group-title") || "Outros"};
-      } else if (!line.startsWith("#") && meta) {
-        found.push({id:listId+"-"+safeId(line+"|"+meta.name), listId, name:meta.name, logo:meta.logo, group:meta.group, url:line, sources:[{url:line,listId,listName}]});
-        meta = null;
-      }
-    }
-    return found;
+    return window.FlavioLists.parseM3U(text, listId, listName);
   }
+
 
   // Completa automaticamente logos ausentes usando o catálogo público iptv-org.
   // Prioriza tvg-id; usa correspondência exata de nome apenas para canais brasileiros.
@@ -339,43 +292,9 @@
   });
 
   function parseSaimoCatalog(text, listId, listName = "Saimo TV") {
-    const found = [];
-    let channel = null;
-    let source = null;
-    const finish = () => {
-      if (!channel || !channel.sources.length) return;
-      channel.id = listId + "-" + safeId(channel.name + "|" + channel.group);
-      channel.listId = listId;
-      channel.url = channel.sources[0].url;
-      found.push(channel);
-    };
-    text.replace(/^\uFEFF/, "").split(/\r?\n/).forEach(raw => {
-      const line = raw.trim();
-      if (!line || line.startsWith("#")) return;
-      const colon = line.indexOf(":");
-      if (colon < 1) return;
-      const key = line.slice(0, colon).trim().toLowerCase();
-      const value = line.slice(colon + 1).trim();
-      if (key === "canal") {
-        finish();
-        channel = {name:value || "Canal sem nome", group:"Outros", logo:"", listId, sources:[]};
-        source = null;
-      } else if (channel) {
-        if (key === "categoria") channel.group = value || "Outros";
-        else if (key === "logo") channel.logo = value;
-        else if (key === "fonte" && /^https?:\/\//i.test(value)) {
-          source = {url:value,listId,listName,sourceName:"",quality:"",referer:"",userAgent:"",key:""};
-          channel.sources.push(source);
-        } else if (source && key === "nome") source.sourceName = value;
-        else if (source && key === "qualidade") source.quality = value;
-        else if (source && key === "referer") source.referer = value;
-        else if (source && key === "agente") source.userAgent = value;
-        else if (source && key === "chave") source.key = value;
-      }
-    });
-    finish();
-    return found;
+    return window.FlavioLists.parseSaimoCatalog(text, listId, listName);
   }
+
   channels = channels.map(channel => {
     const linkedList = lists.find(item => String(item.id) === String(channel.listId) || (channel.listIds || []).some(id => String(id) === String(item.id)));
     const listMeta = ((linkedList?.name || "") + " " + (linkedList?.source || "")).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR");

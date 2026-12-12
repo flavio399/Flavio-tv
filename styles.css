@@ -1418,3 +1418,72 @@ body.library-view-active #live-view.watch-layout .public-playlists-panel{display
 #live-view.watch-layout:not([hidden]){display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:22px!important}
 #live-view.watch-layout:not([hidden])>.channels-section{order:1!important;width:100%!important;min-width:0!important}
 #live-view.watch-layout:not([hidden])>.player-section{order:2!important;width:100%!important;min-width:0!important}
+
+/* Prévia compacta dos filmes importados: centralizada e proporcional */
+#catalog-detail-dialog.imported-movie-preview{
+  position:fixed;
+  inset:50% auto auto 50%;
+  transform:translate(-50%,-50%);
+  margin:0;
+  width:min(760px,calc(100vw - 36px));
+  max-width:760px;
+  max-height:min(82vh,620px);
+  overflow:auto;
+  padding:0;
+  border-radius:18px;
+}
+#catalog-detail-dialog.imported-movie-preview .catalog-detail-content{
+  padding:clamp(16px,2.4vw,24px);
+}
+#catalog-detail-dialog.imported-movie-preview .detail-close{
+  margin:0 0 14px;
+}
+#catalog-detail-dialog.imported-movie-preview .detail-layout{
+  grid-template-columns:minmax(130px,190px) minmax(0,1fr);
+  gap:22px;
+  align-items:center;
+}
+#catalog-detail-dialog.imported-movie-preview .detail-poster{
+  display:block;
+  width:100%;
+  max-width:190px;
+  max-height:285px;
+  aspect-ratio:2/3;
+  object-fit:cover;
+  margin:0;
+}
+#catalog-detail-dialog.imported-movie-preview .detail-info h2{
+  font-size:clamp(20px,2.5vw,28px);
+  line-height:1.2;
+}
+#catalog-detail-dialog.imported-movie-preview .detail-info>p{
+  font-size:13px;
+  line-height:1.5;
+  margin:8px 0 16px;
+}
+#catalog-detail-dialog.imported-movie-preview .detail-info .button{
+  width:auto;
+  min-width:170px;
+}
+#catalog-detail-dialog.imported-movie-preview::backdrop{
+  background:rgba(0,0,0,.78);
+  backdrop-filter:blur(4px);
+}
+@media(max-width:600px){
+  #catalog-detail-dialog.imported-movie-preview{
+    width:calc(100vw - 24px);
+    max-height:86vh;
+  }
+  #catalog-detail-dialog.imported-movie-preview .detail-layout{
+    grid-template-columns:100px minmax(0,1fr);
+    gap:13px;
+    align-items:start;
+  }
+  #catalog-detail-dialog.imported-movie-preview .detail-poster{
+    max-width:100px;
+    max-height:150px;
+  }
+  #catalog-detail-dialog.imported-movie-preview .detail-info h2{font-size:18px}
+  #catalog-detail-dialog.imported-movie-preview .detail-info>p{font-size:12px}
+}
+

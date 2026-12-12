@@ -1193,8 +1193,19 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const detail=document.createElement("small");detail.textContent=list.count+" canais • "+(list.adult ? "ADULTO • " : "TV • ")+list.source;info.append(title,detail);
       const controls=document.createElement("div");controls.className="list-card-controls";
       const label=document.createElement("label");label.className="list-active-toggle";
+      // Impede que o toque no controle seja interpretado como navegação/fechamento
+      // por algum contêiner externo da tela de administração.
+      label.addEventListener("click",event=>event.stopPropagation());
       const toggle=document.createElement("input");toggle.type="checkbox";toggle.checked=list.active!==false;toggle.setAttribute("aria-label","Ativar lista "+list.name);
-      toggle.addEventListener("change",()=>{list.active=toggle.checked;save();render();});
+      toggle.addEventListener("click",event=>event.stopPropagation());
+      toggle.addEventListener("change",()=>{
+        list.active=toggle.checked;
+        save();
+        updateSummary();
+        // Atualiza o catálogo sem reconstruir a tela de gerenciamento,
+        // preservando a posição e permitindo marcar várias listas seguidas.
+        render();
+      });
       const toggleText=document.createElement("span");toggleText.textContent="Ativa";label.append(toggle,toggleText);
       const remove=document.createElement("button");remove.className="remove-list";remove.textContent="Remover";
       remove.addEventListener("click",()=>{if(!confirm("Remover esta lista e os endereços dela nos canais?"))return;

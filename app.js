@@ -1798,6 +1798,22 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
     return {streams,issues,diagnostics};
   }
+  let vodLoadingOverlay=null;
+  function showVodLoading(message="Consultando filmes e séries...") {
+    if(!vodLoadingOverlay) {
+      vodLoadingOverlay=document.createElement("div");
+      vodLoadingOverlay.className="vod-loading-overlay";
+      vodLoadingOverlay.setAttribute("role","status");
+      vodLoadingOverlay.setAttribute("aria-live","polite");
+      vodLoadingOverlay.innerHTML='<div class="player-loading-brand"><span class="brand-mark" aria-hidden="true">▶</span><div class="player-loading-brand-copy"><strong>FLÁVIO <b>TV</b></strong><small>TV ONLINE</small></div></div><span class="vod-loading-message"></span><span class="vod-loading-spinner" aria-hidden="true"></span>';
+      document.body.append(vodLoadingOverlay);
+    }
+    const label=vodLoadingOverlay.querySelector(".vod-loading-message");
+    if(label) label.textContent=message;
+    vodLoadingOverlay.hidden=false;
+  }
+  function hideVodLoading() { if(vodLoadingOverlay) vodLoadingOverlay.hidden=true; }
+
   function playAddonStream(stream,title,container) {
     const scope=container||detailBody;
     const previous=scope.querySelector(".ondemand-addon-player");
@@ -1928,10 +1944,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     },25000);
     const clearAddonLoadTimer=()=>{if(addonLoadTimer){clearTimeout(addonLoadTimer);addonLoadTimer=null;}};
     video.addEventListener("loadedmetadata",clearAddonLoadTimer,{once:true});
-    video.addEventListener("playing",()=>{clearAddonLoadTimer();status.textContent="Reproduzindo no On Demand.";});
-    video.addEventListener("waiting",()=>{status.textContent="Carregando transmissão...";});
+    showVodLoading("Preparando o filme ou episódio...");
+    video.addEventListener("playing",()=>{hideVodLoading();clearAddonLoadTimer();status.textContent="Reproduzindo no On Demand.";});
+    video.addEventListener("waiting",()=>{showVodLoading("Carregando o filme ou episódio...");status.textContent="Carregando transmissão...";});
+    video.addEventListener("canplay",hideVodLoading);
     video.addEventListener("error",()=>{
-      status.textContent="O player interno não conseguiu abrir esta fonte. O navegador não informa aqui o status HTTP exato (por exemplo, 403 ou 429). Isso pode ser uma recusa do servidor da fonte, formato incompatível ou bloqueio de rede. Não é possível atribuir o 429 ao add-on sem verificar a resposta da fonte de vídeo.";
+      hideVodLoading();
+      status.textContent="O player interno não conseguiu abrir esta fonte. O navegador não informa aqui o status HTTP exato (por exemplo, 403 ou 429). Isso pode ser uma recusa do servidor da fonte de vídeo, formato incompatível ou bloqueio de rede. Não é possível atribuir o 429 ao add-on sem verificar a resposta da fonte de vídeo.";
     });
 
     const tip=document.createElement("p");
@@ -1978,7 +1997,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const status=document.createElement("p"); status.className="muted small"; status.textContent=addonSources.length?"Consultando fontes cadastradas...":"Cadastre um add-on autorizado na área Fontes de reprodução.";
     area.append(heading,status); container.append(area);
     if(!addonSources.length)return;
-    const result=await getAddonStreams(type,contentId);
+    showVodLoading("Procurando fontes para o filme ou episódio...");
+    let result;
+    try { result=await getAddonStreams(type,contentId); }
+    finally { hideVodLoading(); }
     const streams=result.streams;
     const diagnostics=result.diagnostics||[];
     const rateLimited=result.issues.filter(issue=>issue.status===429);

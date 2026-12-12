@@ -93,5 +93,11 @@
     finish();
     return found;
   }
-  window.FlavioLists = Object.freeze({safeId, parseM3UInChunks, parseM3U, parseSaimoCatalog});
+  // Remove somente as fontes vinculadas à lista indicada; preserva fontes alternativas restantes.
+  function removeListSources(channels, listId) {
+    return channels.map(channel => ({...channel, sources:(channel.sources || []).filter(source => String(source.listId) !== String(listId))}))
+      .filter(channel => channel.sources.length)
+      .map(channel => ({...channel, url:channel.sources[0].url, listId:channel.sources[0].listId}));
+  }
+  window.FlavioLists = Object.freeze({safeId, parseM3UInChunks, parseM3U, parseSaimoCatalog, removeListSources});
 })();

@@ -308,9 +308,12 @@
 
   channels = channels.map(channel => {
     const linkedList = lists.find(item => String(item.id) === String(channel.listId) || (channel.listIds || []).some(id => String(id) === String(item.id)));
-    const listMeta = ((linkedList?.name || "") + " " + (linkedList?.source || "")).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR");
-    const inferredType = /serie|series|temporada|episodio/.test(listMeta) ? "series" : /filme|movies?/.test(listMeta) ? "movie" : "live";
+    const listMeta = ((linkedList?.name || "") + " " + (linkedList?.source || "") + " " + (channel.group || "")).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR");
+    const looksLikeEpisode = /^(.*?)\s*[-–—:]\s*(?:T|S)\d{1,2}\s*E\d{1,3}\b/i.test(String(channel.name || "").trim());
+    const inferredType = looksLikeEpisode || /serie|series|temporada|episodio/.test(listMeta) ? "series" : /filme|movies?/.test(listMeta) ? "movie" : "live";
     const inferredLanguage = /\b(dub|dublado|dublada)\b/.test(listMeta) ? "dub" : /\b(leg|legendado|legendada)\b/.test(listMeta) ? "leg" : "";
+    const contentType = channel.contentType === "live" && looksLikeEpisode ? "series" : (channel.contentType || linkedList?.contentType || inferredType);
+    const language = channel.language || inferredLanguage;
     const sources = Array.isArray(channel.sources) && channel.sources.length
       ? channel.sources.map(source => {
           const matchedList = lists.find(item => String(item.id) === String(source.listId || channel.listId) || (source.listName && item.name === source.listName));
@@ -318,7 +321,7 @@
         })
       : [{url:channel.url,listId:channel.listId || "",listName:lists.find(item=>String(item.id)===String(channel.listId))?.name || "Fonte"}];
     const listIds = [...new Set([...(channel.listIds || []), channel.listId, ...sources.map(source => source.listId)].filter(Boolean).map(String))];
-    return {...channel, contentType:channel.contentType || linkedList?.contentType || inferredType, language:channel.language || linkedList?.language || inferredLanguage, listIds, sources};
+    return {...channel, contentType, language:language || linkedList?.language || inferredLanguage, listIds, sources};
   });
   // Recupera associações perdidas quando a mesma URL M3U foi adicionada com nomes diferentes.
   lists.forEach(list => {

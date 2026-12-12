@@ -1939,6 +1939,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
 
     let addonLoadTimer=setTimeout(()=>{
       if(video.readyState<2){
+        hideVodLoading();
         status.textContent="A fonte não entregou vídeo após 25 segundos. Pode estar indisponível, lenta ou recusando a conexão. Tente novamente mais tarde ou use uma fonte alternativa autorizada.";
       }
     },25000);

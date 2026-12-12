@@ -1379,7 +1379,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     playbackFallbackTriggered = false;
     stopCurrentPlayback();
     els.title.textContent=channel.name; currentChannelId=channel.id; localStorage.setItem("flavio-tv-last-channel-id", channel.id); currentSourceIndex=sourceIndex;
-    updateChannelNavigation(); updateSourceButton(); els.empty.style.display="none"; showPlayerLoading("Carregando canal..."); render(); updateFloatingPlayer();
+    updateChannelNavigation(); updateSourceButton(); els.empty.style.display="none"; showPlayerLoading("Carregando canal..."); updateActiveChannelCard(); updateFloatingPlayer();
     const source=sources[sourceIndex];
     els.status.textContent=isFallback?"Tentando fonte alternativa...":"Conectando...";
     els.message.textContent="Fonte "+(sourceIndex+1)+" de "+sources.length+": "+(source.listName||"Transmissão");
@@ -1639,7 +1639,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     } catch (error) { alert(error.message || "Não foi possível ler o backup."); }
     finally { event.target.value = ""; }
   });
-  $("search").addEventListener("input", render);
+  let searchRenderTimer = null;
+  $("search").addEventListener("input", () => {
+    clearTimeout(searchRenderTimer);
+    searchRenderTimer = setTimeout(render, 180);
+  });
   $("list-format").addEventListener("change", () => {
     if ($("list-format").value === "saimo") {
       if (!els.url.value.trim()) els.url.value = "https://saimo-canais.pages.dev/catalogo.txt";

@@ -1500,7 +1500,7 @@ body.library-view-active #live-view.watch-layout .public-playlists-panel{display
 .player-loading-message{font-size:clamp(12px,1.8vw,16px);color:#d7e6f6}
 
 /* Logo vetorial incorporada: não depende de arquivo externo */
-.player-empty{z-index:5!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;background:radial-gradient(ellipse at center,#142b49 0%,#081426 68%,#02060c 100%);text-align:center;color:#fff;pointer-events:none}
+.player-empty{z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;background:radial-gradient(ellipse at center,#142b49 0%,#081426 68%,#02060c 100%);text-align:center;color:#fff;pointer-events:none}
 .player-brand-art{width:clamp(108px,22%,190px);max-height:64%;filter:drop-shadow(0 10px 24px #0009)}
 .player-brand-art svg,.player-brand-mini svg{display:block;width:100%;height:auto}
 .player-empty strong{font-size:clamp(17px,3vw,25px);letter-spacing:.14em;color:#fff}

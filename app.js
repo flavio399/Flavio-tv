@@ -819,8 +819,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   function render() {
     const term = els.search.value.trim().toLocaleLowerCase("pt-BR");
     const category = els.category.value;
-    const listId = els.listFilter.value;
-    const selectedList = lists.find(list => String(list.id) === String(listId));
+    const selectedListIds = [...els.listFilter.selectedOptions].map(option => String(option.value)).filter(Boolean);
+    const selectedLists = lists.filter(list => selectedListIds.includes(String(list.id)));
 
     const belongsToActiveLists = channel => {
       const linkedIds = [...new Set([
@@ -830,13 +830,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       return !linkedIds.length || linkedIds.some(id => activeListIds.has(id));
     };
     const belongsToSelectedList = channel => {
-      if (!listId) return true;
-      if (String(channel.listId || "") === String(listId)) return true;
-      if ((channel.listIds || []).some(id => String(id) === String(listId))) return true;
-      return (channel.sources || []).some(source =>
-        String(source.listId || "") === String(listId) ||
-        (!!selectedList && source.listName === selectedList.name)
-      );
+      if (!selectedListIds.length) return true;
+      const linkedIds = [...new Set([...(channel.listIds || []), channel.listId, ...(channel.sources || []).map(source => source.listId)].filter(Boolean).map(String))];
+      if (linkedIds.some(id => selectedListIds.includes(id))) return true;
+      return (channel.sources || []).some(source => selectedLists.some(list => source.listName && source.listName === list.name));
     };
     const radioPattern = /radio|rádio|\bfm\b|\bam\b/i;
     const eventPattern = /evento|eventos|esporte|esportes|sport|sports|\bppv\b|pay.?per.?view|futebol/i;
@@ -1293,14 +1290,16 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     updateSummary();
   }
   function renderFilters() {
-    const currentCategory=els.category.value, currentList=els.listFilter.value;
+    const currentCategory=els.category.value, currentLists=[...els.listFilter.selectedOptions].map(option=>String(option.value));
     const groups=[...new Set(channels.filter(c=>!isAdultChannel(c)).map(c=>c.group))].sort((a,b)=>a.localeCompare(b));
     els.category.replaceChildren(new Option("Todas as categorias",""));
     groups.forEach(g=>els.category.add(new Option(categoryNames[g] || g,g)));
     els.category.value=groups.includes(currentCategory)?currentCategory:"";
-    els.listFilter.replaceChildren(new Option("Todas as listas",""));
+    els.listFilter.replaceChildren();
     lists.forEach(l=>els.listFilter.add(new Option(l.name,l.id)));
-    els.listFilter.value=lists.some(l=>l.id===currentList)?currentList:"";
+    els.listFilter.multiple = true;
+    [...els.listFilter.options].forEach(option=>{ option.selected=currentLists.includes(String(option.value)); });
+    els.listFilter.setAttribute("aria-label","Filtrar por listas — selecione uma ou mais; sem seleção mostra todas");
   }
   function showPlayerLoading(message = "Carregando canal...") {
     const overlay = $("player-loading");
@@ -1642,37 +1641,18 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     save(); render();
   });
   $("list-filter").addEventListener("change", async () => {
-    const selectedId = els.listFilter.value;
-    const selectedList = lists.find(list => String(list.id) === String(selectedId));
-    // O nome "Adult" pode ser apenas um rótulo de teste; exigir senha somente
-    // quando a lista foi marcada explicitamente como adulta na importação.
-    const selectingAdultList = !!selectedList && selectedList.adult === true;
-
-    if (selectingAdultList && !adultUnlocked) {
-      try {
-        await openAdultSection();
-      } catch (error) {
-        alert("Não foi possível validar a senha neste navegador. Atualize o navegador e tente novamente.");
-      }
+    const selectedIds = [...els.listFilter.selectedOptions].map(option => String(option.value));
+    const adultSelections = lists.filter(list => selectedIds.includes(String(list.id)) && list.adult === true);
+    if (adultSelections.length && !adultUnlocked) {
+      try { await openAdultSection(); } catch (error) { alert("Não foi possível validar a senha neste navegador. Atualize o navegador e tente novamente."); }
       if (!adultUnlocked) {
-        els.listFilter.value = "";
-        render();
-        return;
+        [...els.listFilter.options].forEach(option => { if (adultSelections.some(list => String(list.id) === String(option.value))) option.selected = false; });
+        render(); return;
       }
-      // openAdultSection limpa os filtros por segurança; restaura a lista adulta escolhida.
-      els.listFilter.value = selectedId;
+      adultSelections.forEach(list => { const option=[...els.listFilter.options].find(item=>String(item.value)===String(list.id)); if(option) option.selected=true; });
       $("adult-mode").textContent = "🔓 ADULTO — FECHAR";
-    } else if (!selectingAdultList) {
-      adultUnlocked = false;
-      $("adult-mode").textContent = "🔒 ADULTO";
-    }
-
-    els.search.value = "";
-    els.category.value = "";
-    favoriteOnly = false;
-    channelMode = "all";
-    $("now-title").textContent = "Selecione um canal";
-    render();
+    } else if (!adultSelections.length) { adultUnlocked=false; $("adult-mode").textContent="🔒 ADULTO"; }
+    els.search.value=""; els.category.value=""; favoriteOnly=false; channelMode="all"; $("now-title").textContent="Selecione um canal"; render();
   });
 
   // Gerenciador de complementos: Stremio e listas IPTV M3U/M3U8.

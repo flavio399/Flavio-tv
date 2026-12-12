@@ -2343,6 +2343,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
 
   // Delegação em captura: garante que os botões de navegação funcionem em navegadores móveis.
   document.addEventListener("click",event=>{
+    // Cliques dentro do gerenciamento de listas nunca devem acionar
+    // um botão de navegação ancestral encontrado por closest("[data-view]").
+    if (event.target.closest("#lists")) return;
     const button=event.target.closest("[data-view]");
     if(!button || !document.body.contains(button)) return;
     const view=button.dataset.view;

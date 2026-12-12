@@ -1290,7 +1290,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     updateSummary();
   }
   function renderFilters() {
-    const currentCategory=els.category.value, currentLists=[...els.listFilter.selectedOptions].map(option=>String(option.value));
+    const currentCategory=els.category.value;
+    const inMemoryLists=[...els.listFilter.selectedOptions].map(option=>String(option.value));
+    const savedLists=load("flavio-tv-selected-list-filter", []);
+    const currentLists=inMemoryLists.length ? inMemoryLists : (Array.isArray(savedLists) ? savedLists.map(String) : []);
     const groups=[...new Set(channels.filter(c=>!isAdultChannel(c)).map(c=>c.group))].sort((a,b)=>a.localeCompare(b));
     els.category.replaceChildren(new Option("Todas as categorias",""));
     groups.forEach(g=>els.category.add(new Option(categoryNames[g] || g,g)));
@@ -1642,6 +1645,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   });
   $("list-filter").addEventListener("change", async () => {
     const selectedIds = [...els.listFilter.selectedOptions].map(option => String(option.value));
+    localStorage.setItem("flavio-tv-selected-list-filter", JSON.stringify(selectedIds));
     const adultSelections = lists.filter(list => selectedIds.includes(String(list.id)) && list.adult === true);
     if (adultSelections.length && !adultUnlocked) {
       try { await openAdultSection(); } catch (error) { alert("Não foi possível validar a senha neste navegador. Atualize o navegador e tente novamente."); }

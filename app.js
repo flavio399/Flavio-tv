@@ -1306,7 +1306,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   function showPlayerLoading(message = "Carregando canal...") {
     const overlay = $("player-loading");
-    if (overlay) { overlay.hidden = false; overlay.textContent = message; }
+    const label = $("player-loading-message");
+    if (overlay) {
+      if (label) label.textContent = message;
+      overlay.hidden = false;
+    }
   }
   function hidePlayerLoading() {
     const overlay = $("player-loading");

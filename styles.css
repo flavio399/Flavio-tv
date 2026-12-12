@@ -1413,3 +1413,8 @@ body.library-view-active #live-view.watch-layout .channels-section{order:1!impor
 body.library-view-active #live-view.watch-layout .player-section{order:2!important;width:100%!important;min-width:0!important}
 body.library-view-active #live-view.watch-layout .live-dashboard,
 body.library-view-active #live-view.watch-layout .public-playlists-panel{display:none!important}
+
+/* Ao Vivo: abrir primeiro em Sua programação e deixar a reprodução abaixo */
+#live-view.watch-layout:not([hidden]){display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:22px!important}
+#live-view.watch-layout:not([hidden])>.channels-section{order:1!important;width:100%!important;min-width:0!important}
+#live-view.watch-layout:not([hidden])>.player-section{order:2!important;width:100%!important;min-width:0!important}

@@ -1393,3 +1393,6 @@ body.library-view-active #live-view .channels-section .toolbar{margin:12px 0 16p
  body.library-view-active #live-view .channels-section #channels .channel-card{min-height:88px!important;padding:7px!important}
  body.library-view-active #live-view .channels-section #channels .channel-logo.library-poster{width:52px!important;height:76px!important;min-width:52px!important;min-height:76px!important}
 }
+
+/* Seleção de várias listas ativas */
+.list-selection-actions{grid-column:1/-1;display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:4px}.list-selection-actions .muted{margin-right:auto}.list-card-info{min-width:0;flex:1}.list-card-controls{display:flex;align-items:center;gap:10px;flex:none}.list-active-toggle{display:flex;align-items:center;gap:6px;color:var(--text);font-size:13px;white-space:nowrap;cursor:pointer}.list-active-toggle input{width:18px;height:18px;accent-color:var(--blue);padding:0}.list-card-controls .remove-list{flex:none}@media(max-width:520px){.list-selection-actions{align-items:stretch}.list-selection-actions .muted{width:100%}.list-selection-actions .button{flex:1;padding:9px 8px;font-size:12px}.list-card{align-items:flex-start;flex-direction:column}.list-card-controls{width:100%;justify-content:space-between}}

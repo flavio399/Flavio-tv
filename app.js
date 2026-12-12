@@ -1084,6 +1084,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   function importedSeriesCard(series) {
     const card=document.createElement("div");card.className="channel-card imported-series-card";
+    card.dataset.seriesKey=series.name.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("pt-BR")+"|"+(series.language||"");
     const play=document.createElement("button");play.type="button";play.className="channel-play-button";
     let artwork;if(series.posterUrl){artwork=document.createElement("img");artwork.src=series.posterUrl;artwork.alt="Capa de "+series.name;artwork.loading="lazy";artwork.onerror=()=>{const fallback=document.createElement("div");fallback.className="channel-logo channel-placeholder";fallback.textContent="▶";artwork.replaceWith(fallback);};}else{artwork=document.createElement("div");artwork.className="channel-logo channel-placeholder";artwork.textContent="▶";}
     artwork.className="channel-logo"+(series.posterUrl?" library-poster":" channel-placeholder");
@@ -1845,12 +1846,18 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         const channel = candidates[cursor++];
         await lookupLibraryPoster(channel, type, key);
         if (run === libraryPosterRun && channel.posterUrl) {
-          const card = els.channels.querySelector('[data-channel-id="' + CSS.escape(String(channel.id)) + '"]');
+          const episode = type === "series" ? parseImportedEpisode(channel) : null;
+          const seriesKey = episode
+            ? episode.seriesName.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("pt-BR") + "|" + (channel.language || "")
+            : "";
+          const card = type === "series" && episode
+            ? els.channels.querySelector('.imported-series-card[data-series-key="' + CSS.escape(seriesKey) + '"]')
+            : els.channels.querySelector('[data-channel-id="' + CSS.escape(String(channel.id)) + '"]');
           const oldImage = card?.querySelector(".channel-play-button .channel-logo");
           if (oldImage) {
             const image = document.createElement("img");
             image.className = "channel-logo library-poster";
-            image.alt = "Capa de " + channel.name;
+            image.alt = "Capa de " + (episode ? episode.seriesName : channel.name);
             image.loading = "lazy";
             image.src = channel.posterUrl;
             image.onerror = () => image.replaceWith(oldImage);

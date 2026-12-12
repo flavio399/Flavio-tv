@@ -1396,3 +1396,13 @@ body.library-view-active #live-view .channels-section .toolbar{margin:12px 0 16p
 
 /* Seleção de várias listas ativas */
 .list-selection-actions{grid-column:1/-1;display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:4px}.list-selection-actions .muted{margin-right:auto}.list-card-info{min-width:0;flex:1}.list-card-controls{display:flex;align-items:center;gap:10px;flex:none}.list-active-toggle{display:flex;align-items:center;gap:6px;color:var(--text);font-size:13px;white-space:nowrap;cursor:pointer}.list-active-toggle input{width:18px;height:18px;accent-color:var(--blue);padding:0}.list-card-controls .remove-list{flex:none}@media(max-width:520px){.list-selection-actions{align-items:stretch}.list-selection-actions .muted{width:100%}.list-selection-actions .button{flex:1;padding:9px 8px;font-size:12px}.list-card{align-items:flex-start;flex-direction:column}.list-card-controls{width:100%;justify-content:space-between}}
+
+
+/* Ao Vivo: iniciar diretamente no catálogo de canais, mantendo o player abaixo */
+#live-view.watch-layout{display:flex!important;flex-direction:column!important;gap:18px!important;align-items:stretch!important}
+#live-view.watch-layout .channels-section{order:1!important;width:100%!important;min-width:0!important}
+#live-view.watch-layout .player-section{order:2!important;width:100%!important;min-width:0!important}
+#live-view.watch-layout .live-dashboard,
+#live-view.watch-layout .public-playlists-panel{display:none!important}
+#live-view.watch-layout .channels-section .section-heading{margin-top:0!important}
+@media(max-width:900px){#live-view.watch-layout{gap:16px!important}}

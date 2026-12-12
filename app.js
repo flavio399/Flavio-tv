@@ -1815,6 +1815,16 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   function hideVodLoading() { if(vodLoadingOverlay) vodLoadingOverlay.hidden=true; }
 
   function playAddonStream(stream,title,container) {
+    // Ao iniciar qualquer fonte VOD, encerra o player de TV ao vivo,
+    // inclusive quando o filme é aberto por uma prévia/modal da página inicial.
+    playbackAttempt++;
+    stopCurrentPlayback();
+    currentChannelId = null;
+    els.empty.style.display = "flex";
+    els.status.textContent = "TV ao vivo pausada";
+    els.message.textContent = "A reprodução ao vivo foi encerrada para abrir o conteúdo sob demanda.";
+    updateChannelNavigation();
+
     const scope=container||detailBody;
     const previous=scope.querySelector(".ondemand-addon-player");
     if(previous){

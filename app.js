@@ -398,7 +398,9 @@
   }
   function channelKey(channel) {
     const clean = value => (value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLocaleLowerCase("pt-BR");
-    return clean(channel.name) + "|" + clean(channel.group || "Outros") + "|" + clean(channel.contentType || "live");
+    const type = clean(channel.contentType || "live");
+    const language = type === "movie" || type === "series" ? clean(channel.language || "") : "";
+    return clean(channel.name) + "|" + clean(channel.group || "Outros") + "|" + type + "|" + language;
   }
   function mergeChannels(parsed) {
     const channelIndex = new Map(channels.map(channel => [channelKey(channel), channel]));

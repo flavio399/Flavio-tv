@@ -497,8 +497,7 @@
         const categoryCount = new Set(items.map(item => item.category)).size;
         status.textContent = "Catálogo analisado: " + items.length + " itens em " + categoryCount +
           " categorias. " + summary.direct + " links diretos compatíveis; " + summary.kodi +
-          " identificadores internos do Kodi; " + summary.external +
-          " links externos. O catálogo foi salvo separadamente; nenhum canal ou lista existente foi alterado.";
+          " identificadores internos do Kodi; " + summary.external +          " links externos. O catálogo foi salvo separadamente; nenhum canal ou lista existente foi alterado.";
       } catch (error) {
         status.textContent = "Não foi possível analisar o catálogo: " + (error.message || "erro de conexão/CORS");
       } finally {
@@ -737,7 +736,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       mergeChannels(parsed);
       setProgress("Gravando catálogo no armazenamento do aparelho...");
       save();
-      await channelSaveQueue;
+      await writeStoredChannels(channels);
       render();
       setProgress("Importação concluída: " + parsed.length + " canais adicionados.");
       els.dialog.close();
@@ -997,8 +996,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         els.message.textContent=error?.message || "Tente novamente.";
       }
     });
-    const actions=document.createElement("div"); actions.className="channel-card-actions";
-    const fav=document.createElement("button"); fav.type="button"; fav.className="favorite"+(favorites.has(channel.id)?" active":""); fav.textContent=favorites.has(channel.id)?"★":"☆"; fav.setAttribute("aria-label","Favoritar "+channel.name);
+    const actions=document.createElement("div"); actions.className="channel-card-actions";    const fav=document.createElement("button"); fav.type="button"; fav.className="favorite"+(favorites.has(channel.id)?" active":""); fav.textContent=favorites.has(channel.id)?"★":"☆"; fav.setAttribute("aria-label","Favoritar "+channel.name);
     fav.addEventListener("click",()=>{favorites.has(channel.id)?favorites.delete(channel.id):favorites.add(channel.id);save();render();});
     const remove=document.createElement("button"); remove.type="button"; remove.className="remove-channel"; remove.textContent="🗑"; remove.title="Mover para quarentena"; remove.setAttribute("aria-label","Mover "+channel.name+" para quarentena");
     remove.addEventListener("click",()=>quarantineChannel(channel));
@@ -1497,8 +1495,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   };
   document.addEventListener("fullscreenchange", () => {
     if (isPlayerFullscreen()) showFullscreenControls();
-    else { playerWrap.classList.remove("controls-hidden"); if (fullscreenControlsTimer) clearTimeout(fullscreenControlsTimer); }
-  });
+    else { playerWrap.classList.remove("controls-hidden"); if (fullscreenControlsTimer) clearTimeout(fullscreenControlsTimer); }  });
   document.addEventListener("webkitfullscreenchange", () => {
     if (isPlayerFullscreen()) showFullscreenControls();
     else { playerWrap.classList.remove("controls-hidden"); if (fullscreenControlsTimer) clearTimeout(fullscreenControlsTimer); }
@@ -1997,8 +1994,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         video.play().catch(()=>{status.textContent="Toque no botão de reprodução do vídeo para iniciar.";});
       });
       addonHls.on(Hls.Events.ERROR,(_,data)=>{
-        if(data.fatal) status.textContent="Não foi possível carregar esta fonte HLS no player interno. Tente a opção externa.";
-      });
+        if(data.fatal) status.textContent="Não foi possível carregar esta fonte HLS no player interno. Tente a opção externa.";      });
     } else if(isHls && video.canPlayType("application/vnd.apple.mpegurl")){
       video.src=rawUrl;
       video.play().catch(()=>{status.textContent="Toque no botão de reprodução do vídeo para iniciar.";});
@@ -2497,8 +2493,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     return [...scope.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')]
       .filter(element => {
         if (element.closest("dialog") && !element.closest("dialog").open) return false;
-        if (element.closest("[hidden]")) return false;
-        const rect = element.getBoundingClientRect();
+        if (element.closest("[hidden]")) return false;        const rect = element.getBoundingClientRect();
         return rect.width > 0 && rect.height > 0 && getComputedStyle(element).visibility !== "hidden";
       });
   }

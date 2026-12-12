@@ -1180,32 +1180,99 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   function renderLists() {
     els.lists.replaceChildren();
-    if (!lists.length) { const e=document.createElement("div");e.className="empty-state";e.textContent="Nenhuma lista adicionada.";els.lists.append(e); return; }
-    const actions=document.createElement("div");actions.className="list-selection-actions";
-    const summary=document.createElement("span");summary.className="muted small";
-    const updateSummary=()=>{const active=lists.filter(list=>list.active!==false).length;summary.textContent=active+" de "+lists.length+" listas selecionadas";};
-    const refreshChecks=()=>{els.lists.querySelectorAll('input[data-list-active]').forEach(input=>{const list=lists.find(item=>String(item.id)===input.dataset.listActive);if(list)input.checked=list.active!==false;});updateSummary();};
-    const makeAction=(label,active)=>{const button=document.createElement("button");button.type="button";button.className="button button-outline";button.textContent=label;button.addEventListener("click",()=>{lists.forEach(list=>{list.active=active;});refreshChecks();save();});return button;};
-    const apply=document.createElement("button");apply.type="button";apply.className="button button-primary";apply.textContent="Aplicar seleção";apply.addEventListener("click",()=>{save();render();});
-    actions.append(summary,makeAction("Selecionar todas",true),makeAction("Desmarcar todas",false),apply);els.lists.append(actions);updateSummary();
-    lists.forEach(list=>{
-      const item=document.createElement("div");item.className="list-card";
-      const info=document.createElement("div");info.className="list-card-info";
-      const title=document.createElement("strong");title.textContent=list.name;
-      const detail=document.createElement("small");detail.textContent=list.count+" canais • "+(list.adult ? "ADULTO • " : "TV • ")+list.source;info.append(title,detail);
-      const controls=document.createElement("div");controls.className="list-card-controls";
-      const label=document.createElement("label");label.className="list-active-toggle";
-      label.addEventListener("click",event=>event.stopPropagation());
-      const toggle=document.createElement("input");toggle.type="checkbox";toggle.checked=list.active!==false;toggle.dataset.listActive=String(list.id);toggle.setAttribute("aria-label","Ativar lista "+list.name);
-      toggle.addEventListener("click",event=>event.stopPropagation());
-      toggle.addEventListener("change",()=>{list.active=toggle.checked;save();updateSummary();});
-      const toggleText=document.createElement("span");toggleText.textContent="Ativa";label.append(toggle,toggleText);
-      const remove=document.createElement("button");remove.type="button";remove.className="remove-list";remove.textContent="Remover";
-      remove.addEventListener("click",()=>{if(!confirm("Remover esta lista e os endereços dela nos canais?"))return;
-        channels = window.FlavioLists.removeListSources(channels, list.id);
-        lists=lists.filter(l=>l.id!==list.id);save();render();});
-      controls.append(label,remove);item.append(info,controls);els.lists.append(item);
+    if (!lists.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = "Nenhuma lista adicionada.";
+      els.lists.append(empty);
+      return;
+    }
+    const actions = document.createElement("div");
+    actions.className = "list-selection-actions";
+    const summary = document.createElement("span");
+    summary.className = "muted small";
+    const updateSummary = () => {
+      const active = lists.filter(list => list.active !== false).length;
+      summary.textContent = active + " de " + lists.length + " listas selecionadas";
+    };
+    const saveSelection = () => { save(); updateSummary(); };
+    const makeAction = (label, active) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "button button-outline";
+      button.textContent = label;
+      button.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        lists.forEach(list => { list.active = active; });
+        els.lists.querySelectorAll("input[data-list-active]").forEach(input => { input.checked = active; });
+        saveSelection();
+      });
+      return button;
+    };
+    const apply = document.createElement("button");
+    apply.type = "button";
+    apply.className = "button button-primary";
+    apply.textContent = "Aplicar seleção";
+    apply.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      save();
+      render();
     });
+    actions.append(summary, makeAction("Selecionar todas", true), makeAction("Desmarcar todas", false), apply);
+    els.lists.append(actions);
+    lists.forEach(list => {
+      const item = document.createElement("div");
+      item.className = "list-card";
+      const info = document.createElement("div");
+      info.className = "list-card-info";
+      const title = document.createElement("strong");
+      title.textContent = list.name;
+      const detail = document.createElement("small");
+      detail.textContent = list.count + " canais • " + (list.adult ? "ADULTO • " : "TV • ") + list.source;
+      info.append(title, detail);
+      const controls = document.createElement("div");
+      controls.className = "list-card-controls";
+      // Checkbox independente, sem label envolvendo o controle, para evitar
+      // duplo acionamento em navegadores móveis e WebView.
+      const toggle = document.createElement("input");
+      toggle.type = "checkbox";
+      toggle.className = "list-active-checkbox";
+      toggle.checked = list.active !== false;
+      toggle.dataset.listActive = String(list.id);
+      toggle.setAttribute("aria-label", "Ativar lista " + list.name);
+      toggle.addEventListener("click", event => event.stopPropagation());
+      toggle.addEventListener("change", event => {
+        event.stopPropagation();
+        const targetList = lists.find(entry => String(entry.id) === toggle.dataset.listActive);
+        if (!targetList) return;
+        targetList.active = toggle.checked;
+        saveSelection();
+      });
+      const toggleText = document.createElement("span");
+      toggleText.className = "list-active-text";
+      toggleText.textContent = "Ativa";
+      const activeControl = document.createElement("div");
+      activeControl.className = "list-active-toggle";
+      activeControl.append(toggle, toggleText);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "remove-list";
+      remove.textContent = "Remover";
+      remove.addEventListener("click", event => {
+        event.stopPropagation();
+        if (!confirm("Remover esta lista e os endereços dela nos canais?")) return;
+        channels = window.FlavioLists.removeListSources(channels, list.id);
+        lists = lists.filter(entry => entry.id !== list.id);
+        save();
+        render();
+      });
+      controls.append(activeControl, remove);
+      item.append(info, controls);
+      els.lists.append(item);
+    });
+    updateSummary();
   }
   function renderFilters() {
     const currentCategory=els.category.value, currentList=els.listFilter.value;

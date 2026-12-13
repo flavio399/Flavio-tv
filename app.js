@@ -32,6 +32,12 @@
     listFilter:$("list-filter"), count:$("channel-count"), player:$("player"), empty:$("player-empty"),
     title:$("now-title"), status:$("player-status"), message:$("player-message")
   };
+  const chooseListFile = $("choose-list-file");
+  const selectedListFile = $("selected-list-file");
+  chooseListFile?.addEventListener("click", () => els.file?.click());
+  els.file?.addEventListener("change", () => {
+    if (selectedListFile) selectedListFile.textContent = els.file.files?.[0]?.name || "Nenhum arquivo selecionado.";
+  });
   // No aplicativo instalado em telas pequenas, o player acompanha a rolagem
   // e fica no início do catálogo. No computador/TV e no navegador comum, mantém o layout.
   const playerActions = document.querySelector("#live-view .player-actions");

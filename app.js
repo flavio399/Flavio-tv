@@ -974,7 +974,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         const banner = document.createElement("div");
         banner.className = "home-image-banner";
         const image = document.createElement("img");
-        image.src = tmdbImage(item.backdrop_path || item.poster_path);
+        image.src = tmdbImage(item.poster_path || item.backdrop_path);
         image.alt = ""; image.loading = "lazy"; image.decoding = "async";
         banner.append(image);
         target.append(banner);
@@ -1001,7 +1001,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         const banner = document.createElement("div");
         banner.className = "home-image-banner";
         const image = document.createElement("img");
-        image.src = tmdbImage(item.backdrop_path || item.poster_path);
+        image.src = tmdbImage(item.poster_path || item.backdrop_path);
         image.alt = ""; image.loading = "lazy"; image.decoding = "async";
         banner.append(image);
         target.append(banner);
@@ -1031,7 +1031,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         .forEach(item => { if (!logos.has(item.channel)) logos.set(item.channel, item.url); });
       const preferred = [/globo/i, /sbt/i, /record/i, /band/i, /rede.?tv/i, /tv brasil/i, /tv cultura/i, /globonews/i, /cnn brasil/i, /sportv/i, /espn/i, /discovery/i, /cartoon network/i];
       const featured = directory.filter(item => item && item.country === "BR" && logos.has(item.id) &&
-        preferred.some(pattern => pattern.test([item.name, ...(item.alt_names || [])].join(" "))));
+        preferred.some(pattern => pattern.test([item.name, ...(item.alt_names || [])].join(" ")))).slice(0, 12);
       const seen = new Set();
       featured.forEach(item => {
         const key = normalizeLogoName(item.name);

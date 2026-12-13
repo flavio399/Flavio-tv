@@ -2340,3 +2340,8 @@ body .home-shortcuts.global-shortcuts button.active,body .home-shortcuts.global-
 body:has(.home-shortcuts.global-shortcuts) main{padding-bottom:78px!important}
 body.home-view-fixed #home-view{padding-bottom:80px!important}
 @media(min-width:761px){body .home-shortcuts.global-shortcuts{width:100%!important;left:0!important;right:0!important;transform:none!important}}
+
+
+/* Banners da página inicial clicáveis para abrir sua respectiva seção. */
+.home-channel-image,.home-image-banner{pointer-events:auto!important;cursor:pointer!important;border:1px solid #ffffff18!important;padding:0!important;color:inherit!important;font:inherit!important}
+.home-channel-image:focus-visible,.home-image-banner:focus-visible{outline:2px solid #55c8ff;outline-offset:3px}

@@ -14,7 +14,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icons/flavio-tv.svg">
   <link rel="apple-touch-icon" href="./icons/flavio-tv.svg">
-  <link rel="stylesheet" href="./styles.css?v=20261213-compactbar1">
+  <link rel="stylesheet" href="./styles.css?v=20261213-bottomnav2">
   <title>FLÁVIO TV</title>
 </head>
 <body>
@@ -87,12 +87,12 @@
           </div>
         </div>
       </section>
-      <div class="home-shortcuts" aria-label="Acesso rápido">
-        <button type="button" data-view="live"><span>📺</span>Ao Vivo</button>
-        <button type="button" data-view="events"><span>⚽</span>Esportes</button>
-        <button type="button" data-view="library-movies"><span>🎬</span>Filmes</button>
-        <button type="button" data-view="library-series"><span>🍿</span>Séries</button>
-      </div>
+      <nav class="home-shortcuts" aria-label="Navegação principal">
+        <button type="button" data-view="home"><span>⌂</span>Início</button>
+        <button type="button" data-view="live"><span>▣</span>Ao vivo</button>
+        <button type="button" data-view="library-movies"><span>▶</span>Filmes</button>
+        <button type="button" data-view="library-series"><span>▤</span>Séries</button>
+      </nav>
 
       <section class="home-shelf" aria-label="Canais ao vivo em destaque">
         <div id="home-featured-live" class="home-channel-grid"></div>
@@ -366,7 +366,7 @@
   <script src="./platform.js?v=20261212-platform1"></script>
   <script src="./storage.js?v=20261212-storage1"></script>
   <script src="./lists.js?v=20261212-lists2"></script>
-  <script src="./app.js?v=20261213-globalshortcuts2"></script>
+  <script src="./app.js?v=20261213-bottomnav2"></script>
   <script>
     (() => {
       const tab = document.querySelector('.main-nav [data-view="megaflix"]');

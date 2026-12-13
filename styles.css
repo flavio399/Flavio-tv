@@ -2330,3 +2330,13 @@ body .home-shortcuts.global-shortcuts button.active,body .home-shortcuts.global-
 body:has(.home-shortcuts.global-shortcuts) main{padding-bottom:64px!important}
 body.home-view-fixed #home-view{padding-bottom:68px!important}
 @media(min-width:761px){body .home-shortcuts.global-shortcuts{width:min(520px,calc(100% - 40px))!important}}
+
+
+/* Barra inferior no estilo compacto do app: ícone acima do rótulo. */
+body .home-shortcuts.global-shortcuts{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:1200!important;width:100%!important;margin:0!important;padding:7px 4px calc(7px + env(safe-area-inset-bottom))!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:0!important;border:0!important;border-top:1px solid #263142!important;border-radius:0!important;background:#10141f!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body .home-shortcuts.global-shortcuts button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;min-width:0!important;min-height:54px!important;padding:3px 2px!important;border:0!important;border-radius:0!important;background:transparent!important;color:#929bad!important;font-size:11px!important;font-weight:650!important;line-height:1.2!important;white-space:nowrap!important}
+body .home-shortcuts.global-shortcuts button span{display:block!important;font-size:22px!important;line-height:1.1!important}
+body .home-shortcuts.global-shortcuts button.active,body .home-shortcuts.global-shortcuts button[aria-current="page"]{background:transparent!important;color:#55aaff!important;outline:0!important}
+body:has(.home-shortcuts.global-shortcuts) main{padding-bottom:78px!important}
+body.home-view-fixed #home-view{padding-bottom:80px!important}
+@media(min-width:761px){body .home-shortcuts.global-shortcuts{width:100%!important;left:0!important;right:0!important;transform:none!important}}

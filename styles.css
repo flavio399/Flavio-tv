@@ -1598,3 +1598,25 @@ body.library-view-active #live-view.watch-layout .public-playlists-panel{display
   .home-redesign{padding-bottom:110px!important;}
   .home-mobile-header{top:0!important;}
 }
+
+
+/* Busca global de canais, filmes e séries importados */
+.global-search-dialog{width:min(680px,calc(100vw - 24px));max-width:680px;max-height:min(82vh,760px);padding:0;border:1px solid #ffffff20;border-radius:18px;background:#0d1728;color:#f4f7ff;box-shadow:0 24px 80px #000b}
+.global-search-dialog::backdrop{background:rgba(0,0,0,.78);backdrop-filter:blur(5px)}
+.global-search-panel{padding:clamp(16px,3vw,24px)}
+.global-search-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+.global-search-heading h2{margin:2px 0 0;font-size:22px}
+.global-search-heading .eyebrow{margin:0;color:#68b8ff;font-size:10px;font-weight:800;letter-spacing:.12em}
+#global-search-input{width:100%;min-height:48px;padding:12px 14px;border:1px solid #ffffff24;border-radius:12px;background:#111f33;color:#fff;font-size:16px}
+.global-search-results{display:grid;gap:8px;max-height:56vh;overflow:auto;padding-top:14px}
+.global-search-group-title{margin:12px 0 2px;color:#7fc2ff;font-size:13px}
+.global-search-result{display:flex;align-items:center;gap:12px;width:100%;min-width:0;padding:9px;border:1px solid #ffffff12;border-radius:12px;background:#142238;color:#fff;text-align:left;cursor:pointer}
+.global-search-result:hover,.global-search-result:focus-visible{border-color:#398fff;background:#192e4a}
+.global-search-art{flex:0 0 48px;width:48px;height:54px;display:grid;place-items:center;overflow:hidden;border-radius:8px;background:#ffffff12;color:#79bdff;font-weight:900}
+.global-search-art img{width:100%;height:100%;object-fit:cover}
+.global-search-info{display:grid;gap:4px;min-width:0}
+.global-search-info strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.global-search-info small{color:#a8b8cd;font-size:11px}
+.home-empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-width:100%;padding:22px;text-align:center}
+.home-empty-state p{margin:0;color:#aebbd0;font-size:12px}
+.home-empty-state .button{font-size:12px;padding:10px 15px}

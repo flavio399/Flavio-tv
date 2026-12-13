@@ -1025,9 +1025,14 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const subtitle = $("home-feature-subtitle");
     const button = $("home-feature-play");
     const current = channels.find(channel => String(channel.id) === String(currentChannelId));
-    if (title) title.textContent = current ? current.name : "Assista do seu jeito";
-    if (subtitle) subtitle.textContent = current ? "Você está assistindo agora. Continue de onde parou." : "Canais ao vivo, filmes e séries organizados para você.";
-    if (button) button.textContent = current ? "▶ Continuar assistindo" : "▶ Abrir Ao Vivo";
+    let last = null;
+    try { last = JSON.parse(localStorage.getItem("flaviotv_ultimo_visto") || "null"); } catch (_) {}
+    const featured = current || last;
+    if (title) title.textContent = featured?.name || featured?.nome || "Assista do seu jeito";
+    if (subtitle) subtitle.textContent = current ? "Você está assistindo agora. Continue de onde parou." : last ? "Seu último conteúdo está pronto para continuar." : "Canais ao vivo, filmes e séries organizados para você.";
+    if (button) button.textContent = featured ? "▶ Continuar assistindo" : "▶ Abrir Ao Vivo";
+    const banner = document.querySelector(".home-feature-banner");
+    if (banner) banner.style.backgroundImage = featured?.posterUrl || featured?.capa ? "url('" + String(featured.posterUrl || featured.capa).replace(/['\\\\]/g, "") + "')" : "";
   }
   $("home-add-list")?.addEventListener("click", () => $("add-list-top")?.click());
   $("home-admin-toggle")?.addEventListener("click", () => $("admin-mode-toggle")?.click());
@@ -1127,7 +1132,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   globalSearchDialog?.addEventListener("click", event => {
     if (event.target === globalSearchDialog) globalSearchDialog.close();
   });
-  $("home-feature-play")?.addEventListener("click", () => setView("live"));
+  $("home-feature-play")?.addEventListener("click", () => {
+    let last = null;
+    try { last = JSON.parse(localStorage.getItem("flaviotv_ultimo_visto") || "null"); } catch (_) {}
+    const channel = last ? channels.find(item => String(item.id) === String(last.id) || (last.url && (item.url === last.url || item.sources?.some(source => source.url === last.url)))) : null;
+    if (channel) { setView("live"); playChannel(channel); }
+    else setView("live");
+  });
   function renderHomeChannels() {
     const target = $("home-channels");
     if (!target) return;
@@ -1650,6 +1661,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
     const sources = channel.sources?.length ? channel.sources : [{url:channel.url,listName:"Fonte principal"}];
     if (sourceIndex >= sources.length) { els.status.textContent="Todas as fontes falharam"; return; }
+    try { localStorage.setItem("flaviotv_ultimo_visto", JSON.stringify({id:String(channel.id),nome:channel.name||"Conteúdo",url:(sources[sourceIndex]?.url||channel.url||""),capa:channel.posterUrl||channel.logo||""})); } catch (_) {}
     const attempt = ++playbackAttempt;
     const tried = new Set([...triedChannelIds, channel.id]);
     let playbackStarted = false;

@@ -2260,3 +2260,41 @@ body.home-view-fixed #home-view {
   height: 100%;
   object-fit: cover;
 }
+
+
+/* Atalhos da página inicial fixos na parte inferior da tela. */
+body.home-view-fixed .home-shortcuts {
+  position: fixed !important;
+  left: 12px !important;
+  right: 12px !important;
+  bottom: max(10px, env(safe-area-inset-bottom)) !important;
+  z-index: 1200 !important;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 9px !important;
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  border: 1px solid #ffffff18 !important;
+  border-radius: 18px !important;
+  background: rgba(8, 15, 28, .96) !important;
+  box-shadow: 0 8px 28px rgba(0,0,0,.42) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+body.home-view-fixed .home-shortcuts button {
+  min-width: 0 !important;
+  min-height: 62px !important;
+  border-radius: 12px !important;
+}
+body.home-view-fixed #home-view {
+  padding-bottom: calc(112px + env(safe-area-inset-bottom)) !important;
+}
+@media (min-width: 761px) {
+  body.home-view-fixed .home-shortcuts {
+    left: 50% !important;
+    right: auto !important;
+    width: min(680px, calc(100% - 40px)) !important;
+    transform: translateX(-50%);
+  }
+}

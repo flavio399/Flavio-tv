@@ -2348,3 +2348,18 @@ body.home-view-fixed #home-view{padding-bottom:80px!important}
 
 /* Banners da página inicial são somente imagens, sem interação. */
 .home-channel-image,.home-image-banner{pointer-events:none!important;cursor:default!important}
+
+
+/* Página inicial — grade organizada conforme a referência aprovada */
+#home-featured-live.home-channel-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;margin:14px 0 28px!important;overflow:visible!important;padding:0 2px!important}
+#home-featured-live::before{content:"▣  Canais Principais";grid-column:1/-1;display:block;margin:0 0 2px;color:#f4f7fb;font-size:clamp(17px,4vw,22px);font-weight:850;letter-spacing:-.02em}
+#home-featured-live .home-channel-image{width:100%!important;min-width:0!important;height:auto!important;aspect-ratio:1.55/1!important;flex:none!important;display:grid!important;place-items:center!important;border:1px solid #08b8ff!important;border-radius:13px!important;background:linear-gradient(145deg,#172943,#080f1c)!important;box-shadow:0 4px 14px #008cff20!important;overflow:hidden!important}
+#home-featured-live .home-channel-image img{width:100%!important;height:100%!important;object-fit:contain!important;padding:7px!important}
+#home-movie-posters.home-movie-posters,#home-series-posters.home-movie-posters{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;overflow:visible!important;margin:14px 0 28px!important;padding:0 2px!important}
+#home-movie-posters::before,#home-series-posters::before{grid-column:1/-1;display:block;color:#f4f7fb;font-size:clamp(17px,4vw,22px);font-weight:850;letter-spacing:-.02em;margin:0 0 2px}
+#home-movie-posters::before{content:"▧  Filmes em Destaque"}
+#home-series-posters::before{content:"▣  Séries Populares"}
+#home-movie-posters .home-image-banner,#home-series-posters .home-image-banner{width:100%!important;min-width:0!important;flex:none!important;aspect-ratio:2/3!important;border:1px solid #245b89!important;border-radius:13px!important;background:#101827!important;box-shadow:0 4px 14px #0005!important;overflow:hidden!important}
+#home-movie-posters .home-image-banner img,#home-series-posters .home-image-banner img{width:100%!important;height:100%!important;object-fit:cover!important;padding:0!important}
+#home-featured-live .home-channel-image,#home-movie-posters .home-image-banner,#home-series-posters .home-image-banner{pointer-events:none!important;cursor:default!important}
+@media(max-width:360px){#home-featured-live.home-channel-grid,#home-movie-posters.home-movie-posters,#home-series-posters.home-movie-posters{gap:7px!important}#home-featured-live .home-channel-image{border-radius:9px!important}}

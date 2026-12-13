@@ -99,7 +99,7 @@
   }
   let quarantinedChannels = load("flavio-tv-quarantine", []);
   let favorites = new Set(load("flavio-tv-favorites", []));
-  let catalogSort = load("flavio-tv-catalog-sort", "original");
+  let catalogSort = load("flavio-tv-catalog-sort", "newest");
   const sortControl = $("catalog-sort");
   if (sortControl) { sortControl.value = catalogSort; sortControl.addEventListener("change",()=>{catalogSort=sortControl.value;save();render();}); }
   let channelOrder = load("flavio-tv-channel-order", []);

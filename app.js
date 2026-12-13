@@ -6,7 +6,7 @@
   // Navegação principal registrada imediatamente, antes da inicialização assíncrona.
   // Evita que uma falha tardia ao carregar listas/catálogos deixe as abas sem clique.
   document.addEventListener("click", event => {
-    const button = event.target.closest(".home-bottom-nav [data-view], .home-see-all[data-view], .main-nav [data-view]");
+    const button = event.target.closest(".home-bottom-nav [data-view], .home-see-all[data-view], .main-nav [data-view], .home-menu-drawer [data-view]");
     if (!button) return;
     const view = button.dataset.view;
     if (!["home","live","library-movies","library-series","favorites","settings","movies","series"].includes(view)) return;
@@ -1031,6 +1031,29 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   $("home-add-list")?.addEventListener("click", () => $("add-list-top")?.click());
   $("home-admin-toggle")?.addEventListener("click", () => $("admin-mode-toggle")?.click());
+  const homeMenu = $("home-menu-drawer");
+  const homeMenuToggle = $("home-menu-toggle");
+  function closeHomeMenu() {
+    if (!homeMenu || !homeMenuToggle) return;
+    homeMenu.hidden = true;
+    homeMenuToggle.setAttribute("aria-expanded", "false");
+    homeMenuToggle.setAttribute("aria-label", "Abrir menu");
+  }
+  homeMenuToggle?.addEventListener("click", () => {
+    if (!homeMenu) return;
+    homeMenu.hidden = !homeMenu.hidden;
+    homeMenuToggle.setAttribute("aria-expanded", String(!homeMenu.hidden));
+    homeMenuToggle.setAttribute("aria-label", homeMenu.hidden ? "Abrir menu" : "Fechar menu");
+  });
+  homeMenu?.addEventListener("click", event => {
+    const add = event.target.closest("#home-menu-add-list");
+    if (add) { closeHomeMenu(); openDialog(); return; }
+    if (event.target.closest("[data-view]")) closeHomeMenu();
+  });
+  document.addEventListener("click", event => {
+    if (!homeMenu || homeMenu.hidden) return;
+    if (!homeMenu.contains(event.target) && !homeMenuToggle?.contains(event.target)) closeHomeMenu();
+  });
   const globalSearchDialog = $("global-search-dialog");
   const globalSearchInput = $("global-search-input");
   const globalSearchResults = $("global-search-results");

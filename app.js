@@ -959,7 +959,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     homeMoviesLoaded = true;
     target.replaceChildren();
     try {
-      const response = await fetch("https://api.themoviedb.org/3/trending/movie/week?api_key=" + encodeURIComponent(key) + "&language=pt-BR");
+      const response = await fetchHomeTmdb("trending/movie/week", key);
       if (!response.ok) throw new Error("TMDB HTTP " + response.status);
       const data = await response.json();
       const items = (data.results || []).filter(item => item.backdrop_path || item.poster_path).slice(0, 12);
@@ -986,7 +986,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     homeSeriesLoaded = true;
     target.replaceChildren();
     try {
-      const response = await fetch("https://api.themoviedb.org/3/trending/tv/week?api_key=" + encodeURIComponent(key) + "&language=pt-BR");
+      const response = await fetchHomeTmdb("trending/tv/week", key);
       if (!response.ok) throw new Error("TMDB HTTP " + response.status);
       const data = await response.json();
       const items = (data.results || []).filter(item => item.backdrop_path || item.poster_path).slice(0, 12);
@@ -2126,6 +2126,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   let catalogType = "movie";
   const tmdbKey = $("tmdb-key"), catalogGrid = $("catalog-grid"), catalogMessage = $("catalog-message");
   const tmdbImage = path => path ? "https://image.tmdb.org/t/p/w500"+path : "";
+  async function fetchHomeTmdb(endpoint, key) {
+    const base = "https://api.themoviedb.org/3/" + endpoint + (endpoint.includes("?") ? "&" : "?") + "language=pt-BR";
+    const isReadToken = key.split(".").length === 3;
+    return fetch(isReadToken ? base : base + "&api_key=" + encodeURIComponent(key), {
+      headers: isReadToken ? { Authorization: "Bearer " + key, accept: "application/json" } : { accept: "application/json" }
+    });
+  }
 
   // Capas automáticas para itens importados nas abas Filmes e Séries.
   const libraryPosterCache = load("flavio-tv-library-poster-cache", {});
@@ -3111,6 +3118,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     localStorage.setItem("flavio-tv-tmdb-key",key);
     catalogMessage.textContent="Chave salva neste navegador.";
     loadCatalog();
+    homeMoviesLoaded = false; homeSeriesLoaded = false;
+    loadHomeMoviePosters(true); loadHomeSeriesPosters(true);
     render();
   });
   tmdbKey.value=localStorage.getItem("flavio-tv-tmdb-key")||"";

@@ -107,6 +107,7 @@
     const key = event.key;
     if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(key)) {
       if (isTyping(event.target)) return;
+      if (event.target?.tagName === "SELECT" && ["ArrowUp","ArrowDown"].includes(key)) return;
       event.preventDefault();
       event.stopPropagation();
       move(key.slice(5).toLowerCase());

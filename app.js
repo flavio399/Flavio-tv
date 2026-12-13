@@ -34,7 +34,11 @@
   };
   const chooseListFile = $("choose-list-file");
   const selectedListFile = $("selected-list-file");
-  chooseListFile?.addEventListener("click", () => els.file?.click());
+  chooseListFile?.addEventListener("click", () => {
+    els.file?.focus();
+    els.file?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (selectedListFile) selectedListFile.textContent = "Pressione OK novamente para abrir os arquivos.";
+  });
   els.file?.addEventListener("change", () => {
     if (selectedListFile) selectedListFile.textContent = els.file.files?.[0]?.name || "Nenhum arquivo selecionado.";
   });

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-p = Path("android/capacitor/src/main/java/com/getcapacitor/BridgeWebChromeClient.java")
+p = Path("node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/BridgeWebChromeClient.java")
 s = p.read_text(encoding="utf-8")
 start = s.find("    private void showFilePicker(")
 end = s.find("    private String[] getValidTypes", start)

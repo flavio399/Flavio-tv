@@ -16,7 +16,7 @@
     const button = event.target.closest(".home-see-all[data-view], .main-nav [data-view], .home-menu-drawer [data-view]");
     if (!button) return;
     const view = button.dataset.view;
-    if (!["home","live","library-movies","library-series","favorites","settings","movies","series"].includes(view)) return;
+    if (!["home","live","events","library-movies","library-series","favorites","settings","movies","series"].includes(view)) return;
     event.preventDefault();
     try {
       setView(view);

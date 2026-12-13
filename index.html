@@ -38,13 +38,33 @@
   <main>
     <section id="home-view" class="home-view home-redesign">
       <div class="home-mobile-header">
-        <div class="home-brand"><span class="home-brand-mark">▶</span><span>FLÁVIO <b>TV</b></span></div>
+        <div class="home-brand"><button id="home-menu-toggle" class="home-icon-button home-menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button><span class="home-brand-mark">▶</span><span>FLÁVIO <b>TV</b></span></div>
         <div class="home-header-actions">
           <button id="home-admin-toggle" class="home-icon-button" type="button" aria-label="Administração" title="Administração">⚙</button>
           <button id="home-search-button" class="home-icon-button" type="button" aria-label="Pesquisar">⌕</button>
           <button id="home-add-list" class="home-add-button admin-only" type="button">＋ Lista M3U</button>
         </div>
       </div>
+      <nav id="home-menu-drawer" class="home-menu-drawer" aria-label="Menu FLÁVIO TV" hidden>
+        <div class="home-menu-group">
+          <p>MENU PRINCIPAL</p>
+          <button type="button" data-view="home">⌂ Início</button>
+          <button type="button" data-view="live">▣ Ao Vivo</button>
+          <button type="button" data-view="library-movies">▧ Filmes</button>
+          <button type="button" data-view="library-series">▤ Séries</button>
+          <button type="button" data-view="play-extra">▶ Play Extra</button>
+          <button type="button" data-view="services">▣ Serviços</button>
+          <button type="button" data-view="megaflix">▶ MegaFlix</button>
+          <button type="button" data-view="events">⚽ Eventos</button>
+          <button type="button" data-view="radio">♫ Rádios</button>
+          <button type="button" data-view="favorites">★ Favoritos</button>
+        </div>
+        <div class="home-menu-group home-menu-admin">
+          <p>CONFIGURAÇÕES</p>
+          <button type="button" data-view="settings">⚙ Administração e listas</button>
+          <button type="button" id="home-menu-add-list">＋ Adicionar lista M3U</button>
+        </div>
+      </nav>
 
       <section class="home-feature-banner" aria-label="Destaque do FLÁVIO TV">
         <div class="home-feature-copy">

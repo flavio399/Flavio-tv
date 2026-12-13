@@ -922,8 +922,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if(sectionTitle)sectionTitle.textContent=channelMode==="radio"?"Estações de rádio":channelMode==="events"?"Eventos e esportes":channelMode==="movie"?"Filmes":channelMode==="series"?"Séries":favoriteOnly?"Meus Favoritos":"Canais";
     els.channels.replaceChildren();updatePlayerWelcome(visible);
     if(!displayItems.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent=channels.length?(channelMode==="series"?"Nenhuma série com episódios T01E01 foi encontrada nesta lista.":"Nenhum canal corresponde aos filtros."):"Adicione uma lista M3U para carregar seus canais.";els.channels.append(empty);}
-    else if(channelMode==="series")displayItems.forEach(series=>els.channels.append(importedSeriesCard(series)));
-    else displayItems.forEach(channel=>els.channels.append(channelCard(channel)));
+    else {
+      const fragment=document.createDocumentFragment();
+      if(channelMode==="series") displayItems.forEach(series=>fragment.append(importedSeriesCard(series)));
+      else displayItems.forEach(channel=>fragment.append(channelCard(channel)));
+      els.channels.append(fragment);
+    }
     enrichLibraryPosters(visible,channelMode);
     updateActiveChannelCard(); renderLists(); renderFilters(); updateChannelNavigation(); renderHomeChannels(); renderMiniGuide(); renderLiveDashboard(); renderQuarantine();
   }
@@ -1712,10 +1716,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }else if(window.Hls&&Hls.isSupported()&&/\.m3u8($|[?#])/i.test(url)){
       hls=new Hls({
         enableWorker:true,
+        lowLatencyMode:true,
         liveSyncDurationCount:3,
-        maxBufferLength:30,
-        maxMaxBufferLength:60,
-        backBufferLength:30,
+        maxBufferLength:15,
+        maxMaxBufferLength:30,
+        backBufferLength:10,
+        startLevel:-1,
         manifestLoadingMaxRetry:3,
         manifestLoadingRetryDelay:1000,
         levelLoadingMaxRetry:3,

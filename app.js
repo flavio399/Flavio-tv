@@ -3,6 +3,13 @@
   document.querySelectorAll(".tv-select-overlay").forEach(overlay => overlay.remove());
   const DEFAULT_LIST = "https://github.com/iptv-com/iptv/raw/refs/heads/main/lists/brazil.m3u";
   const $ = (id) => document.getElementById(id);
+  // Atalhos globais: permanecem visíveis em todas as abas, não apenas na página inicial.
+  const globalHomeShortcuts = document.querySelector("#home-view .home-shortcuts");
+  if (globalHomeShortcuts && globalHomeShortcuts.parentElement !== document.body) {
+    document.body.append(globalHomeShortcuts);
+    globalHomeShortcuts.classList.add("global-shortcuts");
+  }
+
   // Navegação principal registrada imediatamente, antes da inicialização assíncrona.
   // Evita que uma falha tardia ao carregar listas/catálogos deixe as abas sem clique.
   document.addEventListener("click", event => {

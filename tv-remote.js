@@ -3,7 +3,9 @@
   const TV_UA = /Android TV|GoogleTV|BRAVIA|AFT[A-Z0-9]+|Fire TV|SmartTV/i.test(navigator.userAgent || "");
   const params = new URLSearchParams(location.search);
   const forceTV = params.get("tv") === "1";
-  const isTV = TV_UA || forceTV || (window.Capacitor && window.Capacitor.isNativePlatform?.());
+  const nativeApp = Boolean(window.Capacitor && window.Capacitor.isNativePlatform?.());
+  const largeTVViewport = window.matchMedia("(min-width: 960px) and (min-height: 540px)").matches;
+  const isTV = TV_UA || forceTV || (nativeApp && largeTVViewport);
   if (!isTV) return;
 
   document.documentElement.classList.add("flavio-tv-mode");

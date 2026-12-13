@@ -2378,6 +2378,5 @@ body.home-view-fixed #home-view{padding-bottom:80px!important}
 #home-view .home-static-artwork{display:block!important;width:100%;max-width:1024px;margin:0 auto;padding:0 10px 22px;box-sizing:border-box;pointer-events:none!important}
 #home-view .home-static-artwork img{display:block;width:100%;height:auto;object-fit:contain;border:0;border-radius:0;pointer-events:none!important;user-select:none}
 #home-view .home-feature-banner,
-#home-view .home-shortcuts,
 #home-view .home-shelf{display:none!important}
 @media(min-width:768px){#home-view .home-static-artwork{max-width:760px;padding-top:8px}}

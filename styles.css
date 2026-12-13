@@ -1855,3 +1855,82 @@ body.home-view-fixed .home-redesign{padding-bottom:0!important}
     margin: 0 !important;
   }
 }
+
+
+/* MOBILE CATALOG FIX v3: filtros compactos, pôster maior e títulos em 3 linhas. */
+@media (max-width: 768px) {
+  .toolbar {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  #channels, .channel-grid, .catalog-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-flow: row !important;
+    gap: 12px !important;
+  }
+  #channels > .channel-card,
+  .channel-grid > .channel-card,
+  .catalog-grid > .catalog-card,
+  .channel-card {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 96px !important;
+    padding: 12px 14px !important;
+    gap: 14px !important;
+  }
+  #channels .channel-play-button {
+    min-width: 0 !important;
+    flex: 1 1 0 !important;
+    gap: 12px !important;
+  }
+  #channels .channel-info {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+  }
+  /* Pôster vertical ampliado; logos de canais ao vivo continuam quadrados. */
+  #channels img.library-poster,
+  .channel-card img.library-poster,
+  .catalog-grid .catalog-poster {
+    width: 62px !important;
+    height: 88px !important;
+    min-width: 62px !important;
+    min-height: 88px !important;
+    flex: 0 0 62px !important;
+    border-radius: 8px !important;
+    object-fit: cover !important;
+  }
+  #channels .channel-name,
+  #channels strong,
+  #channels h3,
+  .channel-card strong,
+  .channel-title,
+  .catalog-card h3 {
+    display: -webkit-box !important;
+    -webkit-box-orient: vertical !important;
+    -webkit-line-clamp: 3 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+    text-overflow: clip !important;
+    font-size: 16px !important;
+    line-height: 1.35 !important;
+    text-align: left !important;
+  }
+  #channels .channel-meta {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  .catalog-card-info {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+  }
+}

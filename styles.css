@@ -2063,3 +2063,16 @@ body.home-view-fixed .home-redesign{padding-bottom:0!important}
     font-size: 18px !important;
   }
 }
+
+
+/* FIX HOME: não exibir a tela Ao Vivo (catálogo de canais) quando estiver oculta. */
+#live-view[hidden],
+.watch-layout[hidden],
+#catalog-view[hidden],
+#play-extra-view[hidden],
+#services-view[hidden],
+#megaflix-view[hidden],
+#settings-view[hidden],
+#home-view[hidden] {
+  display: none !important;
+}

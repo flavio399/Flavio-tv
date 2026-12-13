@@ -1684,3 +1684,7 @@ main > .hero,.home-feature-copy .eyebrow,#home-movies-message,footer{display:non
 .home-redesign{padding-bottom:24px!important;min-height:calc(100svh - 110px)}
 body.home-view-fixed{overflow:hidden}
 @media(max-width:760px){.home-redesign{padding-bottom:18px!important;min-height:calc(100svh - 70px)}.home-bottom-nav{display:none!important}}
+
+/* Correção de cache: tela inicial limpa e sem navegação inferior. */
+body:has(#home-view:not([hidden])) .home-bottom-nav, .home-bottom-nav{display:none!important;visibility:hidden!important;pointer-events:none!important;height:0!important;min-height:0!important;overflow:hidden!important}
+body:has(#home-view:not([hidden])) main>.hero{display:none!important}

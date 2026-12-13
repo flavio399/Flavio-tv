@@ -2284,11 +2284,22 @@ body .home-shortcuts.global-shortcuts {
 }
 body .home-shortcuts.global-shortcuts button {
   min-width: 0 !important;
-  min-height: 62px !important;
-  border-radius: 12px !important;
+  min-height: 44px !important;
+  padding: 6px 3px !important;
+  gap: 3px !important;
+  border-radius: 10px !important;
+  font-size: 10px !important;
+}
+body .home-shortcuts.global-shortcuts button span {
+  font-size: 18px !important;
+}
+body .home-shortcuts.global-shortcuts {
+  padding: 5px !important;
+  gap: 5px !important;
+  border-radius: 14px !important;
 }
 body.home-view-fixed #home-view {
-  padding-bottom: calc(112px + env(safe-area-inset-bottom)) !important;
+  padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important;
 }
 @media (min-width: 761px) {
   body .home-shortcuts.global-shortcuts {
@@ -2302,7 +2313,7 @@ body.home-view-fixed #home-view {
 
 /* Reserva espaço para a barra global em todas as telas do aplicativo. */
 body:has(.home-shortcuts.global-shortcuts) main {
-  padding-bottom: 104px !important;
+  padding-bottom: 70px !important;
 }
 body .home-shortcuts.global-shortcuts button.active,
 body .home-shortcuts.global-shortcuts button[aria-current="page"] {

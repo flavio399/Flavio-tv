@@ -1677,3 +1677,10 @@ main > .hero,.home-feature-copy .eyebrow,#home-movies-message,footer{display:non
 .home-shortcuts button:focus-visible{outline:3px solid #1ea7fd;outline-offset:2px}
 @media(max-width:420px){.home-showcase{min-height:250px;padding:20px 16px!important}.home-shortcuts{gap:6px}.home-shortcuts button{min-height:66px;font-size:11px}}
 @media(prefers-reduced-motion:reduce){.showcase-dots button{transition:none}}
+
+
+/* Início fixo: sem barra inferior nem conteúdo antigo abaixo dos atalhos. */
+.home-bottom-nav{display:none!important}
+.home-redesign{padding-bottom:24px!important;min-height:calc(100svh - 110px)}
+body.home-view-fixed{overflow:hidden}
+@media(max-width:760px){.home-redesign{padding-bottom:18px!important;min-height:calc(100svh - 70px)}.home-bottom-nav{display:none!important}}

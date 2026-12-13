@@ -2345,3 +2345,6 @@ body.home-view-fixed #home-view{padding-bottom:80px!important}
 /* Banners da página inicial clicáveis para abrir sua respectiva seção. */
 .home-channel-image,.home-image-banner{pointer-events:auto!important;cursor:pointer!important;border:1px solid #ffffff18!important;padding:0!important;color:inherit!important;font:inherit!important}
 .home-channel-image:focus-visible,.home-image-banner:focus-visible{outline:2px solid #55c8ff;outline-offset:3px}
+
+/* Banners da página inicial são somente imagens, sem interação. */
+.home-channel-image,.home-image-banner{pointer-events:none!important;cursor:default!important}

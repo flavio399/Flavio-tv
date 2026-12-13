@@ -35,6 +35,17 @@ jobs:
           npm install
           mkdir -p www
 
+      - name: Prepare web directory for Capacitor
+        run: |
+          mkdir -p www
+          cat > www/index.html <<'HTML'
+          <!doctype html>
+          <html lang="pt-BR">
+          <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FLÁVIO TV</title></head>
+          <body><p>Carregando FLÁVIO TV…</p></body>
+          </html>
+          HTML
+
       - name: Generate Android project
         run: npx cap add android
 
@@ -53,13 +64,18 @@ jobs:
           root = tree.getroot()
           android = "{http://schemas.android.com/apk/res/android}"
 
-          uses = root.find("uses-feature")
-          if uses is None or uses.get(android + "name") != "android.software.leanback":
-              feature = ET.Element("uses-feature", {
-                  android + "name": "android.software.leanback",
-                  android + "required": "false"
-              })
-              root.insert(0, feature)
+          required_features = [
+              "android.software.leanback",
+              "android.hardware.touchscreen"
+          ]
+          for feature_name in required_features:
+              found = any(node.get(android + "name") == feature_name for node in root.findall("uses-feature"))
+              if not found:
+                  feature = ET.Element("uses-feature", {
+                      android + "name": feature_name,
+                      android + "required": "false"
+                  })
+                  root.insert(0, feature)
 
           app = root.find("application")
           if app is not None:

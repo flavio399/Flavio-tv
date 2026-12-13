@@ -2263,7 +2263,7 @@ body.home-view-fixed #home-view {
 
 
 /* Atalhos da página inicial fixos na parte inferior da tela. */
-body.home-view-fixed .home-shortcuts {
+body .home-shortcuts.global-shortcuts {
   position: fixed !important;
   left: 12px !important;
   right: 12px !important;
@@ -2282,7 +2282,7 @@ body.home-view-fixed .home-shortcuts {
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
-body.home-view-fixed .home-shortcuts button {
+body .home-shortcuts.global-shortcuts button {
   min-width: 0 !important;
   min-height: 62px !important;
   border-radius: 12px !important;
@@ -2291,10 +2291,21 @@ body.home-view-fixed #home-view {
   padding-bottom: calc(112px + env(safe-area-inset-bottom)) !important;
 }
 @media (min-width: 761px) {
-  body.home-view-fixed .home-shortcuts {
+  body .home-shortcuts.global-shortcuts {
     left: 50% !important;
     right: auto !important;
     width: min(680px, calc(100% - 40px)) !important;
     transform: translateX(-50%);
   }
+}
+
+
+/* Reserva espaço para a barra global em todas as telas do aplicativo. */
+body:has(.home-shortcuts.global-shortcuts) main {
+  padding-bottom: 104px !important;
+}
+body .home-shortcuts.global-shortcuts button.active,
+body .home-shortcuts.global-shortcuts button[aria-current="page"] {
+  outline: 2px solid #55c8ff !important;
+  outline-offset: 1px !important;
 }

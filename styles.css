@@ -1772,3 +1772,86 @@ body.home-view-fixed .home-redesign{padding-bottom:0!important}
     -webkit-line-clamp: 2 !important;
   }
 }
+
+
+/* MOBILE CATALOG FIX v2: força uma coluna e reduz o painel de boas-vindas. */
+@media (max-width: 768px) {
+  .watch-layout #channels,
+  #channels.channel-grid,
+  .channel-grid#channels {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-flow: row !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+  .watch-layout #channels > .channel-card,
+  #channels.channel-grid > .channel-card,
+  .channel-grid#channels > .channel-card {
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 10px !important;
+    padding: 10px !important;
+  }
+  .watch-layout #channels .channel-play-button {
+    min-width: 0 !important;
+    flex: 1 1 0 !important;
+    gap: 10px !important;
+  }
+  .watch-layout #channels .channel-info {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+  }
+  .watch-layout #channels .channel-name {
+    display: -webkit-box !important;
+    -webkit-box-orient: vertical !important;
+    -webkit-line-clamp: 2 !important;
+    white-space: normal !important;
+    overflow: hidden !important;
+    overflow-wrap: anywhere !important;
+    text-overflow: clip !important;
+    line-height: 1.25 !important;
+    font-size: 14px !important;
+  }
+  .watch-layout #channels .channel-meta {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  .watch-layout .player-wrap {
+    aspect-ratio: 16 / 9 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: 230px !important;
+  }
+  .watch-layout .player-empty {
+    inset: 0 !important;
+    min-height: 0 !important;
+    padding: 10px !important;
+    gap: 6px !important;
+  }
+  .watch-layout .player-welcome-artwork {
+    width: min(78%, 330px) !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    margin-bottom: 2px !important;
+  }
+  .watch-layout .player-welcome-artwork.is-library img {
+    height: clamp(38px, 11vw, 58px) !important;
+    padding: 0 !important;
+  }
+  .watch-layout .player-welcome-title {
+    font-size: clamp(15px, 4vw, 19px) !important;
+    line-height: 1.2 !important;
+    text-align: center !important;
+  }
+  .watch-layout .player-welcome-caption {
+    font-size: 12px !important;
+    text-align: center !important;
+    margin: 0 !important;
+  }
+}

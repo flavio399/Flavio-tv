@@ -2320,3 +2320,13 @@ body .home-shortcuts.global-shortcuts button[aria-current="page"] {
   outline: 2px solid #55c8ff !important;
   outline-offset: 1px !important;
 }
+
+
+/* Barra flutuante inferior compacta: Início, Ao vivo, Filmes e Séries. */
+body .home-shortcuts.global-shortcuts{left:10px!important;right:10px!important;bottom:max(8px,env(safe-area-inset-bottom))!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:2px!important;padding:5px 4px!important;border-radius:16px!important;background:rgba(7,15,28,.96)!important}
+body .home-shortcuts.global-shortcuts button{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:5px!important;min-height:38px!important;padding:5px 2px!important;border:0!important;border-radius:10px!important;background:transparent!important;color:#dbeafe!important;font-size:11px!important;font-weight:700!important;white-space:nowrap!important}
+body .home-shortcuts.global-shortcuts button span{font-size:15px!important;line-height:1!important}
+body .home-shortcuts.global-shortcuts button.active,body .home-shortcuts.global-shortcuts button[aria-current="page"]{background:#123b5b!important;color:#fff!important;outline:1px solid #36a9e8!important}
+body:has(.home-shortcuts.global-shortcuts) main{padding-bottom:64px!important}
+body.home-view-fixed #home-view{padding-bottom:68px!important}
+@media(min-width:761px){body .home-shortcuts.global-shortcuts{width:min(520px,calc(100% - 40px))!important}}

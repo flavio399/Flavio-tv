@@ -1027,9 +1027,78 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   $("home-add-list")?.addEventListener("click", () => $("add-list-top")?.click());
   $("home-admin-toggle")?.addEventListener("click", () => $("admin-mode-toggle")?.click());
+  const globalSearchDialog = $("global-search-dialog");
+  const globalSearchInput = $("global-search-input");
+  const globalSearchResults = $("global-search-results");
+  function runGlobalSearch() {
+    if (!globalSearchInput || !globalSearchResults) return;
+    const term = globalSearchInput.value.trim().toLocaleLowerCase("pt-BR");
+    globalSearchResults.replaceChildren();
+    if (term.length < 2) {
+      const hint = document.createElement("p"); hint.className = "muted small";
+      hint.textContent = "Digite pelo menos 2 letras para pesquisar canais, filmes e séries.";
+      globalSearchResults.append(hint); return;
+    }
+    const available = channels.filter(item => !isAdultChannel(item) &&
+      ((item.name || "") + " " + (item.group || "")).toLocaleLowerCase("pt-BR").includes(term));
+    const liveItems = available.filter(item => !item.contentType || item.contentType === "live").slice(0, 12);
+    const movieItems = available.filter(item => item.contentType === "movie").slice(0, 12);
+    const seriesItems = buildImportedSeriesGroups(available.filter(item => item.contentType === "series")).slice(0, 12);
+    const groups = [
+      { title: "Canais", type: "live", items: liveItems },
+      { title: "Filmes", type: "movie", items: movieItems },
+      { title: "Séries", type: "series", items: seriesItems }
+    ];
+    let total = 0;
+    groups.forEach(group => {
+      if (!group.items.length) return;
+      const heading = document.createElement("h3"); heading.className = "global-search-group-title"; heading.textContent = group.title;
+      globalSearchResults.append(heading);
+      group.items.forEach(item => {
+        total++;
+        const button = document.createElement("button"); button.type = "button"; button.className = "global-search-result";
+        const art = document.createElement("span"); art.className = "global-search-art";
+        const imageUrl = group.type === "series" ? item.posterUrl : (item.posterUrl || item.logo);
+        if (imageUrl) {
+          const image = document.createElement("img"); image.src = imageUrl; image.alt = ""; image.loading = "lazy";
+          image.onerror = () => { image.remove(); art.textContent = group.type === "live" ? "▶" : "▣"; };
+          art.append(image);
+        } else art.textContent = group.type === "live" ? "▶" : "▣";
+        const info = document.createElement("span"); info.className = "global-search-info";
+        const name = document.createElement("strong"); name.textContent = item.name || "Sem título";
+        const meta = document.createElement("small");
+        meta.textContent = group.type === "live" ? (item.group || "Canal ao vivo") : group.type === "movie" ? (item.group || "Filme") : item.seasons.length + " temporada(s) • " + item.episodes.length + " episódio(s)";
+        info.append(name, meta); button.append(art, info);
+        button.addEventListener("click", () => {
+          globalSearchDialog?.close();
+          if (group.type === "series") { setView("library-series"); openImportedSeriesDetails(item); }
+          else if (group.type === "movie") { setView("library-movies"); openImportedMoviePreview(item); }
+          else { setView("live"); playChannel(item); }
+        });
+        globalSearchResults.append(button);
+      });
+    });
+    if (!total) {
+      const empty = document.createElement("p"); empty.className = "muted small";
+      empty.textContent = "Nenhum resultado encontrado nas listas importadas.";
+      globalSearchResults.append(empty);
+    }
+  }
   $("home-search-button")?.addEventListener("click", () => {
-    setView("live");
-    setTimeout(() => $("search")?.focus(), 80);
+    if (globalSearchDialog?.showModal) {
+      globalSearchDialog.showModal();
+      globalSearchInput.value = "";
+      globalSearchResults.replaceChildren();
+      const hint = document.createElement("p"); hint.className = "muted small";
+      hint.textContent = "Pesquise nas listas importadas: canais, filmes e séries.";
+      globalSearchResults.append(hint);
+      setTimeout(() => globalSearchInput.focus(), 60);
+    } else { setView("live"); setTimeout(() => $("search")?.focus(), 80); }
+  });
+  globalSearchInput?.addEventListener("input", runGlobalSearch);
+  $("global-search-close")?.addEventListener("click", () => globalSearchDialog?.close());
+  globalSearchDialog?.addEventListener("click", event => {
+    if (event.target === globalSearchDialog) globalSearchDialog.close();
   });
   $("home-feature-play")?.addEventListener("click", () => setView("live"));
   function renderHomeChannels() {
@@ -1038,9 +1107,14 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     target.replaceChildren();
     const featured = orderedChannels(channels.filter(channel => !isAdultChannel(channel))).slice(0, 12);
     if (!featured.length) {
-      const empty = document.createElement("div"); empty.className = "empty-state";
-      empty.textContent = "Adicione uma lista M3U para ver seus canais nesta página.";
-      target.append(empty); return;
+      const empty = document.createElement("div"); empty.className = "empty-state home-empty-state";
+      const message = document.createElement("p");
+      message.textContent = "Sua programação aparecerá aqui. Carregue uma lista para começar.";
+      const load = document.createElement("button");
+      load.type = "button"; load.id = "home-load-brazil"; load.className = "button button-primary";
+      load.textContent = "＋ Carregar lista Brasil";
+      load.addEventListener("click", () => $("load-brazil")?.click());
+      empty.append(message, load); target.append(empty); return;
     }
     featured.forEach(channel => {
       const card = document.createElement("button"); card.type = "button"; card.className = "home-channel-card";

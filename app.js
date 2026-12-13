@@ -34,12 +34,30 @@
   };
   const chooseListFile = $("choose-list-file");
   const selectedListFile = $("selected-list-file");
-  chooseListFile?.addEventListener("click", () => {
-    els.file?.focus();
-    els.file?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    if (selectedListFile) selectedListFile.textContent = "Pressione OK novamente para abrir os arquivos.";
+  let nativeSelectedFile = null;
+  chooseListFile?.addEventListener("click", async () => {
+    const picker = window.Capacitor?.Plugins?.NativeFilePicker;
+    if (window.Capacitor?.isNativePlatform?.() && picker?.open) {
+      chooseListFile.disabled = true;
+      if (selectedListFile) selectedListFile.textContent = "Abrindo arquivos do aparelho...";
+      try {
+        const picked = await picker.open();
+        if (picked?.base64 && picked?.name) {
+          const binary = atob(picked.base64);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+          nativeSelectedFile = new File([bytes], picked.name, { type: picked.mimeType || "text/plain" });
+          if (selectedListFile) selectedListFile.textContent = picked.name;
+        }
+      } catch (error) {
+        if (selectedListFile) selectedListFile.textContent = "Falha ao abrir arquivos: " + (error.message || "tente novamente.");
+      } finally { chooseListFile.disabled = false; }
+      return;
+    }
+    els.file?.click();
   });
   els.file?.addEventListener("change", () => {
+    nativeSelectedFile = null;
     if (selectedListFile) selectedListFile.textContent = els.file.files?.[0]?.name || "Nenhum arquivo selecionado.";
   });
   // No aplicativo instalado em telas pequenas, o player acompanha a rolagem
@@ -720,7 +738,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const submitButton = els.form.querySelector('button[type="submit"]');
     const originalButtonText = submitButton ? submitButton.textContent : "Importar lista";
     const setProgress = message => { els.error.textContent = message; };
-    const file = els.file.files[0];
+    const file = nativeSelectedFile || els.file.files[0];
     const url = els.url.value.trim();
     const name = els.name.value.trim();
     const proxyUrl = (els.proxy.value || localStorage.getItem("flavio-tv-proxy") || "").trim();

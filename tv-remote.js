@@ -38,6 +38,25 @@
   );
 
   function move(direction) {
+    const openDialog = [...document.querySelectorAll("dialog[open]")].pop();
+    if (openDialog) {
+      const fields = [...openDialog.querySelectorAll(
+        "input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), a[href]"
+      )].filter(visible);
+      const currentField = fields.indexOf(document.activeElement);
+      if (fields.length) {
+        if (direction === "down" || direction === "right") {
+          const next = fields[Math.min(fields.length - 1, currentField < 0 ? 0 : currentField + 1)];
+          focus(next);
+          return;
+        }
+        if (direction === "up" || direction === "left") {
+          const previous = fields[Math.max(0, currentField < 0 ? 0 : currentField - 1)];
+          focus(previous);
+          return;
+        }
+      }
+    }
     const all = items();
     if (!all.length) return;
     let current = document.activeElement;

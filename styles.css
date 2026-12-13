@@ -2427,3 +2427,24 @@ body.home-view-fixed #home-view{padding-bottom:80px!important}
   pointer-events:none!important;
   user-select:none!important;
 }
+
+
+/* Na versão para TV, manter somente o menu superior; ocultar atalhos inferiores. */
+html.flavio-tv-mode body .home-shortcuts.global-shortcuts {
+  display: none !important;
+}
+html.flavio-tv-mode body.home-view-fixed #home-view {
+  padding-bottom: 24px !important;
+}
+html.flavio-tv-mode body .main-nav {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
+  scrollbar-width: thin;
+}
+html.flavio-tv-mode body .main-nav .nav-tab {
+  flex: 0 0 auto;
+  min-height: 52px;
+  padding: 13px 20px;
+}

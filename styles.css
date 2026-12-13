@@ -2372,3 +2372,12 @@ body.home-view-fixed #home-view{padding-bottom:80px!important}
 .home-poster-caption{position:relative;z-index:1;width:100%;padding:28px 7px 9px;background:linear-gradient(transparent,#030812eF);color:#fff;text-align:center;font-size:11px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
 .home-poster-empty{grid-column:1/-1!important;min-height:105px!important;aspect-ratio:auto!important;padding:16px!important;color:#9fb4ce;text-align:center;font-size:12px;line-height:1.4}
 #home-featured-live .no-channel-logo{display:grid;place-items:center;color:#9ed5ff;font-size:22px;font-weight:900;background:linear-gradient(145deg,#173b67,#09152a)}
+
+
+/* Imagem fixa na área preta da página inicial; cabeçalho e navegação permanecem nativos. */
+#home-view .home-static-artwork{display:block!important;width:100%;max-width:1024px;margin:0 auto;padding:0 10px 22px;box-sizing:border-box;pointer-events:none!important}
+#home-view .home-static-artwork img{display:block;width:100%;height:auto;object-fit:contain;border:0;border-radius:0;pointer-events:none!important;user-select:none}
+#home-view .home-feature-banner,
+#home-view .home-shortcuts,
+#home-view .home-shelf{display:none!important}
+@media(min-width:768px){#home-view .home-static-artwork{max-width:760px;padding-top:8px}}

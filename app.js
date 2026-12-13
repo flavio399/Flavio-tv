@@ -6,7 +6,7 @@
   // Navegação principal registrada imediatamente, antes da inicialização assíncrona.
   // Evita que uma falha tardia ao carregar listas/catálogos deixe as abas sem clique.
   document.addEventListener("click", event => {
-    const button = event.target.closest(".home-bottom-nav [data-view], .home-see-all[data-view], .main-nav [data-view], .home-menu-drawer [data-view]");
+    const button = event.target.closest(".home-see-all[data-view], .main-nav [data-view], .home-menu-drawer [data-view]");
     if (!button) return;
     const view = button.dataset.view;
     if (!["home","live","library-movies","library-series","favorites","settings","movies","series"].includes(view)) return;
@@ -2730,6 +2730,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   function setView(view) {
     const libraryView = view === "library-movies" || view === "library-series";
     document.body.classList.toggle("library-view-active", libraryView);
+    document.body.classList.toggle("home-view-fixed", view === "home");
     // Cada aba inicia com o player limpo e a marca FLÁVIO TV.
     // O conteúdo anterior só é carregado novamente quando o usuário escolhe um item
     // na seção atual; isso evita deixar o destino anterior tocando ao trocar de aba.
@@ -2768,7 +2769,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       console.warn("Não foi possível atualizar o player flutuante ao trocar de seção:", error);
     }
     const mainHero = document.querySelector("main > .hero");
-    if (mainHero) mainHero.hidden = view !== "home";
+    if (mainHero) mainHero.hidden = true;
     $("settings-view").hidden = view !== "settings";
     document.querySelectorAll("[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));
     if (view === "favorites") {

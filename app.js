@@ -1190,6 +1190,102 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (target) target.click(); else setView(view);
     }
   });
+  let homeSeriesLoaded = false;
+  async function loadHomeSeriesPosters(force = false) {
+    const target = $("home-series-posters");
+    const message = $("home-series-message");
+    if (!target || (homeSeriesLoaded && !force)) return;
+    const key = (tmdbKey?.value || localStorage.getItem("flavio-tv-tmdb-key") || "").trim();
+    if (!key) {
+      message.textContent = "Configure a chave TMDB em Administração para exibir séries atuais.";
+      return;
+    }
+    homeSeriesLoaded = true;
+    message.textContent = "Carregando séries em destaque...";
+    target.replaceChildren();
+    try {
+      const response = await fetch("https://api.themoviedb.org/3/trending/tv/week?api_key=" + encodeURIComponent(key) + "&language=pt-BR");
+      if (!response.ok) throw new Error(response.status === 401 ? "Chave TMDB inválida. Confira em Administração." : "Não foi possível carregar as séries (HTTP " + response.status + ").");
+      const data = await response.json();
+      const items = (data.results || []).filter(item => item.poster_path).slice(0, 12);
+      if (!items.length) { message.textContent = "Nenhuma capa de série disponível no momento."; homeSeriesLoaded = false; return; }
+      items.forEach(item => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "home-movie-card";
+        card.setAttribute("aria-label", "Ver detalhes de " + (item.name || "série"));
+        const poster = document.createElement("img");
+        poster.src = tmdbImage(item.poster_path);
+        poster.alt = "Pôster de " + (item.name || "série");
+        poster.loading = "lazy"; poster.decoding = "async";
+        const title = document.createElement("span");
+        title.textContent = item.name || "Série";
+        card.append(poster, title);
+        card.addEventListener("click", () => { catalogType = "tv"; openCatalogDetails(item); });
+        target.append(card);
+      });
+      message.textContent = "Séries populares atualizadas pelo TMDB.";
+    } catch (error) {
+      homeSeriesLoaded = false;
+      message.textContent = error.message || "Erro ao carregar capas de séries.";
+    }
+  }
+
+  let homeLiveLoaded = false;
+  async function loadHomeFeaturedLive(force = false) {
+    const target = $("home-featured-live");
+    const message = $("home-live-message");
+    if (!target || (homeLiveLoaded && !force)) return;
+    homeLiveLoaded = true;
+    message.textContent = "Carregando logos de canais brasileiros...";
+    target.replaceChildren();
+    try {
+      const [channelsResponse, logosResponse] = await Promise.all([
+        fetch("https://iptv-org.github.io/api/channels.json"),
+        fetch("https://iptv-org.github.io/api/logos.json")
+      ]);
+      if (!channelsResponse.ok || !logosResponse.ok) throw new Error("Não foi possível consultar o diretório de canais.");
+      const [directory, logoRows] = await Promise.all([channelsResponse.json(), logosResponse.json()]);
+      const logos = new Map();
+      logoRows.filter(item => item && item.channel && item.url && /^https:\/\//i.test(item.url))
+        .sort((a,b) => Number(!!b.in_use)-Number(!!a.in_use) || (b.width||0)-(a.width||0))
+        .forEach(item => { if (!logos.has(item.channel)) logos.set(item.channel, item.url); });
+      const preferred = [/globo/i, /sbt/i, /record/i, /band/i, /rede.?tv/i, /tv brasil/i, /tv cultura/i, /globonews/i, /cnn brasil/i, /sportv/i, /espn/i, /discovery/i, /cartoon network/i];
+      const featured = directory.filter(item => item && item.country === "BR" && logos.has(item.id) &&
+        preferred.some(pattern => pattern.test([item.name, ...(item.alt_names || [])].join(" "))));
+      const seen = new Set();
+      featured.forEach(item => {
+        const key = normalizeLogoName(item.name);
+        if (seen.has(key)) return;
+        seen.add(key);
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "home-channel-card";
+        card.setAttribute("aria-label", "Abrir canal " + item.name);
+        const logo = document.createElement("span");
+        logo.className = "home-channel-logo";
+        const image = document.createElement("img");
+        image.src = logos.get(item.id); image.alt = item.name; image.loading = "lazy"; image.decoding = "async";
+        image.onerror = () => { card.remove(); };
+        logo.append(image);
+        const name = document.createElement("span");
+        name.className = "home-channel-name"; name.textContent = item.name;
+        card.append(logo, name);
+        card.addEventListener("click", () => {
+          const match = channels.find(channel => (channel.contentType || "live") === "live" &&
+            normalizeLogoName(channel.name) === normalizeLogoName(item.name));
+          setView("live");
+          if (match) playChannel(match);
+        });
+        target.append(card);
+      });
+      message.textContent = target.children.length ? "Logos de canais conhecidos. Para assistir, importe uma lista M3U que contenha o canal." : "Não foi possível localizar logos de canais neste momento.";
+    } catch (error) {
+      homeLiveLoaded = false;
+      message.textContent = error.message || "Erro ao carregar canais em destaque.";
+    }
+  }
+
   function renderHomeChannels() {
     const target = $("home-channels");
     if (!target) return;
@@ -2766,7 +2862,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     $("language-filter").hidden = !(channelMode === "movie" || channelMode === "series");
     $("language-filter").value = "";
     $("home-view").hidden = view !== "home";
-    if (view === "home") { loadHomeMoviePosters(); renderHomeFavorites(); renderHomeChannels(); updateHomeFeature(); }
+    if (view === "home") { loadHomeFeaturedLive(); loadHomeMoviePosters(); loadHomeSeriesPosters(); renderHomeFavorites(); renderHomeChannels(); updateHomeFeature(); }
     $("live-view").hidden = !live;
     $("catalog-view").hidden = !catalog;
     $("play-extra-view").hidden = !playExtra;

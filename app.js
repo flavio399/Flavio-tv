@@ -844,8 +844,27 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   function updatePlayerWelcome(items) {
     if (!els.empty) return;
     const mode = channelMode === "movie" ? "movie" : channelMode === "series" ? "series" : "live";
-    const title = mode === "movie" ? "Escolha seu filme" : mode === "series" ? "Escolha sua série" : "Escolha seu canal";
-    const subtitle = mode === "movie" ? "Seu próximo filme começa aqui" : mode === "series" ? "Escolha uma série para assistir" : "Selecione um canal e aproveite";
+    if (mode === "live") {
+      const banner = document.createElement("img");
+      banner.className = "player-live-channel-banner";
+      banner.src = "https://gcdn.picsart.com/picsart-mcp/d8e833b6-582e-44ec-8162-d50cb889b6fa.png";
+      banner.alt = "";
+      banner.loading = "eager";
+      banner.decoding = "async";
+      banner.draggable = false;
+      banner.onerror = () => {
+        banner.remove();
+        const fallback = document.createElement("div");
+        fallback.className = "player-welcome-fallback";
+        fallback.textContent = "CANAIS AO VIVO";
+        els.empty.replaceChildren(fallback);
+      };
+      els.empty.replaceChildren(banner);
+      els.empty.setAttribute("aria-label", "Canais ao vivo");
+      return;
+    }
+    const title = mode === "movie" ? "Escolha seu filme" : "Escolha sua série";
+    const subtitle = mode === "movie" ? "Seu próximo filme começa aqui" : "Escolha uma série para assistir";
     const heading = document.createElement("strong");
     heading.className = "player-welcome-title";
     heading.textContent = title;
@@ -853,14 +872,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     caption.className = "player-welcome-caption";
     caption.textContent = subtitle;
     const grid = document.createElement("div");
-    grid.className = "player-welcome-artwork " + (mode === "live" ? "is-live" : "is-library");
-    const candidates = (items || []).filter(item => {
-      const image = mode === "live" ? item.logo : (item.posterUrl || item.logo);
-      return !!image;
-    }).slice(0, 8);
+    grid.className = "player-welcome-artwork is-library";
+    const candidates = (items || []).filter(item => item.posterUrl || item.logo).slice(0, 8);
     candidates.forEach(item => {
       const image = document.createElement("img");
-      image.src = mode === "live" ? item.logo : (item.posterUrl || item.logo);
+      image.src = item.posterUrl || item.logo;
       image.alt = "";
       image.loading = "lazy"; image.decoding = "async";
       image.onerror = () => image.remove();
@@ -869,7 +885,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (!candidates.length) {
       const fallback = document.createElement("div");
       fallback.className = "player-welcome-fallback";
-      fallback.textContent = mode === "live" ? "TV" : mode === "movie" ? "FILMES" : "SÉRIES";
+      fallback.textContent = mode === "movie" ? "FILMES" : "SÉRIES";
       grid.append(fallback);
     }
     els.empty.replaceChildren(grid, heading, caption);

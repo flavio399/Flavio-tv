@@ -2380,3 +2380,31 @@ body.home-view-fixed #home-view{padding-bottom:80px!important}
 #home-view .home-feature-banner,
 #home-view .home-shelf{display:none!important}
 @media(min-width:768px){#home-view .home-static-artwork{max-width:760px;padding-top:8px}}
+
+
+/* Player Ao Vivo: logos maiores na tela "Escolha seu canal"; mantém título e instrução. */
+#live-view .player-welcome-artwork.is-live{
+  width:min(88%,620px)!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:12px!important;
+  margin:0 auto 8px!important;
+}
+#live-view .player-welcome-artwork.is-live img{
+  width:100%!important;
+  height:clamp(68px,10vw,96px)!important;
+  padding:7px!important;
+  border-radius:14px!important;
+  object-fit:contain!important;
+}
+@media(max-width:520px){
+  #live-view .player-welcome-artwork.is-live{
+    width:92%!important;
+    gap:8px!important;
+    margin-bottom:8px!important;
+  }
+  #live-view .player-welcome-artwork.is-live img{
+    height:clamp(62px,16vw,88px)!important;
+    padding:5px!important;
+    border-radius:12px!important;
+  }
+}

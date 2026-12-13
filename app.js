@@ -910,7 +910,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const movieYear = item => {
         const explicit = Number(item.releaseYear || item.year || String(item.releaseDate || "").slice(0,4));
         if (Number.isFinite(explicit) && explicit >= 1900 && explicit <= 2099) return explicit;
-        const match = String(item.name || "").match(/(?:^|\\D)((?:19|20)\\d{2})(?:\\D|$)/);
+        const match = String(item.name || "").match(/(?:^|\D)((?:19|20)\d{2})(?:\D|$)/);
         return match ? Number(match[1]) : 0;
       };
       visible.sort((a,b) => movieYear(b) - movieYear(a) || byName(a,b));
@@ -2756,7 +2756,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       updateSourceButton();
       updateActiveChannelCard();
     }
-    activeView = view;\n    if (view === "library-movies") { catalogSort = "newest"; if ($("catalog-sort")) $("catalog-sort").value = "newest"; save(); }
+    activeView = view;
+    if (view === "library-movies") { catalogSort = "newest"; if ($("catalog-sort")) $("catalog-sort").value = "newest"; save(); }
     const catalog = view==="movies" || view==="series";
     const playExtra = view === "play-extra";
     const live = view==="live" || view==="favorites" || view==="events" || view==="radio" || libraryView;

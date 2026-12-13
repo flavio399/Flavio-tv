@@ -3225,6 +3225,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     });
   }
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+  // Ao iniciar uma nova carga do aplicativo, sempre abrir na página Início.
   setView("home");
   render();
   enrichMissingChannelLogos();

@@ -1604,6 +1604,26 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const channel=channels.find(item=>item.id===currentChannelId);
     if(channel?.sources?.length>1)playChannel(channel,(currentSourceIndex+1)%channel.sources.length);
   });
+  const pipButton = $("player-pip-toggle");
+  const supportsPiP = () => Boolean(document.pictureInPictureEnabled && els.player?.requestPictureInPicture);
+  pipButton.hidden = !supportsPiP() && !("webkitSupportsPresentationMode" in (els.player || {}));
+  pipButton.addEventListener("click", async () => {
+    try {
+      if (document.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+      } else if (supportsPiP()) {
+        await els.player.requestPictureInPicture();
+      } else if (els.player?.webkitSupportsPresentationMode?.("picture-in-picture")) {
+        els.player.webkitSetPresentationMode("picture-in-picture");
+      } else {
+        els.message.textContent = "A tela flutuante não é compatível com este navegador.";
+      }
+    } catch (error) {
+      els.message.textContent = "Não foi possível abrir a tela flutuante. Inicie a reprodução e tente novamente.";
+    }
+  });
+  els.player.addEventListener("enterpictureinpicture", () => { pipButton.textContent = "⧉ Voltar do flutuante"; });
+  els.player.addEventListener("leavepictureinpicture", () => { pipButton.textContent = "⧉ Tela flutuante"; });
   function updateChannelNavigation() {
     const index = channels.findIndex(channel => channel.id === currentChannelId);
     const previous = $("previous-channel");
@@ -2460,16 +2480,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   function setView(view) {
     const libraryView = view === "library-movies" || view === "library-series";
     document.body.classList.toggle("library-view-active", libraryView);
-    // Ao sair da área de TV ao vivo, interrompe completamente o áudio e invalida tentativas pendentes.
-    if (view !== "live" && !libraryView) {
-      playbackAttempt++;
-      stopCurrentPlayback();
-      currentChannelId = null;
-      els.empty.style.display = "flex";
-      els.status.textContent = "Reprodução pausada";
-      els.message.textContent = "A transmissão foi interrompida ao mudar de menu.";
-      updateChannelNavigation();
-    }
+    // A reprodução permanece ativa ao navegar entre abas. O usuário pode voltar ao player
+    // sem precisar sintonizar novamente o canal ou reiniciar o filme/série.
     const catalog = view==="movies" || view==="series";
     const playExtra = view === "play-extra";
     const live = view==="live" || view==="favorites" || view==="events" || view==="radio" || libraryView;

@@ -2,6 +2,12 @@ name: Build FLAVIO TV Android APK
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - 'capacitor.config.json'
+      - '.github/workflows/android-tv-apk.yml'
 
 permissions:
   contents: read

@@ -906,7 +906,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         belongsToActiveLists(c) && belongsToSelectedList(c);
     });
     const byName = (a,b) => (a.name || "").localeCompare(b.name || "", "pt-BR", {sensitivity:"base"});
-    if (catalogSort === "az") visible.sort(byName);
+    if (catalogSort === "newest" && channelMode === "movie") {
+      const movieYear = item => {
+        const explicit = Number(item.releaseYear || item.year || String(item.releaseDate || "").slice(0,4));
+        if (Number.isFinite(explicit) && explicit >= 1900 && explicit <= 2099) return explicit;
+        const match = String(item.name || "").match(/(?:^|\\D)((?:19|20)\\d{2})(?:\\D|$)/);
+        return match ? Number(match[1]) : 0;
+      };
+      visible.sort((a,b) => movieYear(b) - movieYear(a) || byName(a,b));
+    } else if (catalogSort === "az") visible.sort(byName);
     else if (catalogSort === "za") visible.sort((a,b)=>byName(b,a));
     else if (catalogSort === "favorites") visible.sort((a,b)=>Number(favorites.has(b.id))-Number(favorites.has(a.id)) || byName(a,b));
     else if (catalogSort === "category") visible.sort((a,b)=>(a.group||"").localeCompare(b.group||"", "pt-BR") || byName(a,b));
@@ -2748,7 +2756,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       updateSourceButton();
       updateActiveChannelCard();
     }
-    activeView = view;
+    activeView = view;\n    if (view === "library-movies") { catalogSort = "newest"; if ($("catalog-sort")) $("catalog-sort").value = "newest"; save(); }
     const catalog = view==="movies" || view==="series";
     const playExtra = view === "play-extra";
     const live = view==="live" || view==="favorites" || view==="events" || view==="radio" || libraryView;

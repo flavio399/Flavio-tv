@@ -2076,3 +2076,130 @@ body.home-view-fixed .home-redesign{padding-bottom:0!important}
 #home-view[hidden] {
   display: none !important;
 }
+
+
+/* HOME SHOWCASE: vitrines horizontais para ocupar o espaço livre da página inicial. */
+body.home-view-fixed {
+  height: auto !important;
+  min-height: 100dvh !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+body.home-view-fixed #home-view {
+  height: auto !important;
+  min-height: calc(100dvh - var(--mobile-sticky-header-height, 0px)) !important;
+  max-height: none !important;
+  overflow: visible !important;
+  padding-bottom: 28px !important;
+}
+.home-shelf {
+  display: block;
+  width: min(100%, 1200px);
+  margin: 26px auto 0;
+  padding: 0 22px;
+  box-sizing: border-box;
+}
+.home-shelf-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.home-shelf-heading h2 {
+  margin: 0;
+  color: #f4f7ff;
+  font-size: clamp(18px, 2.4vw, 23px);
+  font-weight: 800;
+}
+.home-shelf-heading button {
+  border: 0;
+  background: transparent;
+  color: #55c8ff;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.home-shelf-message {
+  margin: 8px 0 0;
+  color: #91a0b6;
+  font-size: 12px;
+}
+.home-shelf .home-channel-grid,
+.home-shelf .home-movie-posters {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  gap: 12px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  padding: 2px 2px 12px !important;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+.home-shelf .home-channel-card {
+  flex: 0 0 112px !important;
+  min-width: 112px !important;
+  min-height: 126px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  padding: 12px 8px !important;
+  scroll-snap-align: start;
+}
+.home-shelf .home-channel-logo {
+  width: 62px !important;
+  height: 62px !important;
+  min-width: 62px !important;
+  min-height: 62px !important;
+  display: grid !important;
+  place-items: center !important;
+  background: #fff !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+}
+.home-shelf .home-channel-logo img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+  padding: 5px !important;
+}
+.home-shelf .home-channel-name {
+  max-width: 100%;
+  color: #eaf1ff;
+  font-size: 12px !important;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-shelf .home-movie-card {
+  flex: 0 0 116px !important;
+  width: 116px !important;
+  min-width: 116px !important;
+  scroll-snap-align: start;
+  text-align: left;
+}
+.home-shelf .home-movie-card img {
+  display: block;
+  width: 100% !important;
+  aspect-ratio: 2 / 3 !important;
+  object-fit: cover !important;
+  border-radius: 12px 12px 0 0;
+}
+.home-shelf .home-movie-card span {
+  display: block;
+  padding: 8px !important;
+  color: #edf3ff;
+  font-size: 12px !important;
+  white-space: normal !important;
+  line-height: 1.25;
+  min-height: 32px;
+}
+@media (max-width: 768px) {
+  .home-shelf { margin-top: 22px; padding-left: 22px; padding-right: 22px; }
+  .home-shelf .home-channel-card { flex-basis: 104px !important; min-width: 104px !important; }
+  .home-shelf .home-movie-card { flex-basis: 108px !important; width: 108px !important; min-width: 108px !important; }
+}

@@ -1020,6 +1020,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       target.append(card);
     });
   }
+  const flavioSplash = document.getElementById("flavio-splash");
+  if (flavioSplash) {
+    const hideFlavioSplash = () => window.setTimeout(() => flavioSplash.classList.add("oculto"), 850);
+    if (document.readyState === "complete") hideFlavioSplash();
+    else window.addEventListener("load", hideFlavioSplash, { once: true });
+    window.setTimeout(() => flavioSplash.classList.add("oculto"), 3500);
+  }
   function updateHomeFeature() {
     const title = $("home-feature-title");
     const subtitle = $("home-feature-subtitle");

@@ -957,58 +957,141 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if(catalogSort==="custom") { const pos=new Map(channelOrder.map((id,i)=>[String(id),i])); return copy.sort((a,b)=>(pos.get(String(a.id))??Number.MAX_SAFE_INTEGER)-(pos.get(String(b.id))??Number.MAX_SAFE_INTEGER)||byName(a,b)); }
     return copy;
   }
+  function appendHomePosterCards(target, items, kind) {
+    if (!target) return;
+    target.replaceChildren();
+    const available = (items || []).slice(0, 12);
+    if (!available.length) {
+      const empty = document.createElement("div");
+      empty.className = "home-image-banner home-fallback-poster home-poster-empty";
+      empty.textContent = kind === "movie"
+        ? "Importe seu catálogo de filmes para ver as capas aqui"
+        : "Importe seu catálogo de séries para ver as capas aqui";
+      target.append(empty);
+      return;
+    }
+    available.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "home-image-banner home-fallback-poster";
+      const title = item.title || item.name || item.nome || (kind === "movie" ? "Filme" : "Série");
+      const art = item.posterUrl || item.capa || item.logo || item.image || "";
+      if (art && /^https?:\/\//i.test(art)) {
+        const image = document.createElement("img");
+        image.src = art;
+        image.alt = "";
+        image.loading = "lazy";
+        image.decoding = "async";
+        image.onerror = () => { image.remove(); card.classList.add("no-poster"); };
+        card.append(image);
+      } else {
+        card.classList.add("no-poster");
+      }
+      const caption = document.createElement("span");
+      caption.className = "home-poster-caption";
+      caption.textContent = title;
+      card.append(caption);
+      target.append(card);
+    });
+  }
+
+  function renderHomeLocalChannels(target = $("home-featured-live")) {
+    if (!target) return;
+    const live = channels.filter(channel => (channel.contentType || "live") === "live" && !isAdultChannel(channel));
+    const preferred = [/globo/i,/sbt/i,/record/i,/band/i,/rede.?tv/i,/tv brasil/i,/tv cultura/i,/globonews/i,/cnn brasil/i,/sportv/i,/espn/i,/discovery/i,/cartoon/i];
+    const ranked = live.filter(channel => preferred.some(pattern => pattern.test(channel.name || "")));
+    const rest = live.filter(channel => !ranked.includes(channel) && (channel.logo || channel.posterUrl));
+    const selected = [...ranked, ...rest, ...live.filter(channel => !ranked.includes(channel) && !rest.includes(channel))].slice(0,12);
+    target.replaceChildren();
+    selected.forEach(channel => {
+      const tile = document.createElement("div");
+      tile.className = "home-channel-image";
+      const art = channel.logo || channel.posterUrl || "";
+      if (art && /^https?:\/\//i.test(art)) {
+        const image = document.createElement("img");
+        image.src = art; image.alt = ""; image.loading = "lazy"; image.decoding = "async";
+        image.onerror = () => { image.remove(); tile.classList.add("no-channel-logo"); tile.textContent = (channel.name || "TV").slice(0,2).toUpperCase(); };
+        tile.append(image);
+      } else {
+        tile.classList.add("no-channel-logo");
+        tile.textContent = (channel.name || "TV").slice(0,2).toUpperCase();
+      }
+      target.append(tile);
+    });
+    if (!selected.length) {
+      const empty = document.createElement("div");
+      empty.className = "home-image-banner home-fallback-poster home-poster-empty";
+      empty.textContent = "Adicione uma lista M3U para mostrar os canais";
+      target.append(empty);
+    }
+  }
+
+  function renderHomeLocalCatalog(kind) {
+    const target = $(kind === "movie" ? "home-movie-posters" : "home-series-posters");
+    if (!target) return;
+    const items = channels.filter(channel => channel.contentType === (kind === "movie" ? "movie" : "series") && !isAdultChannel(channel));
+    const sorted = orderedChannels(items);
+    appendHomePosterCards(target, sorted, kind);
+  }
+
   let homeMoviesLoaded = false;
   async function loadHomeMoviePosters(force = false) {
     const target = $("home-movie-posters");
     if (!target || (homeMoviesLoaded && !force)) return;
     const key = (tmdbKey?.value || localStorage.getItem("flavio-tv-tmdb-key") || "").trim();
+    renderHomeLocalCatalog("movie");
     if (!key) return;
     homeMoviesLoaded = true;
-    target.replaceChildren();
     try {
       const response = await fetchHomeTmdb("trending/movie/week", key);
       if (!response.ok) throw new Error("TMDB HTTP " + response.status);
       const data = await response.json();
       const items = (data.results || []).filter(item => item.backdrop_path || item.poster_path).slice(0, 12);
+      if (!items.length) return;
+      target.replaceChildren();
       items.forEach(item => {
         const banner = document.createElement("div");
         banner.className = "home-image-banner";
         const image = document.createElement("img");
         image.src = tmdbImage(item.poster_path || item.backdrop_path);
         image.alt = ""; image.loading = "lazy"; image.decoding = "async";
+        image.onerror = () => banner.remove();
         banner.append(image);
         target.append(banner);
       });
     } catch (error) {
       homeMoviesLoaded = false;
-      console.warn("FLÁVIO TV: banners de filmes indisponíveis", error);
+      console.warn("FLÁVIO TV: mantendo capas do catálogo local; TMDB indisponível", error);
     }
   }
+
   let homeSeriesLoaded = false;
   async function loadHomeSeriesPosters(force = false) {
     const target = $("home-series-posters");
     if (!target || (homeSeriesLoaded && !force)) return;
     const key = (tmdbKey?.value || localStorage.getItem("flavio-tv-tmdb-key") || "").trim();
+    renderHomeLocalCatalog("series");
     if (!key) return;
     homeSeriesLoaded = true;
-    target.replaceChildren();
     try {
       const response = await fetchHomeTmdb("trending/tv/week", key);
       if (!response.ok) throw new Error("TMDB HTTP " + response.status);
       const data = await response.json();
       const items = (data.results || []).filter(item => item.backdrop_path || item.poster_path).slice(0, 12);
+      if (!items.length) return;
+      target.replaceChildren();
       items.forEach(item => {
         const banner = document.createElement("div");
         banner.className = "home-image-banner";
         const image = document.createElement("img");
         image.src = tmdbImage(item.poster_path || item.backdrop_path);
         image.alt = ""; image.loading = "lazy"; image.decoding = "async";
+        image.onerror = () => banner.remove();
         banner.append(image);
         target.append(banner);
       });
     } catch (error) {
       homeSeriesLoaded = false;
-      console.warn("FLÁVIO TV: banners de séries indisponíveis", error);
+      console.warn("FLÁVIO TV: mantendo capas do catálogo local; TMDB indisponível", error);
     }
   }
 
@@ -1016,8 +1099,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   async function loadHomeFeaturedLive(force = false) {
     const target = $("home-featured-live");
     if (!target || (homeLiveLoaded && !force)) return;
+    renderHomeLocalChannels(target);
     homeLiveLoaded = true;
-    target.replaceChildren();
     try {
       const [channelsResponse, logosResponse] = await Promise.all([
         fetch("https://iptv-org.github.io/api/channels.json"),
@@ -1032,11 +1115,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const preferred = [/globo/i, /sbt/i, /record/i, /band/i, /rede.?tv/i, /tv brasil/i, /tv cultura/i, /globonews/i, /cnn brasil/i, /sportv/i, /espn/i, /discovery/i, /cartoon network/i];
       const featured = directory.filter(item => item && item.country === "BR" && logos.has(item.id) &&
         preferred.some(pattern => pattern.test([item.name, ...(item.alt_names || [])].join(" ")))).slice(0, 12);
-      const seen = new Set();
+      if (!featured.length) return;
+      target.replaceChildren();
       featured.forEach(item => {
-        const key = normalizeLogoName(item.name);
-        if (seen.has(key)) return;
-        seen.add(key);
         const banner = document.createElement("div");
         banner.className = "home-channel-image";
         const image = document.createElement("img");
@@ -1047,7 +1128,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       });
     } catch (error) {
       homeLiveLoaded = false;
-      console.warn("FLÁVIO TV: logos de canais indisponíveis", error);
+      console.warn("FLÁVIO TV: mantendo logos das listas importadas; diretório externo indisponível", error);
     }
   }
 

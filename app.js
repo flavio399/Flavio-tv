@@ -1009,6 +1009,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (button) button.textContent = current ? "▶ Continuar assistindo" : "▶ Abrir Ao Vivo";
   }
   $("home-add-list")?.addEventListener("click", () => $("add-list-top")?.click());
+  $("home-admin-toggle")?.addEventListener("click", () => $("admin-mode-toggle")?.click());
   $("home-search-button")?.addEventListener("click", () => {
     setView("live");
     setTimeout(() => $("search")?.focus(), 80);

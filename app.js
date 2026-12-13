@@ -953,50 +953,97 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   let homeMoviesLoaded = false;
   async function loadHomeMoviePosters(force = false) {
     const target = $("home-movie-posters");
-    const message = $("home-movies-message");
     if (!target || (homeMoviesLoaded && !force)) return;
     const key = (tmdbKey?.value || localStorage.getItem("flavio-tv-tmdb-key") || "").trim();
-    if (!key) {
-      message.textContent = "Configure a chave TMDB em Administração para exibir as capas dos filmes.";
-      return;
-    }
+    if (!key) return;
     homeMoviesLoaded = true;
-    message.textContent = "Carregando filmes em destaque...";
     target.replaceChildren();
     try {
       const response = await fetch("https://api.themoviedb.org/3/trending/movie/week?api_key=" + encodeURIComponent(key) + "&language=pt-BR");
-      if (!response.ok) throw new Error(response.status === 401 ? "Chave TMDB inválida. Confira em Administração." : "Não foi possível carregar os filmes (HTTP " + response.status + ").");
+      if (!response.ok) throw new Error("TMDB HTTP " + response.status);
       const data = await response.json();
-      const items = (data.results || []).filter(item => item.poster_path).slice(0, 12);
-      if (!items.length) {
-        message.textContent = "Nenhuma capa disponível no momento.";
-        homeMoviesLoaded = false;
-        return;
-      }
+      const items = (data.results || []).filter(item => item.backdrop_path || item.poster_path).slice(0, 12);
       items.forEach(item => {
-        const card = document.createElement("button");
-        card.type = "button";
-        card.className = "home-movie-card";
-        card.setAttribute("aria-label", "Ver detalhes de " + (item.title || "filme"));
-        const poster = document.createElement("img");
-        poster.src = tmdbImage(item.poster_path);
-        poster.alt = "Capa de " + (item.title || "filme");
-        poster.loading = "lazy"; poster.decoding = "async";
-        const title = document.createElement("span");
-        title.textContent = item.title || "Filme";
-        card.append(poster, title);
-        card.addEventListener("click", () => {
-          catalogType = "movie";
-          openCatalogDetails(item);
-        });
-        target.append(card);
+        const banner = document.createElement("div");
+        banner.className = "home-image-banner";
+        const image = document.createElement("img");
+        image.src = tmdbImage(item.backdrop_path || item.poster_path);
+        image.alt = ""; image.loading = "lazy"; image.decoding = "async";
+        banner.append(image);
+        target.append(banner);
       });
-      message.textContent = "Filmes populares atualizados pelo TMDB.";
     } catch (error) {
       homeMoviesLoaded = false;
-      message.textContent = error.message || "Erro ao carregar capas de filmes.";
+      console.warn("FLÁVIO TV: banners de filmes indisponíveis", error);
     }
   }
+  let homeSeriesLoaded = false;
+  async function loadHomeSeriesPosters(force = false) {
+    const target = $("home-series-posters");
+    if (!target || (homeSeriesLoaded && !force)) return;
+    const key = (tmdbKey?.value || localStorage.getItem("flavio-tv-tmdb-key") || "").trim();
+    if (!key) return;
+    homeSeriesLoaded = true;
+    target.replaceChildren();
+    try {
+      const response = await fetch("https://api.themoviedb.org/3/trending/tv/week?api_key=" + encodeURIComponent(key) + "&language=pt-BR");
+      if (!response.ok) throw new Error("TMDB HTTP " + response.status);
+      const data = await response.json();
+      const items = (data.results || []).filter(item => item.backdrop_path || item.poster_path).slice(0, 12);
+      items.forEach(item => {
+        const banner = document.createElement("div");
+        banner.className = "home-image-banner";
+        const image = document.createElement("img");
+        image.src = tmdbImage(item.backdrop_path || item.poster_path);
+        image.alt = ""; image.loading = "lazy"; image.decoding = "async";
+        banner.append(image);
+        target.append(banner);
+      });
+    } catch (error) {
+      homeSeriesLoaded = false;
+      console.warn("FLÁVIO TV: banners de séries indisponíveis", error);
+    }
+  }
+
+  let homeLiveLoaded = false;
+  async function loadHomeFeaturedLive(force = false) {
+    const target = $("home-featured-live");
+    if (!target || (homeLiveLoaded && !force)) return;
+    homeLiveLoaded = true;
+    target.replaceChildren();
+    try {
+      const [channelsResponse, logosResponse] = await Promise.all([
+        fetch("https://iptv-org.github.io/api/channels.json"),
+        fetch("https://iptv-org.github.io/api/logos.json")
+      ]);
+      if (!channelsResponse.ok || !logosResponse.ok) throw new Error("Diretório de logos indisponível");
+      const [directory, logoRows] = await Promise.all([channelsResponse.json(), logosResponse.json()]);
+      const logos = new Map();
+      logoRows.filter(item => item && item.channel && item.url && /^https:\/\//i.test(item.url))
+        .sort((a,b) => Number(!!b.in_use)-Number(!!a.in_use) || (b.width||0)-(a.width||0))
+        .forEach(item => { if (!logos.has(item.channel)) logos.set(item.channel, item.url); });
+      const preferred = [/globo/i, /sbt/i, /record/i, /band/i, /rede.?tv/i, /tv brasil/i, /tv cultura/i, /globonews/i, /cnn brasil/i, /sportv/i, /espn/i, /discovery/i, /cartoon network/i];
+      const featured = directory.filter(item => item && item.country === "BR" && logos.has(item.id) &&
+        preferred.some(pattern => pattern.test([item.name, ...(item.alt_names || [])].join(" "))));
+      const seen = new Set();
+      featured.forEach(item => {
+        const key = normalizeLogoName(item.name);
+        if (seen.has(key)) return;
+        seen.add(key);
+        const banner = document.createElement("div");
+        banner.className = "home-channel-image";
+        const image = document.createElement("img");
+        image.src = logos.get(item.id); image.alt = ""; image.loading = "lazy"; image.decoding = "async";
+        image.onerror = () => banner.remove();
+        banner.append(image);
+        target.append(banner);
+      });
+    } catch (error) {
+      homeLiveLoaded = false;
+      console.warn("FLÁVIO TV: logos de canais indisponíveis", error);
+    }
+  }
+
   function renderHomeFavorites() {
     const target = $("home-favorite-channels");
     if (!target) return;

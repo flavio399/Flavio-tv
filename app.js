@@ -1139,12 +1139,44 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   globalSearchDialog?.addEventListener("click", event => {
     if (event.target === globalSearchDialog) globalSearchDialog.close();
   });
+  const homeShowcaseSlides = [
+    {tag:"⚽ ESPORTES AO VIVO",title:"Emoção em Tempo Real",desc:"Acompanhe partidas, eventos e seus canais favoritos.",view:"live"},
+    {tag:"🎬 CINEMA & LANÇAMENTOS",title:"Sua próxima sessão começa aqui",desc:"Explore filmes e descubra novos títulos no seu catálogo.",view:"library-movies"},
+    {tag:"🍿 SÉRIES & ENTRETENIMENTO",title:"Escolha sua próxima maratona",desc:"Encontre séries e episódios nas suas listas importadas.",view:"library-series"}
+  ];
+  let homeShowcaseIndex = 0;
+  function showHomeShowcaseSlide(index) {
+    homeShowcaseIndex = (index + homeShowcaseSlides.length) % homeShowcaseSlides.length;
+    const slide = homeShowcaseSlides[homeShowcaseIndex];
+    const tag = $("hero-tag"), title = $("home-feature-title"), subtitle = $("home-feature-subtitle");
+    if (tag) tag.textContent = slide.tag;
+    if (title) title.textContent = slide.title;
+    if (subtitle) subtitle.textContent = slide.desc;
+    document.querySelectorAll("[data-showcase-slide]").forEach(dot => dot.classList.toggle("active", Number(dot.dataset.showcaseSlide) === homeShowcaseIndex));
+    const banner = document.querySelector(".home-feature-banner");
+    if (banner) banner.dataset.showcaseView = slide.view;
+  }
+  document.querySelectorAll("[data-showcase-slide]").forEach(dot => dot.addEventListener("click", () => showHomeShowcaseSlide(Number(dot.dataset.showcaseSlide))));
+  $("showcase-lists")?.addEventListener("click", () => openDialog());
+  document.querySelectorAll(".home-shortcuts [data-view]").forEach(button => button.addEventListener("click", () => {
+    const target = document.querySelector('.main-nav [data-view="' + button.dataset.view + '"]');
+    if (target) target.click();
+    else if (["live","library-movies","library-series"].includes(button.dataset.view)) setView(button.dataset.view);
+  }));
+  if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    window.setInterval(() => { if (!document.hidden && $("home-view") && !$("home-view").hidden) showHomeShowcaseSlide(homeShowcaseIndex + 1); }, 5000);
+  }
+  showHomeShowcaseSlide(0);
   $("home-feature-play")?.addEventListener("click", () => {
     let last = null;
     try { last = JSON.parse(localStorage.getItem("flaviotv_ultimo_visto") || "null"); } catch (_) {}
     const channel = last ? channels.find(item => String(item.id) === String(last.id) || (last.url && (item.url === last.url || item.sources?.some(source => source.url === last.url)))) : null;
     if (channel) { setView("live"); playChannel(channel); }
-    else setView("live");
+    else {
+      const view = document.querySelector(".home-feature-banner")?.dataset.showcaseView || "live";
+      const target = document.querySelector('.main-nav [data-view="' + view + '"]');
+      if (target) target.click(); else setView(view);
+    }
   });
   function renderHomeChannels() {
     const target = $("home-channels");

@@ -2408,3 +2408,22 @@ body.home-view-fixed #home-view{padding-bottom:80px!important}
     border-radius:12px!important;
   }
 }
+
+
+/* Banner fixo de canais conhecidos no espaço de espera da aba Ao Vivo. */
+#live-view .player-empty .player-live-channel-banner{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  object-fit:contain!important;
+  padding:0!important;
+  margin:0!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  filter:none!important;
+  pointer-events:none!important;
+  user-select:none!important;
+}

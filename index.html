@@ -14,7 +14,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icons/flavio-tv.svg">
   <link rel="apple-touch-icon" href="./icons/flavio-tv.svg">
-  <link rel="stylesheet" href="./styles.css?v=20261213-splash1">
+  <link rel="stylesheet" href="./styles.css?v=20261213-showcase1">
   <title>FLÁVIO TV</title>
 </head>
 <body>
@@ -70,16 +70,29 @@
         </div>
       </nav>
 
-      <section class="home-feature-banner" aria-label="Destaque do FLÁVIO TV">
+      <section class="home-feature-banner home-showcase" aria-label="Destaques do FLÁVIO TV">
+        <div class="showcase-glow" aria-hidden="true"></div>
         <div class="home-feature-copy">
-          <span class="home-feature-badge">▶ FLÁVIO TV</span>
-          <p class="eyebrow">SEU ENTRETENIMENTO EM UM SÓ LUGAR</p>
-          <h1 id="home-feature-title">Assista do seu jeito</h1>
-          <p id="home-feature-subtitle">Canais ao vivo, filmes e séries organizados para você.</p>
-          <button id="home-feature-play" class="button button-primary" type="button">▶ Abrir Ao Vivo</button>
+          <span class="home-feature-badge" id="hero-tag">⚽ ESPORTES AO VIVO</span>
+          <h1 id="home-feature-title">Emoção em Tempo Real</h1>
+          <p id="home-feature-subtitle">Acompanhe partidas, eventos e seus canais favoritos.</p>
+          <div class="showcase-actions">
+            <button id="home-feature-play" class="button button-primary" type="button">▶ Assistir Agora</button>
+            <button id="showcase-lists" class="button button-outline" type="button">＋ Listas</button>
+          </div>
+          <div class="showcase-dots" aria-label="Destaques">
+            <button type="button" class="active" data-showcase-slide="0" aria-label="Destaque esportes"></button>
+            <button type="button" data-showcase-slide="1" aria-label="Destaque filmes"></button>
+            <button type="button" data-showcase-slide="2" aria-label="Destaque séries"></button>
+          </div>
         </div>
-        <div class="home-feature-art" aria-hidden="true"><span>▶</span><i></i><i></i></div>
       </section>
+      <div class="home-shortcuts" aria-label="Acesso rápido">
+        <button type="button" data-view="live"><span>📺</span>Ao Vivo</button>
+        <button type="button" data-view="events"><span>⚽</span>Esportes</button>
+        <button type="button" data-view="library-movies"><span>🎬</span>Filmes</button>
+        <button type="button" data-view="library-series"><span>🍿</span>Séries</button>
+      </div>
 
       <section class="home-quick-section" aria-labelledby="home-favorites-title">
         <div class="home-section-heading"><h2 id="home-favorites-title">Canais Favoritos</h2><button type="button" class="home-see-all" data-view="favorites">Ver todos →</button></div>
@@ -361,7 +374,7 @@
   <script src="./platform.js?v=20261212-platform1"></script>
   <script src="./storage.js?v=20261212-storage1"></script>
   <script src="./lists.js?v=20261212-lists2"></script>
-  <script src="./app.js?v=20261213-splash1"></script>
+  <script src="./app.js?v=20261213-showcase1"></script>
   <script>
     (() => {
       const tab = document.querySelector('.main-nav [data-view="megaflix"]');

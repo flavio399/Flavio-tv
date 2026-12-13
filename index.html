@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icons/flavio-tv.svg">
   <link rel="apple-touch-icon" href="./icons/flavio-tv.svg">
-  <link rel="stylesheet" href="./styles.css?v=20261212-mobile-continuity2">
+  <link rel="stylesheet" href="./styles.css?v=20261212-home-redesign1">
   <title>FLÁVIO TV</title>
 </head>
 <body>
@@ -33,38 +33,46 @@
     <button id="add-list-top" class="button button-primary admin-only">＋ Adicionar lista</button>
   </header>
   <main>
-    <section id="home-view" class="home-view">
-      <div class="home-heading">
-        <div class="home-hero-copy"><h1><span>TV</span> <b>Online</b></h1><p>Canais ao vivo, filmes, séries,<br>eventos e rádios em um só lugar.</p></div>
-        <div class="home-hero-art" aria-hidden="true"><div class="hero-remote">▦<span>● ● ●</span><span>◀ ▶</span><span>＋ −</span></div><div class="hero-media-grid"><i class="media-clapper">▰</i><i class="media-sport">⚽</i><i class="media-game">🎮</i><i class="media-popcorn">🍿</i><i class="media-concert">♫</i><i class="media-nature">☀</i></div></div>
+    <section id="home-view" class="home-view home-redesign">
+      <div class="home-mobile-header">
+        <div class="home-brand"><span class="home-brand-mark">▶</span><span>FLÁVIO <b>TV</b></span></div>
+        <div class="home-header-actions">
+          <button id="home-search-button" class="home-icon-button" type="button" aria-label="Pesquisar">⌕</button>
+          <button id="home-add-list" class="home-add-button admin-only" type="button">＋ Lista M3U</button>
+        </div>
       </div>
-      <section class="home-movies-section" aria-labelledby="home-movies-title">
-        <div class="section-heading"><div><p class="eyebrow">EM DESTAQUE</p><h2 id="home-movies-title">Filmes em destaque</h2></div><button class="button button-outline" type="button" data-view="movies">Ver catálogo →</button></div>
-        <p id="home-movies-message" class="muted small" role="status">Carregando capas de filmes...</p>
+
+      <section class="home-feature-banner" aria-label="Destaque do FLÁVIO TV">
+        <div class="home-feature-copy">
+          <span class="home-feature-badge">▶ FLÁVIO TV</span>
+          <p class="eyebrow">SEU ENTRETENIMENTO EM UM SÓ LUGAR</p>
+          <h1 id="home-feature-title">Assista do seu jeito</h1>
+          <p id="home-feature-subtitle">Canais ao vivo, filmes e séries organizados para você.</p>
+          <button id="home-feature-play" class="button button-primary" type="button">▶ Abrir Ao Vivo</button>
+        </div>
+        <div class="home-feature-art" aria-hidden="true"><span>▶</span><i></i><i></i></div>
+      </section>
+
+      <section class="home-quick-section" aria-labelledby="home-favorites-title">
+        <div class="home-section-heading"><h2 id="home-favorites-title">Canais Favoritos</h2><button type="button" class="home-see-all" data-view="favorites">Ver todos →</button></div>
+        <div id="home-favorite-channels" class="home-favorite-rail"><p class="muted small">Seus canais favoritos aparecerão aqui.</p></div>
+      </section>
+
+      <section class="home-quick-section" aria-labelledby="home-movies-title">
+        <div class="home-section-heading"><div><h2 id="home-movies-title">Filmes em destaque</h2><p id="home-movies-message" class="muted small">Consulte o catálogo disponível.</p></div><button type="button" class="home-see-all" data-view="movies">Ver catálogo →</button></div>
         <div id="home-movie-posters" class="home-movie-posters" aria-label="Capas de filmes em destaque"></div>
       </section>
-      <div class="section-heading"><div><p class="eyebrow">ASSISTA AGORA</p><h2> Canais ao Vivo</h2></div><button class="button button-outline" type="button" data-view="live">Ver todos os canais →</button></div>
-      <div id="home-channels" class="home-channel-grid"><div class="empty-state">Adicione uma lista M3U para exibir seus canais aqui.</div></div>
-      <section class="addon-settings" id="mp4-link-tester">
-        <div class="section-heading"><div><p class="eyebrow">FERRAMENTA DE DIAGNÓSTICO</p><h2>Testar link MP4</h2></div><span class="count">Teste individual</span></div>
-        <p class="muted small">Cole um endereço direto de vídeo MP4 para testar a reprodução neste navegador. O teste não adiciona canais, não altera listas e não salva o endereço.</p>
-        <label for="mp4-test-url">Endereço do vídeo MP4</label>
-        <input id="mp4-test-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://servidor.com/video.mp4">
-        <div class="addon-presets"><button id="mp4-test-play" class="button button-primary" type="button">▶ Testar reprodução</button><button id="mp4-test-stop" class="button button-outline" type="button">Parar e limpar</button><button id="mp4-test-open" class="button button-outline" type="button" hidden>↗ Abrir vídeo em nova aba</button></div>
-        <p id="mp4-test-status" class="muted small" role="status" aria-live="polite">Aguardando um endereço MP4.</p>
-        <div id="mp4-test-player"></div>
+
+      <section class="home-quick-section" aria-labelledby="home-live-title">
+        <div class="home-section-heading"><h2 id="home-live-title">Canais ao Vivo</h2><button type="button" class="home-see-all" data-view="live">Ver todos →</button></div>
+        <div id="home-channels" class="home-channel-grid"><div class="empty-state">Adicione uma lista M3U para exibir seus canais aqui.</div></div>
       </section>
-      <div class="home-transfer-actions"><button id="import-backup-home" class="button button-outline" type="button">↓ Importar backup do PC</button><span class="muted small">Leve para este aparelho a organização preparada no computador.</span></div>
-      <div class="section-heading quick-heading"><div><p class="eyebrow">NAVEGAÇÃO</p><h2>Acesso rápido</h2></div></div>
-      <div class="quick-links">
-        <button class="quick-link quick-live" type="button" data-view="live"><span>▣</span>Ao Vivo</button>
-        <button class="quick-link quick-movies" type="button" data-view="library-movies"><span>▧</span>Filmes</button>
-        <button class="quick-link quick-series" type="button" data-view="library-series"><span>▤</span>Séries</button>
-        <button class="quick-link quick-events" type="button" data-view="events"><span>⚽</span>Eventos</button>
-        <button class="quick-link quick-radio" type="button" data-view="radio"><span>♫</span>Rádios</button>
-        <button class="quick-link quick-favorites" type="button" data-view="favorites"><span>★</span>Favoritos</button>
-        <button class="quick-link quick-settings admin-only" type="button" data-view="settings"><span>⚙</span>Administração</button>
-        <a class="quick-link quick-whatsapp" href="https://web.whatsapp.com/" target="_blank" rel="noopener noreferrer"><span>☏</span>WhatsApp</a>
+
+      <div class="home-bottom-nav" aria-label="Navegação principal">
+        <button type="button" class="active" data-view="home"><span>⌂</span>Início</button>
+        <button type="button" data-view="live"><span>▣</span>Ao Vivo</button>
+        <button type="button" data-view="library-movies"><span>▧</span>Catálogo</button>
+        <button type="button" data-view="settings"><span>⚙</span>Listas</button>
       </div>
     </section>
     <section class="hero">

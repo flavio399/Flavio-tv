@@ -82,6 +82,8 @@ jobs:
           if app is not None:
               activity = app.find("activity")
               if activity is not None:
+                  # Permite que o teclado virtual do Android apareça sobre os campos do WebView.
+                  activity.set(android + "windowSoftInputMode", "adjustResize")
                   intent = activity.find("intent-filter")
                   if intent is not None:
                       categories = [node.get(android + "name") for node in intent.findall("category")]

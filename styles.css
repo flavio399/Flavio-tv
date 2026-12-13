@@ -2363,3 +2363,12 @@ body.home-view-fixed #home-view{padding-bottom:80px!important}
 #home-movie-posters .home-image-banner img,#home-series-posters .home-image-banner img{width:100%!important;height:100%!important;object-fit:cover!important;padding:0!important}
 #home-featured-live .home-channel-image,#home-movie-posters .home-image-banner,#home-series-posters .home-image-banner{pointer-events:none!important;cursor:default!important}
 @media(max-width:360px){#home-featured-live.home-channel-grid,#home-movie-posters.home-movie-posters,#home-series-posters.home-movie-posters{gap:7px!important}#home-featured-live .home-channel-image{border-radius:9px!important}}
+
+
+/* Fallback visual quando a lista importada não fornece arte de capa */
+.home-fallback-poster{position:relative!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;background:linear-gradient(155deg,#163d70 0%,#101a34 52%,#070d1b 100%)!important}
+.home-fallback-poster.no-poster{background:radial-gradient(ellipse at 50% 25%,#245b92 0%,#142b50 42%,#080f20 100%)!important}
+.home-fallback-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover!important;padding:0!important}
+.home-poster-caption{position:relative;z-index:1;width:100%;padding:28px 7px 9px;background:linear-gradient(transparent,#030812eF);color:#fff;text-align:center;font-size:11px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.home-poster-empty{grid-column:1/-1!important;min-height:105px!important;aspect-ratio:auto!important;padding:16px!important;color:#9fb4ce;text-align:center;font-size:12px;line-height:1.4}
+#home-featured-live .no-channel-logo{display:grid;place-items:center;color:#9ed5ff;font-size:22px;font-weight:900;background:linear-gradient(145deg,#173b67,#09152a)}

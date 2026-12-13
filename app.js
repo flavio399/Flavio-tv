@@ -169,7 +169,7 @@
         item.setAttribute("aria-label", "Assistir " + channel.name);
         if (channel.logo) {
           const logo = document.createElement("img");
-          logo.src = channel.logo; logo.alt = ""; logo.loading = "lazy";
+          logo.src = channel.logo; logo.alt = ""; logo.loading = "lazy"; logo.decoding = "async";
           logo.onerror = () => logo.remove();
           item.append(logo);
         } else {
@@ -562,7 +562,7 @@
       "Não foi identificada uma fonte de mídia direta nem um endereço externo compatível.";
     body.append(heading, category, kind, note);
     if (isBrazucaHttpUrl(item.logo || "")) {
-      const image = document.createElement("img"); image.src = item.logo; image.alt = "Logotipo de " + (item.name || "canal"); image.className = "detail-poster"; image.loading = "lazy"; body.append(image);
+      const image = document.createElement("img"); image.src = item.logo; image.alt = "Logotipo de " + (item.name || "canal"); image.className = "detail-poster"; image.loading = "lazy"; image.decoding = "async"; body.append(image);
     }
     if (isBrazucaHttpUrl(item.source || "")) {
       const copy = document.createElement("button"); copy.type = "button"; copy.className = "button button-outline"; copy.textContent = "Copiar endereço da fonte";
@@ -622,7 +622,7 @@
     visible.forEach(item => {
       const card = document.createElement("article"); card.className = "brazuca-catalog-card";
       if (item.logo && /^https?:\/\//i.test(item.logo)) {
-        const img = document.createElement("img"); img.className = "brazuca-catalog-logo"; img.src = item.logo; img.alt = ""; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
+        const img = document.createElement("img"); img.className = "brazuca-catalog-logo"; img.src = item.logo; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer";
         img.onerror = () => { img.hidden = true; }; card.append(img);
       } else {
         const logo = document.createElement("div"); logo.className = "brazuca-catalog-logo brazuca-catalog-placeholder"; logo.textContent = "TV"; card.append(logo);
@@ -855,7 +855,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const image = document.createElement("img");
       image.src = mode === "live" ? item.logo : (item.posterUrl || item.logo);
       image.alt = "";
-      image.loading = "lazy";
+      image.loading = "lazy"; image.decoding = "async";
       image.onerror = () => image.remove();
       grid.append(image);
     });
@@ -973,7 +973,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         const poster = document.createElement("img");
         poster.src = tmdbImage(item.poster_path);
         poster.alt = "Capa de " + (item.title || "filme");
-        poster.loading = "lazy";
+        poster.loading = "lazy"; poster.decoding = "async";
         const title = document.createElement("span");
         title.textContent = item.title || "Filme";
         card.append(poster, title);
@@ -1009,7 +1009,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       logo.className = "home-favorite-logo";
       if (channel.logo) {
         const image = document.createElement("img");
-        image.src = channel.logo; image.alt = ""; image.loading = "lazy";
+        image.src = channel.logo; image.alt = ""; image.loading = "lazy"; image.decoding = "async";
         image.onerror = () => { image.remove(); logo.textContent = "▶"; };
         logo.append(image);
       } else logo.textContent = "▶";
@@ -1087,7 +1087,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         const art = document.createElement("span"); art.className = "global-search-art";
         const imageUrl = group.type === "series" ? item.posterUrl : (item.posterUrl || item.logo);
         if (imageUrl) {
-          const image = document.createElement("img"); image.src = imageUrl; image.alt = ""; image.loading = "lazy";
+          const image = document.createElement("img"); image.src = imageUrl; image.alt = ""; image.loading = "lazy"; image.decoding = "async";
           image.onerror = () => { image.remove(); art.textContent = group.type === "live" ? "▶" : "▣"; };
           art.append(image);
         } else art.textContent = group.type === "live" ? "▶" : "▣";
@@ -1147,7 +1147,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const card = document.createElement("button"); card.type = "button"; card.className = "home-channel-card";
       const logoWrap = document.createElement("span"); logoWrap.className = "home-channel-logo";
       if (channel.logo) {
-        const image = document.createElement("img"); image.src = channel.logo; image.alt = ""; image.loading = "lazy";
+        const image = document.createElement("img"); image.src = channel.logo; image.alt = ""; image.loading = "lazy"; image.decoding = "async";
         image.onerror = () => { image.remove(); logoWrap.textContent = "▶"; };
         logoWrap.append(image);
       } else logoWrap.textContent = "▶";
@@ -1254,7 +1254,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const card=document.createElement("div");card.className="channel-card imported-series-card";
     card.dataset.seriesKey=series.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR")+"|"+(series.language||"");
     const play=document.createElement("button");play.type="button";play.className="channel-play-button";
-    let artwork;if(series.posterUrl){artwork=document.createElement("img");artwork.src=series.posterUrl;artwork.alt="Capa de "+series.name;artwork.loading="lazy";artwork.onerror=()=>{const fallback=document.createElement("div");fallback.className="channel-logo channel-placeholder";fallback.textContent="▶";artwork.replaceWith(fallback);};}else{artwork=document.createElement("div");artwork.className="channel-logo channel-placeholder";artwork.textContent="▶";}
+    let artwork;if(series.posterUrl){artwork=document.createElement("img");artwork.src=series.posterUrl;artwork.alt="Capa de "+series.name;artwork.loading = "lazy"; artwork.decoding = "async";artwork.onerror=()=>{const fallback=document.createElement("div");fallback.className="channel-logo channel-placeholder";fallback.textContent="▶";artwork.replaceWith(fallback);};}else{artwork=document.createElement("div");artwork.className="channel-logo channel-placeholder";artwork.textContent="▶";}
     artwork.className="channel-logo"+(series.posterUrl?" library-poster":" channel-placeholder");
     const info=document.createElement("div");info.className="channel-info";const name=document.createElement("div");name.className="channel-name";name.textContent=series.name;
     const meta=document.createElement("div");meta.className="channel-meta";meta.textContent=series.seasons.length+" temporada(s) • "+series.episodes.length+" episódio(s)";
@@ -1270,7 +1270,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     let logo=document.createElement("div"); logo.className="channel-logo channel-placeholder"; logo.textContent="▶";
     const artwork = channel.posterUrl || channel.logo;
     if (artwork) {
-      const img=document.createElement("img"); img.className="channel-logo" + (channel.posterUrl ? " library-poster" : ""); img.alt=channel.posterUrl ? "Capa de "+channel.name : ""; img.loading="lazy"; img.src=artwork;
+      const img=document.createElement("img"); img.className="channel-logo" + (channel.posterUrl ? " library-poster" : ""); img.alt=channel.posterUrl ? "Capa de "+channel.name : ""; img.loading = "lazy"; img.decoding = "async"; img.src=artwork;
       img.onerror=()=>img.replaceWith(logo); logo=img;
     }
     const info=document.createElement("div"); info.className="channel-info";
@@ -2076,7 +2076,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
             const image = document.createElement("img");
             image.className = "channel-logo library-poster";
             image.alt = "Capa de " + (episode ? episode.seriesName : channel.name);
-            image.loading = "lazy";
+            image.loading = "lazy"; image.decoding = "async";
             image.src = channel.posterUrl;
             image.onerror = () => image.replaceWith(oldImage);
             oldImage.replaceWith(image);
@@ -2169,7 +2169,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     metas.forEach(meta=>{
       if(!meta||!meta.id)return;
       const card=document.createElement("article");card.className="catalog-card";
-      const poster=document.createElement("img");poster.className="catalog-poster";poster.loading="lazy";poster.alt="Capa de "+(meta.name||"");poster.src=meta.poster||meta.background||"";
+      const poster=document.createElement("img");poster.className="catalog-poster";poster.loading = "lazy"; poster.decoding = "async";poster.alt="Capa de "+(meta.name||"");poster.src=meta.poster||meta.background||"";
       poster.onerror=()=>{poster.style.display="none";};
       const info=document.createElement("div");info.className="catalog-card-info";
       const title=document.createElement("h3");title.textContent=meta.name||meta.id;
@@ -2477,7 +2477,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       archiveMessage.textContent=items.length+" filme(s) encontrado(s). Selecione um título para verificar o vídeo disponível.";
       items.forEach(item=>{
         const card=document.createElement("article");card.className="catalog-card";
-        const poster=document.createElement("img");poster.className="catalog-poster";poster.loading="lazy";poster.alt="Imagem do filme "+(item.title||"");poster.src="https://archive.org/services/img/"+encodeURIComponent(item.identifier);
+        const poster=document.createElement("img");poster.className="catalog-poster";poster.loading = "lazy"; poster.decoding = "async";poster.alt="Imagem do filme "+(item.title||"");poster.src="https://archive.org/services/img/"+encodeURIComponent(item.identifier);
         const info=document.createElement("div");info.className="catalog-card-info";
         const title=document.createElement("h3");title.textContent=item.title||item.identifier;
         const year=document.createElement("p");year.className="catalog-year";year.textContent=item.year||"Ano não informado";
@@ -2593,7 +2593,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       catalogMessage.textContent = query ? "Resultados da busca." : "Em alta nesta semana.";
       results.forEach(item => {
         const card=document.createElement("article"); card.className="catalog-card";
-        const poster=document.createElement("img"); poster.className="catalog-poster"; poster.loading="lazy"; poster.alt="Capa de "+(item.title||item.name||""); poster.src=tmdbImage(item.poster_path);
+        const poster=document.createElement("img"); poster.className="catalog-poster"; poster.loading = "lazy"; poster.decoding = "async"; poster.alt="Capa de "+(item.title||item.name||""); poster.src=tmdbImage(item.poster_path);
         const info=document.createElement("div"); info.className="catalog-card-info";
         const title=document.createElement("h3"); title.textContent=item.title||item.name||"Sem título";
         const date=document.createElement("p"); date.className="catalog-year"; date.textContent=(item.release_date||item.first_air_date||"").slice(0,4)||"Ano não informado";

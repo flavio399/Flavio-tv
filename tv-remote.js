@@ -116,6 +116,9 @@
     if (key === "Enter" || key === " " || key === "Select" || key === "NumpadEnter") {
       if (isTyping(event.target)) return;
       const active = document.activeElement;
+      // Deixe o Android WebView tratar Enter no input file nativamente.
+      // Um .click() sintético não tem ativação de usuário e pode bloquear o seletor.
+      if (active?.matches('input[type="file"]')) return;
       if (active && active !== document.body && active.matches(SELECTOR)) {
         event.preventDefault();
         event.stopPropagation();

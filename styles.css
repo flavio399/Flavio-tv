@@ -1634,3 +1634,9 @@ body.library-view-active #live-view.watch-layout .public-playlists-panel{display
 .home-menu-group>p{margin:2px 8px 6px;color:#79bfff;font-size:10px;font-weight:900;letter-spacing:.12em}
 .home-menu-group>button{width:100%;padding:11px 10px;text-align:left;border:0;border-radius:9px;background:transparent;color:#edf4ff;font:inherit;font-size:14px;font-weight:600;line-height:1.3;cursor:pointer}
 .home-menu-group>button:hover,.home-menu-group>button:focus-visible{background:#1b3556;color:#7cc4ff}
+
+
+/* Ajuste responsivo: remove o hero antigo em telas menores */
+@media (max-width: 900px) {
+  main > .hero { display: none !important; }
+}

@@ -1109,11 +1109,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (!featured.length) {
       const empty = document.createElement("div"); empty.className = "empty-state home-empty-state";
       const message = document.createElement("p");
-      message.textContent = "Sua programação aparecerá aqui. Carregue uma lista para começar.";
+      message.textContent = "Adicione uma lista M3U para exibir seus canais aqui.";
       const load = document.createElement("button");
-      load.type = "button"; load.id = "home-load-brazil"; load.className = "button button-primary";
-      load.textContent = "＋ Carregar lista Brasil";
-      load.addEventListener("click", () => $("load-brazil")?.click());
+      load.type = "button"; load.className = "button button-primary";
+      load.textContent = "＋ Adicionar lista M3U";
+      load.addEventListener("click", () => openDialog());
       empty.append(message, load); target.append(empty); return;
     }
     featured.forEach(channel => {
@@ -1601,6 +1601,21 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.player.removeAttribute("src");
     els.player.load();
   }
+  function registrarRecente(nome, url) {
+    if (!url) return;
+    let recentes = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem("flaviotv_recentes") || "[]");
+      recentes = Array.isArray(saved) ? saved : [];
+    } catch (_) {}
+    recentes = recentes.filter(item => item && item.url !== url);
+    recentes.unshift({
+      nome: nome || "Conteúdo",
+      url,
+      hora: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    });
+    localStorage.setItem("flaviotv_recentes", JSON.stringify(recentes.slice(0, 6)));
+  }
   function playChannel(channel, sourceIndex = 0, isFallback = false, triedChannelIds = [], allowChannelFallback = false) {
     if (sourceIndex === 0 && !isFallback) {
       playCounts[channel.id]=(playCounts[channel.id]||0)+1;
@@ -1616,6 +1631,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.title.textContent=channel.name; currentChannelId=channel.id; localStorage.setItem("flavio-tv-last-channel-id", channel.id); currentSourceIndex=sourceIndex;
     updateChannelNavigation(); updateSourceButton(); els.empty.style.display="none"; showPlayerLoading("Carregando canal..."); updateActiveChannelCard(); updateFloatingPlayer();
     const source=sources[sourceIndex];
+    registrarRecente(channel.name, source.url || channel.url);
     els.status.textContent=isFallback?"Tentando fonte alternativa...":"Conectando...";
     els.message.textContent="Fonte "+(sourceIndex+1)+" de "+sources.length+": "+(source.listName||"Transmissão");
     const failOver=()=>{

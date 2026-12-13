@@ -1225,9 +1225,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   document.querySelectorAll("[data-showcase-slide]").forEach(dot => dot.addEventListener("click", () => showHomeShowcaseSlide(Number(dot.dataset.showcaseSlide))));
   $("showcase-lists")?.addEventListener("click", () => openDialog());
   document.querySelectorAll(".home-shortcuts [data-view]").forEach(button => button.addEventListener("click", () => {
-    const target = document.querySelector('.main-nav [data-view="' + button.dataset.view + '"]');
+    const view = button.dataset.view;
+    document.querySelectorAll(".home-shortcuts [data-view]").forEach(item => {
+      item.classList.toggle("active", item === button);
+      if (item === button) item.setAttribute("aria-current", "page");
+      else item.removeAttribute("aria-current");
+    });
+    const target = document.querySelector('.main-nav [data-view="' + view + '"]');
     if (target) target.click();
-    else if (["live","library-movies","library-series"].includes(button.dataset.view)) setView(button.dataset.view);
+    else if (["home","live","library-movies","library-series"].includes(view)) setView(view);
   }));
   if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
     window.setInterval(() => { if (!document.hidden && $("home-view") && !$("home-view").hidden) showHomeShowcaseSlide(homeShowcaseIndex + 1); }, 5000);

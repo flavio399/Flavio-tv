@@ -3,6 +3,22 @@
   document.querySelectorAll(".tv-select-overlay").forEach(overlay => overlay.remove());
   const DEFAULT_LIST = "https://github.com/iptv-com/iptv/raw/refs/heads/main/lists/brazil.m3u";
   const $ = (id) => document.getElementById(id);
+  // Navegação principal registrada imediatamente, antes da inicialização assíncrona.
+  // Evita que uma falha tardia ao carregar listas/catálogos deixe as abas sem clique.
+  document.addEventListener("click", event => {
+    const button = event.target.closest(".home-bottom-nav [data-view], .home-see-all[data-view], .main-nav [data-view]");
+    if (!button) return;
+    const view = button.dataset.view;
+    if (!["home","live","library-movies","library-series","favorites","settings","movies","series"].includes(view)) return;
+    event.preventDefault();
+    try {
+      setView(view);
+      window.scrollTo({top:0,behavior:"smooth"});
+    } catch (error) {
+      console.error("Falha ao trocar de aba:", error);
+    }
+  }, true);
+
   const els = {
     dialog:$("list-dialog"), form:$("list-form"), name:$("list-name"), url:$("list-url"), file:$("list-file"), proxy:$("proxy-url"),
     error:$("form-error"), channels:$("channels"), lists:$("lists"), search:$("search"), category:$("category"),
@@ -2602,43 +2618,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
     // Windows mantém o protocolo megaflix-local://open já configurado.
   }, true);
-
-  // Delegação em captura: garante que os botões de navegação funcionem em navegadores móveis.
-  document.addEventListener("click",event=>{
-    // Cliques dentro do gerenciamento de listas nunca devem acionar
-    // um botão de navegação ancestral encontrado por closest("[data-view]").
-    if (event.target.closest("#lists")) return;
-    const button=event.target.closest("[data-view]");
-    if(!button || !document.body.contains(button)) return;
-    const view=button.dataset.view;
-    if(!["home","live","movies","series","library-movies","library-series","play-extra","services","megaflix","events","radio","favorites","settings"].includes(view)) return;
-    event.preventDefault();
-    // MegaFlix: tenta abrir o app Android já instalado pelo package id confirmado.
-    // Se o Android não reconhecer a intent, oferece a página oficial como alternativa.
-    if (view === "megaflix") {
-      const ua = navigator.userAgent || "";
-      const isAndroid = /Android/i.test(ua);
-      const isIOS = /iPhone|iPad|iPod/i.test(ua);
-      if (isAndroid) {
-        const fallback = "https://themegaflix.net.br/";
-        const intentUrl = "intent://launch/#Intent;scheme=megaflix;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=site.megaflixapp;S.browser_fallback_url=" + encodeURIComponent(fallback) + ";end";
-        window.location.href = intentUrl;
-        return;
-      }
-      if (isIOS) {
-        window.open("https://themegaflix.net.br/", "_blank", "noopener,noreferrer");
-        return;
-      }
-    }
-    try {
-      setView(view);
-      window.scrollTo({top:0,behavior:"smooth"});
-    } catch(error) {
-      console.error("Falha ao abrir a seção "+view,error);
-      const message=$("catalog-message");
-      if(message) message.textContent="A seção abriu, mas houve uma falha ao carregar os dados. Atualize a página e tente novamente.";
-    }
-  },true);
 
   // Serviços externos: a página pode abrir no iframe sem que o vídeo consiga iniciar.
   // Por segurança do navegador, não é possível inspecionar a reprodução dentro de outro domínio.

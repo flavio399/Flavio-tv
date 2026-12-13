@@ -968,6 +968,52 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       message.textContent = error.message || "Erro ao carregar capas de filmes.";
     }
   }
+  function renderHomeFavorites() {
+    const target = $("home-favorite-channels");
+    if (!target) return;
+    target.replaceChildren();
+    const featured = orderedChannels(channels.filter(channel => favorites.has(channel.id) && !isAdultChannel(channel))).slice(0, 12);
+    if (!featured.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted small";
+      empty.textContent = "Marque canais com ★ para acessá-los rapidamente aqui.";
+      target.append(empty);
+      return;
+    }
+    featured.forEach(channel => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "home-favorite-card";
+      const logo = document.createElement("span");
+      logo.className = "home-favorite-logo";
+      if (channel.logo) {
+        const image = document.createElement("img");
+        image.src = channel.logo; image.alt = ""; image.loading = "lazy";
+        image.onerror = () => { image.remove(); logo.textContent = "▶"; };
+        logo.append(image);
+      } else logo.textContent = "▶";
+      const name = document.createElement("strong");
+      name.textContent = channel.name;
+      card.append(logo, name);
+      card.addEventListener("click", () => { setView("live"); playChannel(channel); });
+      target.append(card);
+    });
+  }
+  function updateHomeFeature() {
+    const title = $("home-feature-title");
+    const subtitle = $("home-feature-subtitle");
+    const button = $("home-feature-play");
+    const current = channels.find(channel => String(channel.id) === String(currentChannelId));
+    if (title) title.textContent = current ? current.name : "Assista do seu jeito";
+    if (subtitle) subtitle.textContent = current ? "Você está assistindo agora. Continue de onde parou." : "Canais ao vivo, filmes e séries organizados para você.";
+    if (button) button.textContent = current ? "▶ Continuar assistindo" : "▶ Abrir Ao Vivo";
+  }
+  $("home-add-list")?.addEventListener("click", () => $("add-list-top")?.click());
+  $("home-search-button")?.addEventListener("click", () => {
+    setView("live");
+    setTimeout(() => $("search")?.focus(), 80);
+  });
+  $("home-feature-play")?.addEventListener("click", () => setView("live"));
   function renderHomeChannels() {
     const target = $("home-channels");
     if (!target) return;
@@ -2490,7 +2536,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     $("language-filter").hidden = !(channelMode === "movie" || channelMode === "series");
     $("language-filter").value = "";
     $("home-view").hidden = view !== "home";
-    if (view === "home") loadHomeMoviePosters();
+    if (view === "home") { loadHomeMoviePosters(); renderHomeFavorites(); renderHomeChannels(); updateHomeFeature(); }
     $("live-view").hidden = !live;
     $("catalog-view").hidden = !catalog;
     $("play-extra-view").hidden = !playExtra;

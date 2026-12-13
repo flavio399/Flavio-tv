@@ -452,7 +452,7 @@
       if (!existing.logo && incoming.logo) existing.logo = incoming.logo;
     });
   }
-  function openDialog() { els.error.textContent=""; els.form.reset(); els.proxy.value=localStorage.getItem("flavio-tv-proxy") || ""; els.dialog.showModal(); }
+  function openDialog() { els.error.textContent=""; els.form.reset(); els.proxy.value=localStorage.getItem("flavio-tv-proxy") || ""; els.dialog.showModal(); requestAnimationFrame(() => { if (document.documentElement.classList.contains("flavio-tv-mode")) els.name.focus(); }); }
   // Importador de catálogo XML do Brazuca Play.
   // Mantém o catálogo separado das listas reproduzíveis: chresolver1 é um identificador
   // interno do Kodi, não uma URL de mídia e não deve ser enviado ao player HTML5.

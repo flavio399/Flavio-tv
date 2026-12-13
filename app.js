@@ -13,7 +13,7 @@
   // Navegação principal registrada imediatamente, antes da inicialização assíncrona.
   // Evita que uma falha tardia ao carregar listas/catálogos deixe as abas sem clique.
   document.addEventListener("click", event => {
-    const button = event.target.closest(".home-see-all[data-view], .main-nav [data-view], .home-menu-drawer [data-view]");
+    const button = event.target.closest(".home-see-all[data-view], .main-nav [data-view], .home-menu-drawer [data-view], .home-shortcuts [data-view]");
     if (!button) return;
     const view = button.dataset.view;
     if (!["home","live","events","radio","library-movies","library-series","favorites","settings","movies","series","play-extra","services","megaflix"].includes(view)) return;

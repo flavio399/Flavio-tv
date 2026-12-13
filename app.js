@@ -110,6 +110,7 @@
   let hls = null;
   let dash = null;
   let currentChannelId = null;
+  let activeView = "home";
   let currentSourceIndex = 0;
   // Player flutuante: mantém o vídeo acessível enquanto a grade de canais é percorrida.
   const playerPlaceholder = document.createElement("div");
@@ -2543,8 +2544,24 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   function setView(view) {
     const libraryView = view === "library-movies" || view === "library-series";
     document.body.classList.toggle("library-view-active", libraryView);
-    // A reprodução permanece ativa ao navegar entre abas. O usuário pode voltar ao player
-    // sem precisar sintonizar novamente o canal ou reiniciar o filme/série.
+    // Cada aba inicia com o player limpo e a marca FLÁVIO TV.
+    // O conteúdo anterior só é carregado novamente quando o usuário escolhe um item
+    // na seção atual; isso evita deixar o destino anterior tocando ao trocar de aba.
+    if (activeView !== view) {
+      playbackAttempt++;
+      stopCurrentPlayback();
+      currentChannelId = null;
+      currentSourceIndex = 0;
+      els.title.textContent = "FLÁVIO TV";
+      els.status.textContent = "Aguardando seleção";
+      els.message.textContent = "Escolha um canal, filme ou episódio nesta seção para iniciar a reprodução.";
+      els.empty.style.display = "grid";
+      hidePlayerLoading();
+      updateChannelNavigation();
+      updateSourceButton();
+      updateActiveChannelCard();
+    }
+    activeView = view;
     const catalog = view==="movies" || view==="series";
     const playExtra = view === "play-extra";
     const live = view==="live" || view==="favorites" || view==="events" || view==="radio" || libraryView;
@@ -2581,19 +2598,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       $("list-filter").value = "";
       render();
 
-      // Ao entrar em TV ao vivo, retoma o último canal assistido.
-      // Se ele não existir mais ou estiver na seção protegida, usa o primeiro canal normal.
-      if (view === "live" && !channels.some(channel => channel.id === currentChannelId)) {
-        const lastChannelId = localStorage.getItem("flavio-tv-last-channel-id");
-        const lastChannel = channels.find(channel => channel.id === lastChannelId && !isAdultChannel(channel));
-        const firstAvailable = channels.find(channel => !isAdultChannel(channel));
-        const channelToPlay = lastChannel || firstAvailable;
-        if (channelToPlay) playChannel(channelToPlay);
-        else {
-          $("now-title").textContent = "Nenhum canal disponível";
-          els.status.textContent = "Adicione uma lista de canais";
-        }
-      }
+      // Não iniciar automaticamente: a logo FLÁVIO TV permanece no player
+      // até o usuário selecionar um canal nesta seção.
     }
     if(catalog) {
       catalogType=view==="movies"?"movie":"tv";

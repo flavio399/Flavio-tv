@@ -1113,8 +1113,18 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         .sort((a,b) => Number(!!b.in_use)-Number(!!a.in_use) || (b.width||0)-(a.width||0))
         .forEach(item => { if (!logos.has(item.channel)) logos.set(item.channel, item.url); });
       const preferred = [/globo/i, /sbt/i, /record/i, /band/i, /rede.?tv/i, /tv brasil/i, /tv cultura/i, /globonews/i, /cnn brasil/i, /sportv/i, /espn/i, /discovery/i, /cartoon network/i];
-      const featured = directory.filter(item => item && item.country === "BR" && logos.has(item.id) &&
-        preferred.some(pattern => pattern.test([item.name, ...(item.alt_names || [])].join(" ")))).slice(0, 12);
+      const candidates = directory.filter(item => item && item.country === "BR" && logos.has(item.id) &&
+        preferred.some(pattern => pattern.test([item.name, ...(item.alt_names || [])].join(" "))));
+      const seenNames = new Set();
+      const seenLogoUrls = new Set();
+      const featured = candidates.filter(item => {
+        const nameKey = normalizeLogoName(item.name);
+        const logoKey = String(logos.get(item.id) || "").split("?")[0].toLowerCase();
+        if (!nameKey || !logoKey || seenNames.has(nameKey) || seenLogoUrls.has(logoKey)) return false;
+        seenNames.add(nameKey);
+        seenLogoUrls.add(logoKey);
+        return true;
+      }).slice(0, 12);
       if (!featured.length) return;
       target.replaceChildren();
       featured.forEach(item => {
@@ -1126,6 +1136,22 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         banner.append(image);
         target.append(banner);
       });
+      // Completa a grade com logos exclusivos das listas importadas, se houver espaço.
+      const localLogos = new Set();
+      channels.filter(channel => (channel.contentType || "live") === "live" && !isAdultChannel(channel))
+        .forEach(channel => {
+          const url = String(channel.logo || "").split("?")[0].toLowerCase();
+          if (!url || !/^https?:\/\//i.test(url) || localLogos.has(url) || seenLogoUrls.has(url) || target.children.length >= 12) return;
+          localLogos.add(url);
+          seenLogoUrls.add(url);
+          const banner = document.createElement("div");
+          banner.className = "home-channel-image";
+          const image = document.createElement("img");
+          image.src = channel.logo; image.alt = ""; image.loading = "lazy"; image.decoding = "async";
+          image.onerror = () => banner.remove();
+          banner.append(image);
+          target.append(banner);
+        });
     } catch (error) {
       homeLiveLoaded = false;
       console.warn("FLÁVIO TV: mantendo logos das listas importadas; diretório externo indisponível", error);

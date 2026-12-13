@@ -1556,3 +1556,19 @@ body.library-view-active #live-view.watch-layout .public-playlists-panel{display
   #catalog-detail-dialog.imported-series-preview .episode-row{align-items:flex-start;padding:10px}
   #catalog-detail-dialog.imported-series-preview .episode-row .button{min-width:88px;padding:8px}
 }
+
+
+/* Player continua ativo durante a navegação e oferece PiP nativo quando suportado. */
+#player-pip-toggle{white-space:nowrap}
+@media(max-width:600px){
+  #catalog-detail-dialog.imported-series-preview{max-height:90dvh;width:calc(100vw - 20px)}
+  #catalog-detail-dialog.imported-series-preview .catalog-detail-content{padding:12px}
+  #catalog-detail-dialog.imported-series-preview .detail-layout{grid-template-columns:76px minmax(0,1fr);gap:10px;margin-bottom:10px}
+  #catalog-detail-dialog.imported-series-preview .detail-poster{max-width:76px;max-height:114px}
+  #catalog-detail-dialog.imported-series-preview .detail-info h2{font-size:18px}
+  #catalog-detail-dialog.imported-series-preview .detail-seasons{gap:8px;margin-top:10px}
+  #catalog-detail-dialog.imported-series-preview .episode-list{gap:6px}
+  #catalog-detail-dialog.imported-series-preview .episode-row{padding:8px;gap:7px}
+  #catalog-detail-dialog.imported-series-preview .episode-row strong{font-size:13px}
+  #player-pip-toggle{padding:9px 11px;font-size:12px}
+}

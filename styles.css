@@ -1656,3 +1656,24 @@ main > .hero,.home-feature-copy .eyebrow,#home-movies-message,footer{display:non
 #home-feature-title{font-size:24px!important;font-weight:800;margin:6px 0!important}
 #home-feature-subtitle{color:#94a3b8!important;font-size:14px!important;margin-bottom:16px!important}
 .home-redesign .empty-state{background:#111724!important;border:1px solid #1e293b!important;border-radius:12px!important;padding:18px!important;color:#94a3b8!important;font-size:13px!important}
+
+
+/* Banner rotativo e atalhos da tela inicial */
+.home-showcase{min-height:270px;display:flex;align-items:flex-end;position:relative;isolation:isolate;background:linear-gradient(125deg,#132847 0%,#0b111e 52%,#07101d 100%)!important}
+.home-showcase::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 78% 24%,rgba(30,167,253,.32),transparent 42%),linear-gradient(110deg,transparent 30%,rgba(3,10,20,.45))}
+.home-showcase .showcase-glow{position:absolute;width:210px;height:210px;right:7%;top:10%;border-radius:50%;border:1px solid rgba(80,180,255,.18);box-shadow:0 0 0 22px rgba(30,167,253,.035),0 0 0 48px rgba(30,167,253,.025);pointer-events:none}
+.home-showcase .home-feature-copy{width:100%;max-width:640px}
+.home-showcase .home-feature-badge{display:inline-flex;margin-bottom:6px}
+.home-showcase .showcase-actions{display:flex;gap:9px;flex-wrap:wrap}
+.showcase-dots{display:flex;gap:7px;margin-top:16px}
+.showcase-dots button{width:7px;height:7px;min-width:7px;padding:0;border:0;border-radius:20px;background:#64748b;transition:width .2s ease,background .2s ease}
+.showcase-dots button.active{width:24px;background:#1ea7fd}
+.home-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 22px}
+.home-shortcuts button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:72px;padding:10px 4px;border:1px solid #ffffff12;border-radius:12px;color:#fff;font-size:12px;font-weight:750;background:linear-gradient(135deg,#123b5b,#0d2945);cursor:pointer}
+.home-shortcuts button:nth-child(2){background:linear-gradient(135deg,#075b48,#064538)}
+.home-shortcuts button:nth-child(3){background:linear-gradient(135deg,#4c288f,#321b63)}
+.home-shortcuts button:nth-child(4){background:linear-gradient(135deg,#8c2457,#58183c)}
+.home-shortcuts button span{font-size:21px;line-height:1}
+.home-shortcuts button:focus-visible{outline:3px solid #1ea7fd;outline-offset:2px}
+@media(max-width:420px){.home-showcase{min-height:250px;padding:20px 16px!important}.home-shortcuts{gap:6px}.home-shortcuts button{min-height:66px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){.showcase-dots button{transition:none}}

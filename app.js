@@ -1035,11 +1035,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     let last = null;
     try { last = JSON.parse(localStorage.getItem("flaviotv_ultimo_visto") || "null"); } catch (_) {}
     const featured = current || last;
-    if (title) title.textContent = featured?.name || featured?.nome || "Assista do seu jeito";
-    if (subtitle) subtitle.textContent = current ? "Você está assistindo agora. Continue de onde parou." : last ? "Seu último conteúdo está pronto para continuar." : "Canais ao vivo, filmes e séries organizados para você.";
-    if (button) button.textContent = featured ? "▶ Continuar assistindo" : "▶ Abrir Ao Vivo";
-    const banner = document.querySelector(".home-feature-banner");
-    if (banner) banner.style.backgroundImage = featured?.posterUrl || featured?.capa ? "url('" + String(featured.posterUrl || featured.capa).replace(/['\\\\]/g, "") + "')" : "";
+    const tag = $("hero-tag");
+    if (featured) {
+      if (tag) tag.textContent = "◷ CONTINUAR ASSISTINDO";
+      if (title) title.textContent = featured.name || featured.nome || "Seu último conteúdo";
+      if (subtitle) subtitle.textContent = current ? "Você está assistindo agora. Continue de onde parou." : "Seu último conteúdo está pronto para continuar.";
+      if (button) button.textContent = "▶ Continuar assistindo";
+      const banner = document.querySelector(".home-feature-banner");
+      if (banner) banner.style.backgroundImage = featured.posterUrl || featured.capa ? "url('" + String(featured.posterUrl || featured.capa).replace(/['\\\\]/g, "") + "')" : "";
+    }
   }
   $("home-add-list")?.addEventListener("click", () => $("add-list-top")?.click());
   $("home-admin-toggle")?.addEventListener("click", () => $("admin-mode-toggle")?.click());

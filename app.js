@@ -1419,8 +1419,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const originalSrc = mainImage.dataset.originalSrc || mainImage.src;
     mainImage.dataset.originalSrc = originalSrc;
     const showNext = () => {
-      // Recalcula a lista a cada troca para incluir banners carregados depois da abertura da página.
-      const slides = [{src:originalSrc,label:"FLÁVIO TV • SEU ENTRETENIMENTO"}, ...homeArtworkSlides];
+      // Usa também as capas locais já exibidas abaixo; não depende de chave TMDB.
+      const collectLocal = (id, label) => [...($(id)?.querySelectorAll("img") || [])]
+        .map(img => img.currentSrc || img.src)
+        .filter(src => /^https?:/i.test(src) && src !== originalSrc)
+        .slice(0, 8).map(src => ({src,label}));
+      const localSlides = [
+        ...collectLocal("home-movie-posters","FILMES • DESTAQUES"),
+        ...collectLocal("home-series-posters","SÉRIES • DESTAQUES")
+      ];
+      const unique = [...new Map([...homeArtworkSlides,...localSlides].map(slide => [slide.src,slide])).values()];
+      const slides = [{src:originalSrc,label:"FLÁVIO TV • SEU ENTRETENIMENTO"}, ...unique];
       if (slides.length < 2) return;
       homeArtworkIndex = (homeArtworkIndex + 1) % slides.length;
       const slide = slides[homeArtworkIndex];
@@ -1441,7 +1450,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     caption.hidden = true;
     homeArtworkIndex = 0;
     homeArtworkTimer = window.setInterval(() => {
-      if (!document.hidden && !$("#home-view")?.hidden) showNext();
+      if (!document.hidden && !$("home-view")?.hidden) showNext();
     }, 5000);
   }
 

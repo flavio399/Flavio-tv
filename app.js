@@ -3110,7 +3110,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     try {
       const response = await fetch(endpoint);
       if (!response.ok) throw new Error(response.status===401 ? "Chave TMDB inválida. Confira a chave e salve novamente." : "Não foi possível consultar o TMDB (HTTP "+response.status+").");
-      const data = await response.json(), results = (data.results||[]).filter(item=>item.poster_path);
+      const data = await response.json();
+      const results = (data.results || []).filter(item => item.poster_path).sort((a,b) => {
+        const dateA = catalogType === "movie" ? (a.release_date || "") : (a.first_air_date || "");
+        const dateB = catalogType === "movie" ? (b.release_date || "") : (b.first_air_date || "");
+        return dateB.localeCompare(dateA) || (a.title || a.name || "").localeCompare(b.title || b.name || "", "pt-BR");
+      });
       $("catalog-count").textContent = results.length+" títulos";
       if (!results.length) { catalogMessage.textContent = "Nenhum título encontrado."; return; }
       catalogMessage.textContent = query ? "Resultados da busca." : "Em alta nesta semana.";

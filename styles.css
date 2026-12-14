@@ -3814,3 +3814,26 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     overflow-x: hidden !important;
   }
 }
+
+
+/* VOD — dimensionamento direto da lista, sem depender do flex do painel. */
+@media (min-width: 901px) {
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > #channels.channel-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: max(580px, calc(100vh - 380px)) !important;
+    min-height: 580px !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    align-content: stretch !important;
+  }
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+}

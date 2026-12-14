@@ -3946,7 +3946,7 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
 @media (min-width: 901px) {
   body.library-view-active #live-view.watch-layout:not([hidden]) {
     height: auto !important;
-    min-height: 700px !important;
+    min-height: 720px !important;
     max-height: none !important;
     grid-template-rows: auto !important;
     align-items: start !important;
@@ -3966,8 +3966,8 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     flex-wrap: nowrap !important;
     flex: 0 0 auto !important;
     width: 100% !important;
-    height: 700px !important;
-    min-height: 700px !important;
+    height: 720px !important;
+    min-height: 720px !important;
     max-height: none !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;

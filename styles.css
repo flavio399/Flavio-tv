@@ -3571,258 +3571,26 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
 }
 
 
-/* Correção definitiva da altura do painel lateral VOD.
-   Define altura explícita no painel e na lista, sem depender da altura automática do grid. */
+
+
+/* Ajuste VOD com seletor explícito para prevalecer sobre as regras anteriores. */
 @media (min-width: 651px) {
- body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section {
-   position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
-   display:flex!important;flex-direction:column!important;align-self:stretch!important;
-   width:100%!important;height:calc(100dvh - 125px)!important;
-   min-height:480px!important;max-height:none!important;overflow:hidden!important;
-   flex:none!important;transform:none!important;
- }
- body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > .section-heading,
- body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > .toolbar {
-   flex:0 0 auto!important;
- }
- body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > #channels {
-   display:flex!important;flex:1 1 0!important;flex-direction:column!important;flex-wrap:nowrap!important;
-   width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;
-   overflow-y:scroll!important;overflow-x:hidden!important;align-content:stretch!important;
-   padding:2px 8px 14px 0!important;overscroll-behavior:contain!important;
- }
- body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > #channels > * {
-   flex:0 0 auto!important;width:100%!important;
- }
-}
-@media (max-width: 650px) {
- body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section {
-   position:relative!important;inset:auto!important;height:auto!important;max-height:none!important;overflow:visible!important;
- }
-}
-
-
-/* Aumenta a área vertical rolável do catálogo; mantém proporção de largura e altura do player. */
-@media (min-width:651px) {
- body.library-view-active #live-view.watch-layout:not([hidden]) {
-   grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr)!important;
-   height:calc(100dvh - 78px)!important;
-   min-height:600px!important;
- }
- body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section {
-   height:calc(100dvh - 78px)!important;
-   min-height:560px!important;
- }
- body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > #channels {
-   flex:1 1 0!important;
-   height:auto!important;
-   min-height:0!important;
-   max-height:none!important;
-   overflow-y:auto!important;
- }
-}
-
-
-/* Lista VOD: ocupa o espaço livre abaixo dos filtros até perto do rodapé. */
-@media (min-width: 901px) {
-  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > #channels,
-  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > #channels.channel-grid {
-    display:flex!important;
-    height:calc(100dvh - 500px)!important;
-    min-height:360px!important;
-    max-height:none!important;
-    flex:0 0 auto!important;
-    overflow-y:auto!important;
-    overflow-x:hidden!important;
-  }
-}
-
-
-/* VOD desktop: remove o limite antigo de 560px e estende a rolagem até perto do rodapé. */
-@media (min-width: 901px) {
-  body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section {
-    display:flex!important;
-    flex-direction:column!important;
-    align-self:stretch!important;
-    height:calc(100vh - 150px)!important;
-    min-height:650px!important;
-    max-height:none!important;
-    overflow:hidden!important;
-  }
-  body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section > #channels,
-  body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section > #channels.channel-grid {
-    display:grid!important;
-    grid-template-columns:minmax(0,1fr)!important;
-    flex:1 1 auto!important;
-    width:100%!important;
-    height:auto!important;
-    min-height:0!important;
-    max-height:none!important;
-    overflow-y:auto!important;
-    overflow-x:hidden!important;
-    align-content:start!important;
-    overscroll-behavior:contain!important;
-  }
-}
-
-
-/* Correção definitiva da caixa rolável VOD: altura explícita baseada na viewport. */
-@media (min-width: 901px) {
-  html body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section > #channels.channel-grid {
-    display:grid!important;
-    grid-template-columns:minmax(0,1fr)!important;
-    height:calc(100vh - 500px)!important;
-    min-height:420px!important;
-    max-height:calc(100vh - 500px)!important;
-    flex:0 0 auto!important;
-    overflow-y:scroll!important;
-    overflow-x:hidden!important;
-    align-content:start!important;
-    overscroll-behavior:contain!important;
-  }
-}
-
-
-/* Aplicação do modelo flexível enviado: coluna direita com filtros fixos e lista ocupando o restante. */
-@media (min-width: 901px) {
-  html body.library-view-active #live-view.watch-layout:not([hidden]) {
-    height:calc(100vh - 130px)!important;
-    min-height:0!important;
-    grid-template-rows:minmax(0,1fr)!important;
-    align-items:stretch!important;
-  }
-  html body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section {
-    display:flex!important;
-    flex-direction:column!important;
-    height:100%!important;
-    min-height:0!important;
-    max-height:none!important;
-    overflow:hidden!important;
-    align-self:stretch!important;
-  }
-  html body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section > .section-heading,
-  html body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section > .toolbar {
-    flex:0 0 auto!important;
-  }
-  html body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section > #channels,
-  html body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section > #channels.channel-grid {
-    display:flex!important;
-    flex:1 1 0!important;
-    flex-direction:column!important;
-    flex-wrap:nowrap!important;
-    width:100%!important;
-    height:0!important;
-    min-height:0!important;
-    max-height:none!important;
-    overflow-y:auto!important;
-    overflow-x:hidden!important;
-    gap:8px!important;
-    padding:2px 8px 20px 0!important;
-    overscroll-behavior:contain!important;
-  }
-  html body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section > #channels > * {
-    flex:0 0 auto!important;
-    width:100%!important;
-  }
-}
-
-
-/* Lista VOD: o container interno cresce e ocupa todo o espaço livre do painel. */
-@media (min-width: 901px) {
-  html body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section > div#channels.channel-grid {
-    display:flex!important;
-    flex:1 1 0!important;
-    flex-direction:column!important;
-    flex-wrap:nowrap!important;
-    height:0!important;
-    min-height:0!important;
-    max-height:none!important;
-    overflow-y:auto!important;
-    overflow-x:hidden!important;
-    align-self:stretch!important;
-  }
-}
-
-
-/* Ajuste final solicitado: coluna direita acompanha a altura da coluna esquerda; lista usa rolagem própria. */
-@media (min-width: 901px) {
-  html body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section {
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section {
     display:flex!important;
     flex-direction:column!important;
     height:auto!important;
     min-height:100%!important;
-    max-height:none!important;
-    overflow:hidden!important;
-    align-self:stretch!important;
   }
 
-  html body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section > #channels.channel-grid {
-    display:grid!important;
-    grid-template-columns:minmax(0,1fr)!important;
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > #channels {
+    display:flex!important;
+    flex-direction:column!important;
     flex:1 1 auto!important;
-    height:calc(100vh - 380px)!important;
-    min-height:550px!important;
+    height:750px!important;
     max-height:none!important;
     overflow-y:auto!important;
-    overflow-x:hidden!important;
-    align-content:start!important;
-    overscroll-behavior:contain!important;
+    padding-top:10px!important;
+    padding-bottom:20px!important;
+    gap:10px!important;
   }
-}
-
-/* VOD DESKTOP — painel direito ocupa a altura útil da janela; filtros fixos e lista rolável. */
-@media (min-width: 901px) {
-  html body.library-view-active #live-view.watch-layout:not([hidden]) {
-    display:grid!important;
-    grid-template-rows:minmax(0,1fr)!important;
-    align-items:stretch!important;
-    height:calc(100dvh - 145px)!important;
-    min-height:620px!important;
-    max-height:none!important;
-    overflow:visible!important;
-  }
-  html body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section {
-    display:flex!important;
-    flex-direction:column!important;
-    align-self:stretch!important;
-    box-sizing:border-box!important;
-    height:100%!important;
-    min-height:0!important;
-    max-height:none!important;
-    overflow:hidden!important;
-  }
-  html body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > .section-heading,
-  html body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > .toolbar {
-    flex:0 0 auto!important;
-  }
-  html body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > div#channels.channel-grid {
-    display:flex!important;
-    flex:1 1 0!important;
-    flex-direction:column!important;
-    flex-wrap:nowrap!important;
-    width:100%!important;
-    height:0!important;
-    min-height:0!important;
-    max-height:none!important;
-    overflow-y:auto!important;
-    overflow-x:hidden!important;
-    align-content:stretch!important;
-    gap:8px!important;
-    padding:2px 8px 18px 0!important;
-    overscroll-behavior:contain!important;
-  }
-  html body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > div#channels.channel-grid > * {
-    flex:0 0 auto!important;
-    width:100%!important;
-  }
-}
-
-/* Ajuste complementar VOD: respiro na lista e cards sem encolhimento. */
-body.library-view-active #live-view.watch-layout .channels-section #channels.channel-grid {
-  padding-top:12px!important;
-  padding-bottom:24px!important;
-  gap:10px!important;
-}
-body.library-view-active #live-view.watch-layout .channels-section #channels > .channel-card {
-  flex-shrink:0!important;
 }

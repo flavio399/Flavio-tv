@@ -2116,6 +2116,36 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const section = mode === "movie" ? "movies" : mode === "series" ? "series" : "live";
     return "flavio-tv-selected-list-filter-" + section;
   }
+  function renderListPickerCheckboxes() {
+    const host = $("list-filter-checkboxes");
+    if (!host) return;
+    host.replaceChildren();
+    [...els.listFilter.options].forEach(option => {
+      const label = document.createElement("label");
+      label.className = "list-filter-check-row";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.value = String(option.value);
+      checkbox.checked = option.selected;
+      checkbox.addEventListener("change", () => {
+        option.selected = checkbox.checked;
+        const summary = $("list-filter-summary");
+        if (summary) {
+          const chosen = [...els.listFilter.selectedOptions].map(item => item.textContent);
+          summary.textContent = chosen.length ? chosen.join(", ") : "Nenhuma lista selecionada — serão exibidas todas";
+        }
+      });
+      const name = document.createElement("span");
+      name.textContent = option.textContent;
+      label.append(checkbox, name);
+      host.append(label);
+    });
+    const summary = $("list-filter-summary");
+    if (summary) {
+      const chosen = [...els.listFilter.selectedOptions].map(item => item.textContent);
+      summary.textContent = chosen.length ? chosen.join(", ") : "Nenhuma lista selecionada — serão exibidas todas";
+    }
+  }
   function renderFilters() {
     const currentCategory=els.category.value;
     const inMemoryLists=[...els.listFilter.selectedOptions].map(option=>String(option.value));
@@ -2133,6 +2163,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.listFilter.multiple = true;
     [...els.listFilter.options].forEach(option=>{ option.selected=currentLists.includes(String(option.value)); });
     els.listFilter.setAttribute("aria-label","Filtrar por listas — selecione uma ou mais; sem seleção mostra todas");
+    renderListPickerCheckboxes();
   }
   function showPlayerLoading(message = "Carregando canal...") {
     const overlay = $("player-loading");
@@ -2553,8 +2584,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   // No PC, a seleção fica aberta até confirmar no botão OK.
   function configureListPicker() {
-    els.listFilter.size = desktopListPicker() ? 5 : 1;
-    if (listFilterApplyButton) listFilterApplyButton.hidden = !desktopListPicker();
+    const desktop = desktopListPicker();
+    els.listFilter.size = desktop ? 5 : 1;
+    if (listFilterApplyButton) listFilterApplyButton.hidden = !desktop;
+    const host = $("list-filter-checkboxes");
+    if (host) host.hidden = !desktop;
+    if (desktop) renderListPickerCheckboxes();
   }
   configureListPicker();
   window.addEventListener("resize", configureListPicker);

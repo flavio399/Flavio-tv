@@ -3892,3 +3892,51 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     object-fit: contain !important;
   }
 }
+
+
+/* VOD desktop — correção definitiva da altura da lista lateral (somente Filmes/Séries). */
+@media (min-width: 901px) {
+  body.library-view-active #live-view.watch-layout:not([hidden]) {
+    display: grid !important;
+    height: calc(100dvh - 120px) !important;
+    min-height: 720px !important;
+    align-items: stretch !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+  }
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto auto minmax(0, 1fr) !important;
+    align-self: stretch !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > .section-heading,
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > .toolbar {
+    min-height: 0 !important;
+  }
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > #channels,
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > #channels.channel-grid {
+    display: flex !important;
+    flex: 1 1 0% !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    align-content: stretch !important;
+    gap: 9px !important;
+    padding: 2px 7px 12px 0 !important;
+    box-sizing: border-box !important;
+  }
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > #channels > .channel-card,
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > #channels > .saimo-vod-card {
+    flex: 0 0 auto !important;
+  }
+}

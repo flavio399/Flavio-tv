@@ -1034,6 +1034,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         const item = candidates[cursor++];
         const cacheKey = "saimo-v2|" + kind + "|" + item.title.toLocaleLowerCase("pt-BR");
         let poster = libraryPosterCache[cacheKey] || "";
+        // Cache vazio não é definitivo: falhas temporárias do TMDB devem ser consultadas novamente.
         if (!poster) {
           const queries = [...new Set([item.title, posterSearchName(item.title)].filter(Boolean))];
           for (const language of ["pt-BR", "en-US"]) {
@@ -1057,8 +1058,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
             }
             if (poster) break;
           }
-          libraryPosterCache[cacheKey] = poster;
-          try { localStorage.setItem("flavio-tv-library-poster-cache", JSON.stringify(libraryPosterCache)); } catch (_) {}
+          if (poster) {
+            libraryPosterCache[cacheKey] = poster;
+            try { localStorage.setItem("flavio-tv-library-poster-cache", JSON.stringify(libraryPosterCache)); } catch (_) {}
+          } else {
+            delete libraryPosterCache[cacheKey];
+          }
         }
         if (!poster) continue;
         item.posterUrl = poster;
@@ -1071,8 +1076,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           image.alt = "Capa de " + item.title;
           image.loading = "lazy";
           image.decoding = "async";
+          image.dataset.retryCount = "0";
+          image.onerror = () => {
+            const retries = Number(image.dataset.retryCount || 0);
+            if (retries < 1) {
+              image.dataset.retryCount = String(retries + 1);
+              setTimeout(() => { image.src = poster + (poster.includes("?") ? "&" : "?") + "retry=" + Date.now(); }, 700);
+            } else image.replaceWith(oldArt);
+          };
           image.src = poster;
-          image.onerror = () => image.replaceWith(oldArt);
           oldArt.replaceWith(image);
         }
       }
@@ -2703,10 +2715,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const name = posterSearchName(channel.name);
     if (!name) return;
     const cacheKey = type + "|" + name.toLocaleLowerCase("pt-BR");
-    if (Object.prototype.hasOwnProperty.call(libraryPosterCache, cacheKey)) {
-      if (libraryPosterCache[cacheKey]) channel.posterUrl = libraryPosterCache[cacheKey];
+    if (libraryPosterCache[cacheKey]) {
+      channel.posterUrl = libraryPosterCache[cacheKey];
       return;
     }
+    // Não conservar resultados vazios: o serviço pode voltar a responder depois.
     if (libraryPosterInFlight.has(cacheKey)) return;
     libraryPosterInFlight.add(cacheKey);
     try {
@@ -2716,9 +2729,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (!response.ok) throw new Error("TMDB HTTP " + response.status);
       const data = await response.json();
       const first = (data.results || []).find(item => item.poster_path);
-      libraryPosterCache[cacheKey] = first ? tmdbImage(first.poster_path) : "";
-      if (first) channel.posterUrl = libraryPosterCache[cacheKey];
-      try { localStorage.setItem("flavio-tv-library-poster-cache", JSON.stringify(libraryPosterCache)); } catch (_) {}
+      if (first) {
+        libraryPosterCache[cacheKey] = tmdbImage(first.poster_path);
+        channel.posterUrl = libraryPosterCache[cacheKey];
+        try { localStorage.setItem("flavio-tv-library-poster-cache", JSON.stringify(libraryPosterCache)); } catch (_) {}
+      } else {
+        delete libraryPosterCache[cacheKey];
+      }
     } catch (error) {
       console.warn("FLÁVIO TV: não foi possível buscar a capa de " + channel.name, error);
     } finally {
@@ -2751,8 +2768,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
             image.className = "channel-logo library-poster";
             image.alt = "Capa de " + (episode ? episode.seriesName : channel.name);
             image.loading = "lazy"; image.decoding = "async";
+            image.dataset.retryCount = "0";
+            image.onerror = () => {
+              const retries = Number(image.dataset.retryCount || 0);
+              if (retries < 1) {
+                image.dataset.retryCount = String(retries + 1);
+                setTimeout(() => { image.src = channel.posterUrl + (channel.posterUrl.includes("?") ? "&" : "?") + "retry=" + Date.now(); }, 700);
+              } else image.replaceWith(oldImage);
+            };
             image.src = channel.posterUrl;
-            image.onerror = () => image.replaceWith(oldImage);
             oldImage.replaceWith(image);
           }
           updatePlayerWelcome(items);

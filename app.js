@@ -160,9 +160,16 @@
     : Promise.reject(new Error("Camada de armazenamento não carregada"));
   let channels;
   try { channels = await readStoredChannels(); } catch (_) { channels = null; }
-  if (!channels) {
-    channels = load("flavio-tv-channels", []);
-    if (channels.length) writeStoredChannels(channels).catch(() => {});
+  // Um array vazio no IndexedDB não deve bloquear a recuperação do catálogo antigo.
+  // Isso evita iniciar a página sem canais quando a cópia localStorage ainda existe.
+  if (!Array.isArray(channels) || channels.length === 0) {
+    const legacyChannels = load("flavio-tv-channels", []);
+    if (Array.isArray(legacyChannels) && legacyChannels.length) {
+      channels = legacyChannels;
+      writeStoredChannels(channels).catch(() => {});
+    } else if (!Array.isArray(channels)) {
+      channels = [];
+    }
   }
   let quarantinedChannels = load("flavio-tv-quarantine", []);
   let favorites = new Set(load("flavio-tv-favorites", []));

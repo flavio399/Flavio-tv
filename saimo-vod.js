@@ -165,9 +165,40 @@
     }
     return out;
   }
+  function normalizeTitle(value) {
+    return String(value || "")
+      .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+      .replace(/\\s*\\(\\d{4}\\)\\s*$/, "")
+      .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  }
+
   async function movie(item) {
-    const list = await movies(item.letter);
-    return list.find(x => x.title === item.title) || null;
+    if (!bases.length) await index();
+    const wanted = normalizeTitle(item.title);
+    const wantedYear = String(item.year || "");
+    const matches = list => list.find(x =>
+      normalizeTitle(x.title) === wanted &&
+      (!wantedYear || !x.year || String(x.year) === wantedYear)
+    ) || list.find(x => normalizeTitle(x.title) === wanted) || null;
+
+    // Primeiro consulta a letra informada pelo índice de busca.
+    if (item.letter) {
+      const found = matches(await movies(item.letter));
+      if (found) return found;
+    }
+
+    // Se a letra/título do busca.txt divergir do arquivo de filmes,
+    // procura no índice completo antes de informar que não há fontes.
+    const counts = await index();
+    const letters = counts.filter(row => row.movies > 0).map(row => row.letter);
+    const catalogs = await Promise.all(letters.map(async letter => ({
+      letter, items: await movies(letter)
+    })));
+    for (const group of catalogs) {
+      const found = matches(group.items);
+      if (found) return found;
+    }
+    return null;
   }
   async function seriesItem(item) {
     const list = await series(item.letter);

@@ -3319,3 +3319,34 @@ body.library-view-active .player-promo-banner { display:block!important; }
 /* Ajuste de posição confirmado pela captura: esconder a arte da página inicial nas bibliotecas. */
 body.library-view-active #home-view { display:none!important; }
 body.library-view-active #live-view .player-section .player-promo-banner { display:block!important; }
+
+
+/* Layout definitivo VOD: player e banner à esquerda; catálogo à direita. */
+@media(min-width:901px){
+ body.library-view-active #home-view{display:none!important}
+ body.library-view-active #live-view.watch-layout:not([hidden]){
+  display:grid!important;
+  grid-template-columns:minmax(0,1.08fr) minmax(360px,.92fr)!important;
+  grid-template-rows:auto!important;align-items:start!important;gap:20px!important;
+ }
+ body.library-view-active #live-view.watch-layout:not([hidden])>.player-section{
+  grid-column:1!important;grid-row:1!important;order:0!important;
+  width:100%!important;min-width:0!important;margin:0!important;padding-top:0!important;
+ }
+ body.library-view-active #live-view.watch-layout:not([hidden])>.channels-section{
+  grid-column:2!important;grid-row:1!important;order:0!important;
+  width:100%!important;min-width:0!important;margin:0!important;
+ }
+ body.library-view-active #live-view.watch-layout:not([hidden])>.player-section .player-wrap{
+  width:100%!important;aspect-ratio:16/9!important;max-height:none!important;
+ }
+ body.library-view-active #live-view.watch-layout:not([hidden])>.player-section .player-promo-banner{
+  display:block!important;width:100%!important;margin:14px 0 18px!important;
+ }
+}
+@media(max-width:900px){
+ body.library-view-active #home-view{display:none!important}
+ body.library-view-active #live-view.watch-layout:not([hidden])>.player-section .player-promo-banner{
+  display:block!important;width:100%!important;margin:10px 0 16px!important;
+ }
+}

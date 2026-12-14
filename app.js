@@ -200,6 +200,9 @@
   let playbackStallAttempts = 0;
   let favoriteOnly = false;
   let channelMode = "all";
+  let saimoMovieItems = [];
+  let saimoSeriesItems = [];
+  let saimoVodLoading = false;
   let miniGuideOpen = false;
   const miniGuide = $("mini-channel-guide");
   const miniGuideList = $("mini-guide-list");
@@ -939,6 +942,150 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.empty.setAttribute("aria-label", title);
   }
 
+
+  async function loadSaimoVOD(kind) {
+    if (!window.FlavioSaimoVOD || saimoVodLoading) return;
+    saimoVodLoading = true;
+    try {
+      const items = await window.FlavioSaimoVOD.allItems(kind === "series");
+      if (kind === "series") saimoSeriesItems = items;
+      else saimoMovieItems = items;
+    } catch (error) {
+      console.warn("Catálogo SAIMO indisponível:", error);
+      els.status.textContent = "Não foi possível carregar o catálogo SAIMO.";
+      els.message.textContent = error?.message || "Verifique sua conexão.";
+    } finally {
+      saimoVodLoading = false;
+      render();
+    }
+  }
+
+  function saimoTitleCard(item, kind) {
+    const card = document.createElement("div");
+    card.className = "channel-card saimo-vod-card";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "channel-play-button";
+    const art = document.createElement("div");
+    art.className = "channel-logo channel-placeholder";
+    art.textContent = kind === "movie" ? "🎬" : "▣";
+    const info = document.createElement("div");
+    info.className = "channel-info";
+    const title = document.createElement("div");
+    title.className = "channel-name";
+    title.textContent = item.title + (item.year ? " (" + item.year + ")" : "");
+    const meta = document.createElement("div");
+    meta.className = "channel-meta";
+    meta.textContent = kind === "movie" ? "Filme • SAIMO" : "Série • SAIMO";
+    info.append(title, meta);
+    button.append(art, info);
+    button.addEventListener("click", () => kind === "movie" ? openSaimoMovie(item) : openSaimoSeries(item));
+    card.append(button);
+    return card;
+  }
+
+  async function openSaimoMovie(item) {
+    const dialog = $("catalog-detail-dialog"), body = $("catalog-detail-body");
+    if (!dialog || !body) return;
+    body.replaceChildren();
+    const heading = document.createElement("h2");
+    heading.textContent = item.title + (item.year ? " (" + item.year + ")" : "");
+    const status = document.createElement("p");
+    status.className = "detail-muted";
+    status.textContent = "Carregando fontes do filme...";
+    body.append(heading, status);
+    dialog.showModal();
+    try {
+      const movie = await window.FlavioSaimoVOD.movie(item);
+      if (!movie) throw new Error("Nenhuma fonte encontrada para este filme.");
+      const versions = Object.entries(movie.versions || {});
+      body.replaceChildren(heading);
+      const note = document.createElement("p");
+      note.className = "detail-facts";
+      note.textContent = versions.length + " versão(ões) disponível(is).";
+      body.append(note);
+      versions.forEach(([version, urls]) => {
+        const play = document.createElement("button");
+        play.type = "button";
+        play.className = "button button-primary";
+        play.textContent = "▶ Assistir " + version;
+        play.addEventListener("click", () => {
+          dialog.close();
+          const channel = {
+            id: "saimo-movie-" + item.letter + "-" + item.title + "-" + version,
+            name: item.title,
+            group: "Filmes",
+            contentType: "movie",
+            language: /leg/i.test(version) ? "leg" : "dub",
+            sources: urls.map(url => ({ url, sourceName: "SAIMO " + version }))
+          };
+          setView("library-movies");
+          playChannel(channel);
+        });
+        body.append(play);
+      });
+    } catch (error) {
+      status.textContent = error.message || "Falha ao carregar o filme.";
+    }
+  }
+
+  async function openSaimoSeries(item) {
+    const dialog = $("catalog-detail-dialog"), body = $("catalog-detail-body");
+    if (!dialog || !body) return;
+    body.replaceChildren();
+    const heading = document.createElement("h2");
+    heading.textContent = item.title + (item.year ? " (" + item.year + ")" : "");
+    const status = document.createElement("p");
+    status.className = "detail-muted";
+    status.textContent = "Carregando episódios...";
+    body.append(heading, status);
+    dialog.showModal();
+    try {
+      const series = await window.FlavioSaimoVOD.seriesItem(item);
+      if (!series) throw new Error("Dados da série não encontrados.");
+      const episodes = await window.FlavioSaimoVOD.episodes(item.letter, series);
+      body.replaceChildren(heading);
+      const seasons = [...new Set(episodes.map(ep => ep.season))].sort((a,b)=>a-b);
+      const select = document.createElement("select");
+      select.setAttribute("aria-label", "Escolher temporada");
+      seasons.forEach(n => select.add(new Option(n ? "Temporada " + n : "Especiais", String(n))));
+      const list = document.createElement("div");
+      list.className = "episode-list";
+      const draw = () => {
+        list.replaceChildren();
+        episodes.filter(ep => ep.season === Number(select.value)).forEach(ep => {
+          const row = document.createElement("article");
+          row.className = "episode-row";
+          const label = document.createElement("strong");
+          label.textContent = "T" + String(ep.season).padStart(2,"0") + "E" + String(ep.episode).padStart(2,"0") + " • " + ep.version;
+          const play = document.createElement("button");
+          play.type = "button";
+          play.className = "button button-primary";
+          play.textContent = "▶ Assistir";
+          play.addEventListener("click", () => {
+            dialog.close();
+            const channel = {
+              id: "saimo-series-" + item.letter + "-" + item.title + "-" + ep.season + "-" + ep.episode + "-" + ep.version,
+              name: item.title + " - T" + String(ep.season).padStart(2,"0") + "E" + String(ep.episode).padStart(2,"0"),
+              group: "Séries",
+              contentType: "series",
+              language: /leg/i.test(ep.version) ? "leg" : "dub",
+              sources: ep.urls.map(url => ({ url, sourceName: "SAIMO " + ep.version }))
+            };
+            setView("library-series");
+            playChannel(channel);
+          });
+          row.append(label, play);
+          list.append(row);
+        });
+      };
+      if (seasons.length) { body.append(select, list); select.addEventListener("change", draw); draw(); }
+      else status.textContent = "Nenhum episódio encontrado.";
+    } catch (error) {
+      status.textContent = error.message || "Falha ao carregar episódios.";
+    }
+  }
+
   function render() {
     const term = els.search.value.trim().toLocaleLowerCase("pt-BR");
     const category = els.category.value;
@@ -993,8 +1140,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const positions = new Map(channelOrder.map((id,index)=>[String(id),index]));
       visible.sort((a,b)=>(positions.get(String(a.id)) ?? Number.MAX_SAFE_INTEGER)-(positions.get(String(b.id)) ?? Number.MAX_SAFE_INTEGER) || byName(a,b));
     }
+    const remoteItems = channelMode === "movie" ? saimoMovieItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : channelMode === "series" ? saimoSeriesItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : [];
     const seriesGroups=channelMode==="series"?buildImportedSeriesGroups(visible):[];
-    const displayItems=channelMode==="series"?seriesGroups:visible;
+    const displayItems=channelMode==="series"?[...seriesGroups,...remoteItems]:channelMode==="movie"?[...visible,...remoteItems]:visible;
     els.count.textContent=channelMode==="series"?displayItems.length+" séries":visible.length+" canais";
     const sectionTitle=$("channel-section-title");
     if(sectionTitle)sectionTitle.textContent=channelMode==="radio"?"Estações de rádio":channelMode==="events"?"Eventos e esportes":channelMode==="movie"?"Filmes":channelMode==="series"?"Séries":favoriteOnly?"Meus Favoritos":"Canais";
@@ -1002,8 +1150,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if(!displayItems.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent=channels.length?(channelMode==="series"?"Nenhuma série com episódios T01E01 foi encontrada nesta lista.":"Nenhum canal corresponde aos filtros."):"Adicione uma lista M3U para carregar seus canais.";els.channels.append(empty);}
     else {
       const fragment=document.createDocumentFragment();
-      if(channelMode==="series") displayItems.forEach(series=>fragment.append(importedSeriesCard(series)));
-      else displayItems.forEach(channel=>fragment.append(channelCard(channel)));
+      if(channelMode==="series") displayItems.forEach(series=>fragment.append(series.letter ? saimoTitleCard(series,"series") : importedSeriesCard(series)));
+      else displayItems.forEach(channel=>fragment.append(channel.letter ? saimoTitleCard(channel,"movie") : channelCard(channel)));
       els.channels.append(fragment);
     }
     enrichLibraryPosters(visible,channelMode);
@@ -3018,6 +3166,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (mainHero) mainHero.hidden = true;
     $("settings-view").hidden = view !== "settings";
     document.querySelectorAll("[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));
+    if (view === "library-movies") loadSaimoVOD("movie");
+    if (view === "library-series") loadSaimoVOD("series");
     if (view === "favorites") {
       $("now-title").textContent = "Meus Favoritos";
       $("search").value = "";

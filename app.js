@@ -10,6 +10,19 @@
     globalHomeShortcuts.classList.add("global-shortcuts");
   }
 
+  // Menu da tela inicial: listener delegado registrado imediatamente,
+  // para funcionar mesmo se alguma inicialização posterior falhar.
+  document.addEventListener("click", event => {
+    const toggle = event.target.closest("#home-menu-toggle");
+    if (!toggle) return;
+    event.preventDefault();
+    const menu = document.getElementById("home-menu-drawer");
+    if (!menu) return;
+    menu.hidden = !menu.hidden;
+    toggle.setAttribute("aria-expanded", String(!menu.hidden));
+    toggle.setAttribute("aria-label", menu.hidden ? "Abrir menu" : "Fechar menu");
+  }, true);
+
   // Navegação principal registrada imediatamente, antes da inicialização assíncrona.
   // Evita que uma falha tardia ao carregar listas/catálogos deixe as abas sem clique.
   document.addEventListener("click", event => {
@@ -1515,12 +1528,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     homeMenuToggle.setAttribute("aria-expanded", "false");
     homeMenuToggle.setAttribute("aria-label", "Abrir menu");
   }
-  homeMenuToggle?.addEventListener("click", () => {
-    if (!homeMenu) return;
-    homeMenu.hidden = !homeMenu.hidden;
-    homeMenuToggle.setAttribute("aria-expanded", String(!homeMenu.hidden));
-    homeMenuToggle.setAttribute("aria-label", homeMenu.hidden ? "Abrir menu" : "Fechar menu");
-  });
+  // O clique do menu é tratado pelo listener delegado registrado no início do arquivo.
   homeMenu?.addEventListener("click", event => {
     const add = event.target.closest("#home-menu-add-list");
     if (add) { closeHomeMenu(); openDialog(); return; }

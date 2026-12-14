@@ -2787,3 +2787,13 @@ html.flavio-tv-mode body .main-nav .nav-tab {
     font-size:12px !important;
   }
 }
+
+
+/* Movimento sutil na arte principal da página inicial FLÁVIO TV. */
+#home-view .home-static-artwork{position:relative;isolation:isolate;overflow:hidden;border-radius:16px;animation:flavioArtworkFloat 6s ease-in-out infinite}
+#home-view .home-static-artwork img{position:relative;z-index:0;transform-origin:center;animation:flavioArtworkBreath 7s ease-in-out infinite;will-change:transform,filter}
+#home-view .home-static-artwork::after{content:"";position:absolute;z-index:1;top:-35%;left:-55%;width:34%;height:170%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.20),transparent);transform:skewX(-18deg);animation:flavioArtworkShine 8s ease-in-out infinite}
+@keyframes flavioArtworkFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes flavioArtworkBreath{0%,100%{filter:brightness(1) saturate(1);transform:scale(1)}50%{filter:brightness(1.08) saturate(1.08);transform:scale(1.012)}}
+@keyframes flavioArtworkShine{0%,55%{left:-55%;opacity:0}65%{opacity:1}85%,100%{left:125%;opacity:0}}
+@media(prefers-reduced-motion:reduce){#home-view .home-static-artwork,#home-view .home-static-artwork img,#home-view .home-static-artwork::after{animation:none!important;transform:none!important}}

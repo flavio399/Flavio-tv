@@ -2750,3 +2750,40 @@ html.flavio-tv-mode body .main-nav .nav-tab {
     overflow-wrap:anywhere !important;
   }
 }
+
+/* Compactar seletor de listas no PC sem reduzir a área clicável em excesso. */
+@media (min-width: 901px) {
+  #live-view .toolbar .list-filter-panel {
+    padding:8px !important;
+  }
+  #live-view .toolbar .list-filter-checkboxes {
+    max-height:160px !important;
+    gap:4px !important;
+  }
+  #live-view .toolbar .list-filter-checkboxes > label.list-filter-check-row {
+    min-height:30px !important;
+    padding:5px 8px !important;
+    gap:8px !important;
+    border-radius:7px !important;
+    font-size:11px !important;
+    line-height:1.2 !important;
+  }
+  #live-view .toolbar .list-filter-checkboxes > label.list-filter-check-row > input[type="checkbox"] {
+    flex-basis:15px !important;
+    width:15px !important;
+    height:15px !important;
+  }
+  #live-view .toolbar .list-filter-checkboxes > label.list-filter-check-row > span {
+    font-size:11px !important;
+    line-height:1.2 !important;
+  }
+  #live-view .toolbar .list-filter-summary {
+    margin:6px 0 !important;
+    font-size:10px !important;
+  }
+  #live-view .toolbar .list-filter-apply {
+    min-height:34px !important;
+    padding:7px 12px !important;
+    font-size:12px !important;
+  }
+}

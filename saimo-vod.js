@@ -139,5 +139,25 @@
     return parseEpisodes(await getText("series-" + file + "-" + item.part + ".txt"), item);
   }
 
-  window.FlavioSaimoVOD = Object.freeze({ index, movies, series, episodes, clearCache() { cache.clear(); bases = []; } });
+
+  async function allItems(isSeries) {
+    const text = await getText("busca.txt");
+    const out = [];
+    for (const line of text.replace(/^\\uFEFF/, "").split(/\\r?\\n/)) {
+      const fields = line.split("\\t");
+      if (fields.length < 3 || (fields[1] === "s") !== isSeries) continue;
+      const year = fields[3] || "";
+      out.push({ title: fields[0], letter: fields[2], year, part: 0, episodeCount: 0 });
+    }
+    return out;
+  }
+  async function movie(item) {
+    const list = await movies(item.letter);
+    return list.find(x => x.title === item.title) || null;
+  }
+  async function seriesItem(item) {
+    const list = await series(item.letter);
+    return list.find(x => x.title === item.title && (!item.year || x.year === item.year)) || null;
+  }
+  window.FlavioSaimoVOD = Object.freeze({ index, movies, series, episodes, allItems, movie, seriesItem, clearCache() { cache.clear(); bases = []; } });
 })();

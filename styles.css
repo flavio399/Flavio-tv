@@ -3427,3 +3427,24 @@ body.library-view-active #live-view .channels-section #channels .channel-meta{wh
  body.library-view-active #live-view .channels-section #channels img.library-poster,
  body.library-view-active #live-view .channels-section #channels .channel-placeholder{width:100%!important;height:auto!important;aspect-ratio:2/3!important;}
 }
+
+
+/* Mais altura para a lista lateral de Filmes e Séries, acompanhando a coluna do player. */
+body.library-view-active #live-view .channels-section #channels,
+body.library-view-active #live-view .channels-section #channels.channel-grid{
+  min-height:520px!important;
+  max-height:calc(100vh - 165px)!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  scrollbar-width:thin!important;
+}
+body.library-view-active #live-view .channels-section #channels>.channel-card{
+  min-height:88px!important;
+}
+@media(max-width:900px){
+  body.library-view-active #live-view .channels-section #channels,
+  body.library-view-active #live-view .channels-section #channels.channel-grid{
+    min-height:420px!important;
+    max-height:72vh!important;
+  }
+}

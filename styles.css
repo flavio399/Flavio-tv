@@ -3761,3 +3761,42 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     padding: 8px 7px 18px 0 !important;
   }
 }
+
+
+/* VOD — correção baseada na estrutura real: cabeçalho e filtros no topo,
+   lista ocupa todo o restante da coluna direita e rola internamente. */
+@media (min-width: 901px) {
+  body.library-view-active #live-view.watch-layout:not([hidden]) {
+    height: calc(100vh - 105px) !important;
+    min-height: 540px !important;
+    align-items: stretch !important;
+  }
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section {
+    display: flex !important;
+    flex-direction: column !important;
+    align-self: stretch !important;
+    height: calc(100vh - 150px) !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: hidden !important;
+  }
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > .section-heading,
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > .toolbar {
+    flex: 0 0 auto !important;
+  }
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > #channels {
+    display: flex !important;
+    flex: 1 1 0% !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    align-content: stretch !important;
+    gap: 10px !important;
+    padding: 8px 7px 18px 0 !important;
+  }
+}

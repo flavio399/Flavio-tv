@@ -3816,3 +3816,13 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     width:100%!important;
   }
 }
+
+/* Ajuste complementar VOD: respiro na lista e cards sem encolhimento. */
+body.library-view-active #live-view.watch-layout .channels-section #channels.channel-grid {
+  padding-top:12px!important;
+  padding-bottom:24px!important;
+  gap:10px!important;
+}
+body.library-view-active #live-view.watch-layout .channels-section #channels > .channel-card {
+  flex-shrink:0!important;
+}

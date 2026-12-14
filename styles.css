@@ -3602,9 +3602,22 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
 }
 
 
-/* Ajuste somente de largura: preservar a altura original do player e ampliar o catálogo. */
+/* Aumenta a área vertical rolável do catálogo; mantém proporção de largura e altura do player. */
 @media (min-width:651px) {
  body.library-view-active #live-view.watch-layout:not([hidden]) {
-   grid-template-columns:minmax(0,.88fr) minmax(340px,1.12fr)!important;
+   grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr)!important;
+   height:calc(100dvh - 78px)!important;
+   min-height:600px!important;
+ }
+ body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section {
+   height:calc(100dvh - 78px)!important;
+   min-height:560px!important;
+ }
+ body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > #channels {
+   flex:1 1 0!important;
+   height:auto!important;
+   min-height:0!important;
+   max-height:none!important;
+   overflow-y:auto!important;
  }
 }

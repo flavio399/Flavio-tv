@@ -3621,3 +3621,18 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
    overflow-y:auto!important;
  }
 }
+
+
+/* Lista VOD: ocupa o espaço livre abaixo dos filtros até perto do rodapé. */
+@media (min-width: 901px) {
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > #channels,
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > #channels.channel-grid {
+    display:flex!important;
+    height:calc(100dvh - 500px)!important;
+    min-height:360px!important;
+    max-height:none!important;
+    flex:0 0 auto!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+  }
+}

@@ -2797,3 +2797,10 @@ html.flavio-tv-mode body .main-nav .nav-tab {
 @keyframes flavioArtworkBreath{0%,100%{filter:brightness(1) saturate(1);transform:scale(1)}50%{filter:brightness(1.08) saturate(1.08);transform:scale(1.012)}}
 @keyframes flavioArtworkShine{0%,55%{left:-55%;opacity:0}65%{opacity:1}85%,100%{left:125%;opacity:0}}
 @media(prefers-reduced-motion:reduce){#home-view .home-static-artwork,#home-view .home-static-artwork img,#home-view .home-static-artwork::after{animation:none!important;transform:none!important}}
+
+/* Carrossel de imagens de filmes e séries na faixa principal da página inicial. */
+#home-view .home-static-artwork{position:relative;overflow:hidden}
+#home-view .home-static-artwork img{width:100%;height:auto;max-height:360px;object-fit:cover;transition:opacity .55s ease,filter .55s ease}
+#home-view .home-static-artwork img.is-changing{opacity:.18;filter:blur(2px)}
+#home-view .home-artwork-caption{position:absolute;left:22px;bottom:28px;z-index:3;padding:8px 13px;border-radius:8px;background:rgba(5,14,31,.78);border:1px solid rgba(100,180,255,.35);color:#fff;font-size:clamp(11px,2vw,15px);font-weight:900;letter-spacing:.08em;text-shadow:0 2px 8px #000}
+@media(max-width:600px){#home-view .home-static-artwork img{max-height:230px}#home-view .home-artwork-caption{left:16px;bottom:25px;padding:6px 9px;font-size:10px}}

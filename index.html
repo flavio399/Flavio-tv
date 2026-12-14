@@ -322,6 +322,8 @@
       <label for="proxy-url">Serviço intermediário CORS (opcional)</label><input id="proxy-url" type="url" placeholder="https://seu-worker.workers.dev"><p class="muted small">Configure um Worker próprio para importar URLs de servidores que não liberam CORS. O endereço fica salvo neste dispositivo.</p>
       <div class="or">ou selecione um arquivo .m3u, .m3u8 ou .txt</div>
       <button type="button" id="choose-list-file" class="button button-outline">📁 Selecionar arquivo do dispositivo</button><p id="selected-list-file" class="muted small" aria-live="polite">Nenhum arquivo selecionado.</p><input id="list-file" type="file" accept=".m3u,.m3u8,.txt,*/*">
+      <label for="list-raw-text">Ou cole o conteúdo da lista M3U/TXT direto aqui</label>
+      <textarea id="list-raw-text" rows="4" placeholder="#EXTM3U&#10;#EXTINF:-1,Canal Exemplo&#10;https://..."></textarea>
       <p class="muted small">Use somente listas próprias ou cujo acesso e reprodução você esteja autorizado a realizar. Use apenas fontes autorizadas. A importação por proxy não remove autenticação, DRM ou bloqueios do provedor.</p>
       <div class="dialog-actions"><button type="button" id="cancel-dialog" class="button button-outline">Cancelar</button><button type="submit" class="button button-primary">Importar lista</button></div>
       <p id="form-error" class="error" role="alert"></p>
@@ -367,7 +369,7 @@
   <script src="./platform.js?v=20261212-platform1"></script>
   <script src="./storage.js?v=20261212-storage1"></script>
   <script src="./lists.js?v=20261212-lists2"></script>
-  <script src="./app.js?v=20261214-filepicker3"></script>
+  <script src="./app.js?v=20261214-paste1"></script>
   <script src="./tv-remote.js?v=20261213-filepicker2"></script>
   <script>
     (() => {

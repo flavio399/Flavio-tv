@@ -2549,3 +2549,25 @@ html.flavio-tv-mode body .main-nav .nav-tab {
   #live-view .toolbar #list-filter option { padding: 7px 5px; }
   #live-view .toolbar .list-filter-apply { grid-column: 1 / -1; justify-self: end; min-width: 170px; }
 }
+
+/* Seletor de listas no desktop: lista visível com confirmação abaixo. */
+@media (min-width: 901px) {
+  #live-view .toolbar select#list-filter {
+    display: block !important;
+    height: 142px !important;
+    min-height: 142px !important;
+    max-height: 142px !important;
+    overflow-y: auto !important;
+    appearance: auto !important;
+    -webkit-appearance: listbox !important;
+  }
+  #live-view .toolbar #list-filter-apply:not([hidden]) {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    grid-column: 1 / -1 !important;
+    justify-self: end !important;
+    min-width: 180px !important;
+    margin-top: -6px !important;
+  }
+}

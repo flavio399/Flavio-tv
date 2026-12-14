@@ -3154,3 +3154,14 @@ body.library-view-active #live-view #channels .channel-name{
   grid-template-columns:repeat(2,minmax(0,1fr))!important;
  }
 }
+
+
+/* Descer o bloco de reprodução para alinhar visualmente com o catálogo lateral. */
+@media(min-width:901px){
+ body.library-view-active #live-view.watch-layout:not([hidden])>.player-section{
+  margin-top:76px!important;
+ }
+ body.library-view-active #live-view.watch-layout:not([hidden])>.player-section .section-heading{
+  margin-top:0!important;
+ }
+}

@@ -1419,14 +1419,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const originalSrc = mainImage.dataset.originalSrc || mainImage.src;
     mainImage.dataset.originalSrc = originalSrc;
     const showNext = () => {
-      // Usa também as capas locais já exibidas abaixo; não depende de chave TMDB.
-      const collectLocal = (id, label) => [...($(id)?.querySelectorAll("img") || [])]
-        .map(img => img.currentSrc || img.src)
-        .filter(src => /^https?:/i.test(src) && src !== originalSrc)
-        .slice(0, 8).map(src => ({src,label}));
+      // Busca diretamente no catálogo carregado; funciona mesmo com as prateleiras inferiores ocultas.
+      const collectCatalog = (type, label) => channels
+        .filter(item => item.contentType === type && !isAdultChannel(item))
+        .map(item => item.posterUrl || item.capa || item.logo || item.image || "")
+        .filter(src => /^https?:\/\//i.test(src) && src !== originalSrc)
+        .slice(0, 10).map(src => ({src,label}));
       const localSlides = [
-        ...collectLocal("home-movie-posters","FILMES • DESTAQUES"),
-        ...collectLocal("home-series-posters","SÉRIES • DESTAQUES")
+        ...collectCatalog("movie","FILMES • DESTAQUES"),
+        ...collectCatalog("series","SÉRIES • DESTAQUES")
       ];
       const unique = [...new Map([...homeArtworkSlides,...localSlides].map(slide => [slide.src,slide])).values()];
       const slides = [{src:originalSrc,label:"FLÁVIO TV • SEU ENTRETENIMENTO"}, ...unique];

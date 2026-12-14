@@ -3404,7 +3404,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         vodStack.className = "vod-player-stack";
       }
       // Reúne os três elementos na ordem exata: título, player e banner.
-      vodStack.append(playerHeading, vodPlayerWrap, promoBanner);
+      vodStack.append(playerHeading, promoBanner, vodPlayerWrap);
       playerSection.prepend(vodStack);
       promoBanner.hidden = false;
     }

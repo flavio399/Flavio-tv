@@ -1424,7 +1424,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
 
 
-  // Carrossel com cinco imagens fixas do catálogo; repete sempre na mesma ordem.
+  // Banner fixo da página inicial: mantém a arte original, sem carrossel.
   let homeArtworkTimer = null;
   let homeArtworkIndex = 0;
   let homeArtworkSlides = [];
@@ -1432,55 +1432,22 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const artwork = document.querySelector("#home-view .home-static-artwork");
     const mainImage = artwork?.querySelector(":scope > img");
     if (!artwork || !mainImage) return;
-    if (homeArtworkTimer) clearInterval(homeArtworkTimer);
+    if (homeArtworkTimer) {
+      clearInterval(homeArtworkTimer);
+      homeArtworkTimer = null;
+    }
     const originalSrc = mainImage.dataset.originalSrc || mainImage.src;
     mainImage.dataset.originalSrc = originalSrc;
-
-    const fixedItems = [
-      ...channels.filter(item => item.contentType === "movie" && !isAdultChannel(item)),
-      ...channels.filter(item => item.contentType === "series" && !isAdultChannel(item))
-    ].map(item => ({
-      src:item.posterUrl || item.capa || item.logo || item.image || "",
-      title:item.name || item.title || item.nome || "Destaque"
-    })).filter(item => /^https?:\/\//i.test(item.src) && item.src !== originalSrc);
-    homeArtworkSlides = [...new Map(fixedItems.map(item => [item.src,item])).values()].slice(0,5);
-
-    let caption = artwork.querySelector(".home-artwork-caption");
-    if (!caption) {
-      caption = document.createElement("span");
-      caption.className = "home-artwork-caption";
-      caption.setAttribute("aria-live", "polite");
-      artwork.append(caption);
-    }
-    let collage = artwork.querySelector(".home-artwork-collage");
-    if (collage) collage.hidden = true;
+    mainImage.src = originalSrc;
     mainImage.hidden = false;
-    mainImage.style.transition = "opacity .5s ease";
-    caption.hidden = true;
-    if (homeArtworkSlides.length < 2) return;
-
-    homeArtworkIndex = -1;
-    const showNext = () => {
-      homeArtworkIndex = (homeArtworkIndex + 1) % homeArtworkSlides.length;
-      const slide = homeArtworkSlides[homeArtworkIndex];
-      const preload = new Image();
-      preload.onload = () => {
-        mainImage.style.opacity = "0";
-        window.setTimeout(() => {
-          mainImage.src = slide.src;
-          mainImage.alt = slide.title;
-          mainImage.style.opacity = "1";
-          caption.textContent = slide.title.toUpperCase();
-          caption.hidden = false;
-        }, 220);
-      };
-      preload.onerror = () => {};
-      preload.src = slide.src;
-    };
-    showNext();
-    homeArtworkTimer = window.setInterval(() => {
-      if (!document.hidden && !$("home-view")?.hidden) showNext();
-    }, 5000);
+    mainImage.style.opacity = "1";
+    mainImage.alt = "Destaque FLÁVIO TV";
+    const collage = artwork.querySelector(".home-artwork-collage");
+    if (collage) collage.remove();
+    const caption = artwork.querySelector(".home-artwork-caption");
+    if (caption) caption.remove();
+    homeArtworkSlides = [];
+    homeArtworkIndex = 0;
   }
 
   let homeSeriesLoaded = false;

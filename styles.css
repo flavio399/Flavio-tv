@@ -2804,3 +2804,18 @@ html.flavio-tv-mode body .main-nav .nav-tab {
 #home-view .home-static-artwork img.is-changing{opacity:.18;filter:blur(2px)}
 #home-view .home-artwork-caption{position:absolute;left:22px;bottom:28px;z-index:3;padding:8px 13px;border-radius:8px;background:rgba(5,14,31,.78);border:1px solid rgba(100,180,255,.35);color:#fff;font-size:clamp(11px,2vw,15px);font-weight:900;letter-spacing:.08em;text-shadow:0 2px 8px #000}
 @media(max-width:600px){#home-view .home-static-artwork img{max-height:230px}#home-view .home-artwork-caption{left:16px;bottom:25px;padding:6px 9px;font-size:10px}}
+
+
+/* Carrossel panorâmico com mosaico de capas; preserva a largura estreita existente. */
+#home-view .home-static-artwork{position:relative;max-width:760px!important;width:100%!important;overflow:hidden}
+#home-view .home-static-artwork > img[hidden],
+#home-view .home-artwork-collage[hidden]{display:none!important}
+#home-view .home-artwork-collage{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;width:100%;aspect-ratio:3.15/1;overflow:hidden;border-radius:8px;background:#070d1b}
+#home-view .home-artwork-tile{min-width:0;min-height:0;overflow:hidden;position:relative}
+#home-view .home-artwork-tile img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 25%;filter:saturate(1.08)}
+#home-view .home-artwork-caption{position:absolute;left:18px;bottom:28px;z-index:2;padding:5px 10px;border-radius:5px;background:#06101dcc;color:#fff;font-size:12px;font-weight:800;letter-spacing:.5px}
+@media(max-width:767px){
+ #home-view .home-static-artwork{max-width:100%!important}
+ #home-view .home-artwork-collage{aspect-ratio:3/1;gap:2px}
+ #home-view .home-artwork-caption{left:16px;bottom:28px;font-size:10px}
+}

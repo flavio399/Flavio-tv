@@ -1186,7 +1186,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const byName = (a,b) => (a.name || a.title || "").localeCompare(b.name || b.title || "", "pt-BR", {sensitivity:"base"});
     const catalogYear = item => {
       const readYear = value => {
-        const match = String(value ?? "").match(/(?:^|\\D)((?:19|20)\\d{2})(?:\\D|$)/);
+        const match = String(value ?? "").match(/(?:^|\D)((?:19|20)\d{2})(?:\D|$)/);
         return match ? Number(match[1]) : 0;
       };
       const direct = readYear(item.releaseYear ?? item.year ?? item.releaseDate ?? item.firstAirDate ?? item.release_date);

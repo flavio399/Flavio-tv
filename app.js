@@ -1183,15 +1183,22 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         (!favoriteOnly || favorites.has(c.id)) && (!category || c.group === category) &&
         belongsToActiveLists(c) && belongsToSelectedList(c);
     });
-    const byName = (a,b) => (a.name || "").localeCompare(b.name || "", "pt-BR", {sensitivity:"base"});
-    if (catalogSort === "newest" && channelMode === "movie") {
-      const movieYear = item => {
-        const explicit = Number(item.releaseYear || item.year || String(item.releaseDate || "").slice(0,4));
-        if (Number.isFinite(explicit) && explicit >= 1900 && explicit <= 2099) return explicit;
-        const match = String(item.name || "").match(/(?:^|\D)((?:19|20)\d{2})(?:\D|$)/);
+    const byName = (a,b) => (a.name || a.title || "").localeCompare(b.name || b.title || "", "pt-BR", {sensitivity:"base"});
+    const catalogYear = item => {
+      const readYear = value => {
+        const match = String(value ?? "").match(/(?:^|\\D)((?:19|20)\\d{2})(?:\\D|$)/);
         return match ? Number(match[1]) : 0;
       };
-      visible.sort((a,b) => movieYear(b) - movieYear(a) || byName(a,b));
+      const direct = readYear(item.releaseYear ?? item.year ?? item.releaseDate ?? item.firstAirDate ?? item.release_date);
+      if (direct) return direct;
+      const episodeYears = (item.episodes || []).map(episode =>
+        readYear(episode.channel?.releaseYear ?? episode.channel?.year ?? episode.channel?.releaseDate ?? episode.channel?.name)
+      );
+      return Math.max(0, ...episodeYears, readYear(item.name || item.title));
+    };
+    const newestFirst = (a,b) => catalogYear(b) - catalogYear(a) || byName(a,b);
+    if (catalogSort === "newest" && (channelMode === "movie" || channelMode === "series")) {
+      visible.sort(newestFirst);
     } else if (catalogSort === "az") visible.sort(byName);
     else if (catalogSort === "za") visible.sort((a,b)=>byName(b,a));
     else if (catalogSort === "favorites") visible.sort((a,b)=>Number(favorites.has(b.id))-Number(favorites.has(a.id)) || byName(a,b));
@@ -1205,6 +1212,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const remoteItems = !showSaimo ? [] : channelMode === "movie" ? saimoMovieItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : channelMode === "series" ? saimoSeriesItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : [];
     const seriesGroups=channelMode==="series"?buildImportedSeriesGroups(visible):[];
     const displayItems=channelMode==="series"?[...seriesGroups,...remoteItems]:channelMode==="movie"?[...visible,...remoteItems]:visible;
+    // Ordena em conjunto os catálogos importados e SAIMO; itens sem ano ficam no final.
+    if (catalogSort === "newest" && (channelMode === "movie" || channelMode === "series")) displayItems.sort(newestFirst);
     els.count.textContent=channelMode==="series"?displayItems.length+" séries":visible.length+" canais";
     const sectionTitle=$("channel-section-title");
     if(sectionTitle)sectionTitle.textContent=channelMode==="radio"?"Estações de rádio":channelMode==="events"?"Eventos e esportes":channelMode==="movie"?"Filmes":channelMode==="series"?"Séries":favoriteOnly?"Meus Favoritos":"Canais";
@@ -3208,7 +3217,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       updateActiveChannelCard();
     }
     activeView = view;
-    if (view === "library-movies") { catalogSort = "newest"; if ($("catalog-sort")) $("catalog-sort").value = "newest"; save(); }
+    if (["movies","series","library-movies","library-series"].includes(view)) {
+      catalogSort = "newest";
+      if ($("catalog-sort")) $("catalog-sort").value = "newest";
+      save();
+    }
     const catalog = view==="movies" || view==="series";
     const playExtra = view === "play-extra";
     const live = view==="live" || view==="favorites" || view==="events" || view==="radio" || libraryView;

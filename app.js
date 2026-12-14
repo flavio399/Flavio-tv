@@ -177,6 +177,7 @@
   let hls = null;
   let dash = null;
   let currentChannelId = null;
+  let navigationChannels = [];
   let activeView = "home";
   let currentSourceIndex = 0;
   // Player flutuante: mantém o vídeo acessível enquanto a grade de canais é percorrida.
@@ -1221,6 +1222,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const positions = new Map(channelOrder.map((id,index)=>[String(id),index]));
       visible.sort((a,b)=>(positions.get(String(a.id)) ?? Number.MAX_SAFE_INTEGER)-(positions.get(String(b.id)) ?? Number.MAX_SAFE_INTEGER) || byName(a,b));
     }
+    navigationChannels = visible;
     const showSaimo = !selectedListIds.length || saimoSelected;
     const remoteItems = !showSaimo ? [] : channelMode === "movie" ? saimoMovieItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : channelMode === "series" ? saimoSeriesItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : [];
     const seriesGroups=channelMode==="series"?buildImportedSeriesGroups(visible):[];
@@ -2340,22 +2342,25 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   els.player.addEventListener("enterpictureinpicture", () => { pipButton.textContent = "⧉ Voltar do flutuante"; });
   els.player.addEventListener("leavepictureinpicture", () => { pipButton.textContent = "⧉ Tela flutuante"; });
   function updateChannelNavigation() {
-    const index = channels.findIndex(channel => channel.id === currentChannelId);
+    const list = navigationChannels.length ? navigationChannels : channels;
+    const index = list.findIndex(channel => channel.id === currentChannelId);
     const previous = $("previous-channel");
     const next = $("next-channel");
     const position = $("channel-position");
     previous.disabled = index <= 0;
-    next.disabled = index < 0 || index >= channels.length - 1;
-    position.textContent = index < 0 ? "Nenhum canal selecionado" : (index + 1) + " de " + channels.length;
+    next.disabled = index < 0 || index >= list.length - 1;
+    position.textContent = index < 0 ? "Nenhum canal selecionado" : (index + 1) + " de " + list.length;
     updateSourceButton();
   }
   $("previous-channel").addEventListener("click", () => {
-    const index = channels.findIndex(channel => channel.id === currentChannelId);
-    if (index > 0) playChannel(channels[index - 1]);
+    const list = navigationChannels.length ? navigationChannels : channels;
+    const index = list.findIndex(channel => channel.id === currentChannelId);
+    if (index > 0) playChannel(list[index - 1]);
   });
   $("next-channel").addEventListener("click", () => {
-    const index = channels.findIndex(channel => channel.id === currentChannelId);
-    if (index >= 0 && index < channels.length - 1) playChannel(channels[index + 1]);
+    const list = navigationChannels.length ? navigationChannels : channels;
+    const index = list.findIndex(channel => channel.id === currentChannelId);
+    if (index >= 0 && index < list.length - 1) playChannel(list[index + 1]);
   });
   let fullscreenControlsTimer = null;
   const isPlayerFullscreen = () => document.fullscreenElement === playerWrap || playerWrap.matches(":fullscreen") || playerWrap.matches(":-webkit-full-screen");

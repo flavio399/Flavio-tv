@@ -370,28 +370,7 @@
   <script src="./storage.js?v=20261212-storage1"></script>
   <script src="./lists.js?v=20261212-lists2"></script>
   <script src="./saimo-vod.js?v=20261214-vod4"></script>
-  <script src="./app.js?v=20261214-tabspeed1"></script>
+  <script src="./app.js?v=20261214-tabspeed2"></script>
   <script src="./tv-remote.js?v=20261213-filepicker2"></script>
-  <script>
-    (() => {
-      const tab = document.querySelector('.main-nav [data-view="megaflix"]');
-      if (!tab) return;
-      tab.addEventListener("click", () => {
-        const sections = ["home-view", "live-view", "catalog-view", "play-extra-view", "services-view", "settings-view"];
-        sections.forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.hidden = true;
-        });
-        const hero = document.querySelector("main > .hero");
-        if (hero) hero.hidden = true;
-        const target = document.getElementById("megaflix-view");
-        if (target) target.hidden = false;
-        document.querySelectorAll(".main-nav [data-view]").forEach(item => {
-          item.classList.toggle("active", item === tab);
-        });
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      });
-    })();
-  </script>
 </body>
 </html>

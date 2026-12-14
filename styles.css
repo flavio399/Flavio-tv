@@ -3957,9 +3957,9 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     flex-direction: column !important;
     flex-wrap: nowrap !important;
     width: 100% !important;
-    height: clamp(480px, 62vh, 760px) !important;
-    min-height: 480px !important;
-    max-height: 760px !important;
+    height: 700px !important;
+    min-height: 700px !important;
+    max-height: none !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
     align-content: stretch !important;

@@ -1,5 +1,5 @@
-const CACHE = "flavio-tv-shell-v224";
-const FILES = ["./", "./index.html", "./styles.css", "./app.js", "./tv-remote.js", "./platform.js", "./storage.js", "./lists.js", "./manifest.webmanifest", "./icons/flavio-tv.svg"];
+const CACHE = "flavio-tv-shell-v225";
+const FILES = ["./", "./index.html", "./styles.css", "./app.js", "./tv-remote.js", "./platform.js", "./storage.js", "./lists.js", "./manifest.webmanifest", "./icons/flavio-tv.svg", "./assets/banner-entretenimento.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil(

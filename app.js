@@ -1424,7 +1424,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
 
 
-  // Banner fixo: força a arte original definida no HTML e remove qualquer resíduo do carrossel.
+  // Carrossel automático com cinco imagens fixas do catálogo, em um único banner panorâmico.
   let homeArtworkTimer = null;
   let homeArtworkIndex = 0;
   let homeArtworkSlides = [];
@@ -1433,17 +1433,68 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const mainImage = artwork?.querySelector(":scope > img");
     if (!artwork || !mainImage) return;
     if (homeArtworkTimer) { clearInterval(homeArtworkTimer); homeArtworkTimer = null; }
-    const fixedArtworkUrl = "https://gcdn.picsart.com/picsart-mcp/363d3f03-9a4d-412c-87d9-6c866a852b73.png";
-    mainImage.dataset.originalSrc = fixedArtworkUrl;
-    if (mainImage.getAttribute("src") !== fixedArtworkUrl) mainImage.setAttribute("src", fixedArtworkUrl);
-    mainImage.hidden = false;
-    mainImage.removeAttribute("style");
-    mainImage.classList.remove("is-changing");
-    mainImage.alt = "Destaques FLÁVIO TV";
+
+    const originalSrc = mainImage.dataset.originalSrc || mainImage.src;
+    mainImage.dataset.originalSrc = originalSrc;
     artwork.querySelector(".home-artwork-collage")?.remove();
-    artwork.querySelector(".home-artwork-caption")?.remove();
-    homeArtworkSlides = [];
-    homeArtworkIndex = 0;
+
+    const localItems = [
+      ...channels.filter(item => item.contentType === "movie" && !isAdultChannel(item)),
+      ...channels.filter(item => item.contentType === "series" && !isAdultChannel(item))
+    ].map(item => ({
+      src:item.backdropUrl || item.backdrop || item.posterUrl || item.capa || item.image || "",
+      title:item.name || item.title || item.nome || "Destaque"
+    })).filter(item => /^https?:\/\//i.test(item.src) && item.src !== originalSrc);
+
+    const remoteItems = homeArtworkSlides.map(item => ({
+      src:item.src, title:item.label || "Destaque"
+    })).filter(item => /^https?:\/\//i.test(item.src) && item.src !== originalSrc);
+
+    const unique = [...new Map([...remoteItems,...localItems].map(item => [item.src,item])).values()];
+    homeArtworkSlides = unique.slice(0,5);
+    if (!homeArtworkSlides.length) {
+      mainImage.src = originalSrc;
+      mainImage.hidden = false;
+      return;
+    }
+
+    let caption = artwork.querySelector(".home-artwork-caption");
+    if (!caption) {
+      caption = document.createElement("span");
+      caption.className = "home-artwork-caption";
+      caption.setAttribute("aria-live","polite");
+      artwork.append(caption);
+    }
+    mainImage.hidden = false;
+    mainImage.style.transition = "opacity .45s ease";
+    mainImage.style.opacity = "1";
+    homeArtworkIndex = -1;
+
+    const showNext = () => {
+      homeArtworkIndex = (homeArtworkIndex + 1) % homeArtworkSlides.length;
+      const slide = homeArtworkSlides[homeArtworkIndex];
+      const preload = new Image();
+      preload.onload = () => {
+        mainImage.style.opacity = "0";
+        window.setTimeout(() => {
+          mainImage.src = slide.src;
+          mainImage.alt = slide.title;
+          mainImage.style.opacity = "1";
+          caption.textContent = slide.title.toUpperCase();
+          caption.hidden = false;
+        },220);
+      };
+      preload.onerror = () => {
+        // Se uma capa falhar, avança para a próxima da sequência fixa.
+        if (homeArtworkSlides.length > 1) showNext();
+      };
+      preload.src = slide.src;
+    };
+
+    showNext();
+    homeArtworkTimer = window.setInterval(() => {
+      if (!document.hidden && !$("home-view")?.hidden) showNext();
+    },5000);
   }
 
   let homeSeriesLoaded = false;

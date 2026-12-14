@@ -3681,3 +3681,47 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     overscroll-behavior:contain!important;
   }
 }
+
+
+/* Aplicação do modelo flexível enviado: coluna direita com filtros fixos e lista ocupando o restante. */
+@media (min-width: 901px) {
+  html body.library-view-active #live-view.watch-layout:not([hidden]) {
+    height:calc(100vh - 130px)!important;
+    min-height:0!important;
+    grid-template-rows:minmax(0,1fr)!important;
+    align-items:stretch!important;
+  }
+  html body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section {
+    display:flex!important;
+    flex-direction:column!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow:hidden!important;
+    align-self:stretch!important;
+  }
+  html body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section > .section-heading,
+  html body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section > .toolbar {
+    flex:0 0 auto!important;
+  }
+  html body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section > #channels,
+  html body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section > #channels.channel-grid {
+    display:flex!important;
+    flex:1 1 0!important;
+    flex-direction:column!important;
+    flex-wrap:nowrap!important;
+    width:100%!important;
+    height:0!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+    gap:8px!important;
+    padding:2px 8px 20px 0!important;
+    overscroll-behavior:contain!important;
+  }
+  html body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section > #channels > * {
+    flex:0 0 auto!important;
+    width:100%!important;
+  }
+}

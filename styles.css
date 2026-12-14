@@ -3373,3 +3373,57 @@ body.library-view-active #live-view #vod-player-stack>#player-wrap{order:2!impor
 body.library-view-active #live-view #channels .channel-name{display:block!important;-webkit-line-clamp:unset!important;-webkit-box-orient:initial!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;word-break:normal!important;max-width:100%!important;height:auto!important;max-height:none!important;line-height:1.35!important;font-size:14px!important;}
 body.library-view-active #live-view #channels .channel-info{min-width:0!important;width:100%!important;overflow:visible!important;}
 body.library-view-active #live-view #channels .channel-card{height:auto!important;min-height:0!important;overflow:visible!important;}
+
+
+/* Layout VOD baseado na referência aprovada: banner, player e capas à esquerda; programação à direita. */
+body.library-view-active #live-view.watch-layout:not([hidden]){margin:18px 0 36px!important;gap:22px!important;grid-template-columns:minmax(0,1.9fr) minmax(330px,.95fr)!important;align-items:start!important;}
+body.library-view-active #live-view #vod-player-stack{display:flex!important;flex-direction:column!important;gap:12px!important;width:100%!important;}
+body.library-view-active #live-view #vod-player-stack>.player-promo-banner{order:0!important;margin:0 0 2px!important;}
+body.library-view-active #live-view #vod-player-stack>.section-heading{order:1!important;margin:0!important;min-height:0!important;}
+body.library-view-active #live-view #vod-player-stack>#player-wrap{order:2!important;aspect-ratio:16/9!important;width:100%!important;max-height:none!important;}
+body.library-view-active #live-view .player-section>.channel-navigation,
+body.library-view-active #live-view .player-section>.player-actions,
+body.library-view-active #live-view .player-section>#player-message,
+body.library-view-active #live-view .player-section>.live-dashboard{display:none!important;}
+body.library-view-active #live-view .channels-section>.public-playlists-panel,
+body.library-view-active #live-view .channels-section>.category-actions,
+body.library-view-active #live-view .channels-section>#export-m3u-status,
+body.library-view-active #live-view .channels-section>#quarantine-panel{display:none!important;}
+body.library-view-active #live-view .channels-section>.section-heading{align-items:center!important;margin:0 0 12px!important;}
+body.library-view-active #live-view .channels-section .eyebrow{color:#12d8d2!important;font-size:13px!important;letter-spacing:.04em!important;}
+body.library-view-active #live-view .channels-section .section-heading h2{font-size:28px!important;}
+body.library-view-active #live-view .channels-section .toolbar{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:9px!important;margin:0 0 14px!important;}
+body.library-view-active #live-view .channels-section .toolbar input,
+body.library-view-active #live-view .channels-section .toolbar select{grid-column:auto!important;min-height:48px!important;border:1px solid #315b82!important;border-radius:13px!important;background:#061426!important;}
+body.library-view-active #live-view .channels-section #channels,
+body.library-view-active #live-view .channels-section #channels.channel-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:9px!important;max-height:560px!important;overflow-y:auto!important;padding:2px 5px 2px 0!important;align-content:start!important;}
+body.library-view-active #live-view .channels-section #channels>.channel-card{display:flex!important;min-height:78px!important;flex-direction:row!important;align-items:center!important;padding:9px!important;border-radius:13px!important;background:#061426!important;border:1px solid rgba(40,104,164,.28)!important;}
+body.library-view-active #live-view .channels-section #channels .channel-play-button{display:flex!important;flex-direction:row!important;align-items:center!important;gap:12px!important;width:100%!important;min-width:0!important;text-align:left!important;background:transparent!important;border:0!important;color:inherit!important;}
+body.library-view-active #live-view .channels-section #channels img.library-poster,
+body.library-view-active #live-view .channels-section #channels .channel-placeholder{width:68px!important;height:68px!important;min-width:68px!important;min-height:68px!important;aspect-ratio:1!important;object-fit:cover!important;border-radius:10px!important;}
+body.library-view-active #live-view .channels-section #channels .channel-name{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;font-size:16px!important;line-height:1.25!important;}
+body.library-view-active #live-view .channels-section #channels .channel-meta{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;margin-top:4px!important;}
+.vod-featured-shelf{margin:14px 0 0!important;min-width:0!important;}
+.vod-featured-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px!important;}
+.vod-featured-heading h3{margin:0!important;font-size:23px!important;color:#f7f9ff!important;}
+.vod-featured-heading span{border:1px solid #315b82;border-radius:20px;padding:7px 12px;font-size:12px;color:#eaf4ff;}
+.vod-featured-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;overflow:visible!important;}
+.vod-featured-card{display:flex;flex-direction:column;gap:7px;min-width:0;padding:0;border:1px solid #254a70;border-radius:13px;overflow:hidden;background:#061426;color:#fff;text-align:left;cursor:pointer;}
+.vod-featured-card img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;background:#10233a;}
+.vod-featured-card img.poster-missing{visibility:hidden;}
+.vod-featured-card span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding:0 7px 8px;font-size:12px;line-height:1.25;font-weight:700;min-height:38px;}
+@media(max-width:900px){
+ body.library-view-active #live-view.watch-layout:not([hidden]){display:flex!important;flex-direction:column!important;gap:18px!important;}
+ body.library-view-active #live-view.watch-layout:not([hidden])>.player-section,
+ body.library-view-active #live-view.watch-layout:not([hidden])>.channels-section{width:100%!important;}
+ body.library-view-active #live-view .channels-section #channels{max-height:460px!important;}
+}
+@media(max-width:560px){
+ .vod-featured-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+ .vod-featured-heading h3{font-size:19px!important;}
+ body.library-view-active #live-view .channels-section #channels{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+ body.library-view-active #live-view .channels-section #channels>.channel-card{flex-direction:column!important;align-items:stretch!important;}
+ body.library-view-active #live-view .channels-section #channels .channel-play-button{flex-direction:column!important;align-items:stretch!important;}
+ body.library-view-active #live-view .channels-section #channels img.library-poster,
+ body.library-view-active #live-view .channels-section #channels .channel-placeholder{width:100%!important;height:auto!important;aspect-ratio:2/3!important;}
+}

@@ -1400,15 +1400,25 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
 
 
-  // Carrossel exclusivo do banner panorâmico superior; não altera as capas abaixo.
+  // Carrossel panorâmico: compõe faixas horizontais com capas do catálogo, sem tocar nas prateleiras.
   let homeArtworkTimer = null;
   let homeArtworkIndex = 0;
   let homeArtworkSlides = [];
   function startHomeArtworkCarousel() {
     const artwork = document.querySelector("#home-view .home-static-artwork");
-    const mainImage = artwork?.querySelector("img");
+    const mainImage = artwork?.querySelector(":scope > img");
     if (!artwork || !mainImage) return;
     if (homeArtworkTimer) clearInterval(homeArtworkTimer);
+    const originalSrc = mainImage.dataset.originalSrc || mainImage.src;
+    mainImage.dataset.originalSrc = originalSrc;
+
+    let collage = artwork.querySelector(".home-artwork-collage");
+    if (!collage) {
+      collage = document.createElement("div");
+      collage.className = "home-artwork-collage";
+      collage.setAttribute("aria-label", "Destaques panorâmicos");
+      artwork.append(collage);
+    }
     let caption = artwork.querySelector(".home-artwork-caption");
     if (!caption) {
       caption = document.createElement("span");
@@ -1416,42 +1426,60 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       caption.setAttribute("aria-live", "polite");
       artwork.append(caption);
     }
-    const originalSrc = mainImage.dataset.originalSrc || mainImage.src;
-    mainImage.dataset.originalSrc = originalSrc;
-    const showNext = () => {
-      // Busca diretamente no catálogo carregado; funciona mesmo com as prateleiras inferiores ocultas.
-      const collectCatalog = (type, label) => channels
-        .filter(item => item.contentType === type && !isAdultChannel(item))
-        .map(item => item.posterUrl || item.capa || item.logo || item.image || "")
-        .filter(src => /^https?:\/\//i.test(src) && src !== originalSrc)
-        .slice(0, 10).map(src => ({src,label}));
-      const localSlides = [
-        ...collectCatalog("movie","FILMES • DESTAQUES"),
-        ...collectCatalog("series","SÉRIES • DESTAQUES")
-      ];
-      const unique = [...new Map([...homeArtworkSlides,...localSlides].map(slide => [slide.src,slide])).values()];
-      const slides = [{src:originalSrc,label:"FLÁVIO TV • SEU ENTRETENIMENTO"}, ...unique];
-      if (slides.length < 2) return;
+
+    const catalogImages = type => channels
+      .filter(item => item.contentType === type && !isAdultChannel(item))
+      .map(item => ({src:item.posterUrl || item.capa || item.logo || item.image || "", title:item.name || item.title || ""}))
+      .filter(item => /^https?:\/\//i.test(item.src) && item.src !== originalSrc);
+    const makeSlide = (type, label) => {
+      const items = catalogImages(type);
+      if (!items.length) return null;
+      const offset = type === "movie" ? 0 : 3;
+      const rotated = items.slice(offset).concat(items.slice(0, offset));
+      return {label,items:rotated.slice(0,5)};
+    };
+    const slides = [
+      {label:"FLÁVIO TV • ENTRETENIMENTO", original:true},
+      makeSlide("movie","FILMES • DESTAQUES"),
+      makeSlide("series","SÉRIES • DESTAQUES")
+    ].filter(Boolean);
+    if (slides.length < 2) return;
+
+    const showSlide = () => {
       homeArtworkIndex = (homeArtworkIndex + 1) % slides.length;
       const slide = slides[homeArtworkIndex];
-      if (mainImage.src !== slide.src) {
-        mainImage.classList.add("is-changing");
-        const preload = new Image();
-        preload.onload = () => {
-          mainImage.src = slide.src;
-          mainImage.classList.remove("is-changing");
-        };
-        preload.onerror = () => mainImage.classList.remove("is-changing");
-        preload.src = slide.src;
+      collage.replaceChildren();
+      if (slide.original) {
+        collage.hidden = true;
+        mainImage.hidden = false;
+        caption.hidden = true;
+        return;
       }
+      mainImage.hidden = true;
+      collage.hidden = false;
+      slide.items.forEach((item,index) => {
+        const tile = document.createElement("div");
+        tile.className = "home-artwork-tile";
+        const image = document.createElement("img");
+        image.src = item.src;
+        image.alt = item.title || "";
+        image.loading = "eager";
+        image.decoding = "async";
+        image.onerror = () => tile.remove();
+        tile.append(image);
+        collage.append(tile);
+      });
       caption.textContent = slide.label;
-      caption.hidden = homeArtworkIndex === 0;
+      caption.hidden = false;
     };
+
+    collage.hidden = true;
+    mainImage.hidden = false;
     caption.textContent = "";
     caption.hidden = true;
     homeArtworkIndex = 0;
     homeArtworkTimer = window.setInterval(() => {
-      if (!document.hidden && !$("home-view")?.hidden) showNext();
+      if (!document.hidden && !$("home-view")?.hidden) showSlide();
     }, 5000);
   }
 

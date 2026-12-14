@@ -1029,34 +1029,37 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (!key) return;
     const candidates = items.filter(item => !item.posterUrl);
     let cursor = 0;
-    await Promise.all(Array.from({length:3}, async () => {
+    // Quatro consultas simultâneas aceleram a primeira carga sem disparar dezenas de pedidos de uma vez.
+    await Promise.all(Array.from({length:4}, async () => {
       while (cursor < candidates.length) {
         const item = candidates[cursor++];
         const cacheKey = "saimo-v2|" + kind + "|" + item.title.toLocaleLowerCase("pt-BR");
         let poster = libraryPosterCache[cacheKey] || "";
-        // Cache vazio não é definitivo: falhas temporárias do TMDB devem ser consultadas novamente.
+        // Prioriza uma busca em português; só tenta nome simplificado/inglês se não houver capa.
         if (!poster) {
           const queries = [...new Set([item.title, posterSearchName(item.title)].filter(Boolean))];
-          for (const language of ["pt-BR", "en-US"]) {
-            for (const query of queries) {
-              try {
-                const endpoint = "https://api.themoviedb.org/3/search/" +
-                  (kind === "movie" ? "movie" : "tv") +
-                  "?api_key=" + encodeURIComponent(key) +
-                  "&language=" + language + "&include_adult=false&query=" + encodeURIComponent(query);
-                const response = await fetch(endpoint);
-                if (!response.ok) continue;
-                const data = await response.json();
-                const match = (data.results || []).find(result => result.poster_path);
-                if (match) {
-                  poster = tmdbImage(match.poster_path);
-                  break;
-                }
-              } catch (error) {
-                console.warn("Falha ao buscar capa SAIMO:", item.title, error);
+          const searches = [
+            {language:"pt-BR", query:queries[0]},
+            ...(queries[1] ? [{language:"pt-BR", query:queries[1]}] : []),
+            {language:"en-US", query:queries[0]}
+          ];
+          for (const search of searches) {
+            try {
+              const endpoint = "https://api.themoviedb.org/3/search/" +
+                (kind === "movie" ? "movie" : "tv") +
+                "?api_key=" + encodeURIComponent(key) +
+                "&language=" + search.language + "&include_adult=false&query=" + encodeURIComponent(search.query);
+              const response = await fetch(endpoint);
+              if (!response.ok) continue;
+              const data = await response.json();
+              const match = (data.results || []).find(result => result.poster_path);
+              if (match) {
+                poster = tmdbImage(match.poster_path);
+                break;
               }
+            } catch (error) {
+              console.warn("Falha ao buscar capa SAIMO:", item.title, error);
             }
-            if (poster) break;
           }
           if (poster) {
             libraryPosterCache[cacheKey] = poster;
@@ -2750,7 +2753,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const run = ++libraryPosterRun;
     const candidates = items.filter(channel => !channel.posterUrl && channel.contentType === type);
     let cursor = 0;
-    const workers = Array.from({length:3}, async () => {
+    const workers = Array.from({length:4}, async () => {
       while (cursor < candidates.length) {
         const channel = candidates[cursor++];
         await lookupLibraryPoster(channel, type, key);

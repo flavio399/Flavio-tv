@@ -3165,3 +3165,35 @@ body.library-view-active #live-view #channels .channel-name{
   margin-top:0!important;
  }
 }
+
+/* FLÁVIO TV — integração visual do player com o catálogo de Filmes e Séries. */
+@media(min-width:901px){
+  body.library-view-active #live-view.watch-layout:not([hidden]){
+    gap:14px!important;
+    align-items:start!important;
+  }
+  body.library-view-active #live-view.watch-layout:not([hidden])>.player-section{
+    margin-top:0!important;
+    padding-top:0!important;
+  }
+  body.library-view-active #live-view.watch-layout:not([hidden])>.player-section .section-heading,
+  body.library-view-active #live-view.watch-layout:not([hidden])>.channels-section .section-heading{
+    margin-top:0!important;
+    min-height:58px!important;
+    display:flex!important;
+    align-items:center!important;
+  }
+  body.library-view-active #live-view.watch-layout:not([hidden])>.player-section .player-wrap{
+    margin-top:0!important;
+    border-radius:14px!important;
+    overflow:hidden!important;
+    border:1px solid rgba(91,163,220,.24)!important;
+    box-shadow:0 10px 28px rgba(0,0,0,.22)!important;
+  }
+  body.library-view-active #live-view.watch-layout:not([hidden])>.channels-section{
+    min-width:0!important;
+  }
+  body.library-view-active #live-view .channels-section #channels{
+    margin-top:0!important;
+  }
+}

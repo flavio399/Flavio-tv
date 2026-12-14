@@ -3078,3 +3078,79 @@ body.library-view-active #live-view #channels .channel-name{
  body.library-view-active #live-view #channels,
  body.library-view-active #live-view #channels.channel-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+
+
+/* Filmes e Séries importados: mesmo layout lado a lado do player e catálogo do desktop Ao Vivo. */
+@media(min-width:901px){
+ body.library-view-active #live-view.watch-layout:not([hidden]){
+  display:grid!important;
+  grid-template-columns:minmax(0,1.08fr) minmax(360px,.92fr)!important;
+  grid-template-rows:auto!important;
+  align-items:start!important;
+  gap:20px!important;
+ }
+ body.library-view-active #live-view.watch-layout:not([hidden])>.player-section{
+  grid-column:1!important;grid-row:1!important;order:0!important;
+  width:100%!important;min-width:0!important;margin:0!important;
+ }
+ body.library-view-active #live-view.watch-layout:not([hidden])>.channels-section{
+  grid-column:2!important;grid-row:1!important;order:0!important;
+  width:100%!important;min-width:0!important;margin:0!important;
+ }
+ body.library-view-active #live-view .channels-section #channels,
+ body.library-view-active #live-view .channels-section #channels.channel-grid{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;max-height:590px!important;height:auto!important;
+  overflow-y:auto!important;overflow-x:hidden!important;align-content:start!important;
+  gap:10px!important;padding:2px 5px 2px 0!important;
+ }
+ body.library-view-active #live-view .channels-section #channels>.channel-card,
+ body.library-view-active #live-view .channels-section #channels>.saimo-vod-card{
+  display:flex!important;flex-direction:row!important;align-items:center!important;
+  min-width:0!important;width:auto!important;height:auto!important;min-height:92px!important;
+  padding:8px!important;gap:8px!important;
+ }
+ body.library-view-active #live-view .channels-section #channels .channel-play-button{
+  display:flex!important;flex-direction:row!important;align-items:center!important;
+  min-width:0!important;width:100%!important;min-height:72px!important;gap:8px!important;
+ }
+ body.library-view-active #live-view .channels-section #channels img.library-poster{
+  flex:0 0 58px!important;width:58px!important;height:84px!important;
+  min-width:58px!important;min-height:84px!important;aspect-ratio:auto!important;
+  object-fit:cover!important;
+ }
+ body.library-view-active #live-view .channels-section #channels .channel-placeholder{
+  flex:0 0 58px!important;width:58px!important;height:84px!important;
+  min-width:58px!important;min-height:84px!important;aspect-ratio:auto!important;
+ }
+}
+@media(max-width:900px){
+ body.library-view-active #live-view.watch-layout:not([hidden]){
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:16px!important;
+ }
+ body.library-view-active #live-view.watch-layout:not([hidden])>.player-section{order:1!important;width:100%!important}
+ body.library-view-active #live-view.watch-layout:not([hidden])>.channels-section{order:2!important;width:100%!important}
+ body.library-view-active #live-view .channels-section #channels,
+ body.library-view-active #live-view .channels-section #channels.channel-grid{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  max-height:none!important;height:auto!important;overflow:visible!important;gap:8px!important;
+ }
+ body.library-view-active #live-view .channels-section #channels>.channel-card,
+ body.library-view-active #live-view .channels-section #channels>.saimo-vod-card{
+  display:flex!important;flex-direction:column!important;min-width:0!important;padding:7px!important;
+ }
+ body.library-view-active #live-view .channels-section #channels .channel-play-button{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;min-width:0!important;
+ }
+ body.library-view-active #live-view .channels-section #channels img.library-poster,
+ body.library-view-active #live-view .channels-section #channels .channel-placeholder{
+  width:100%!important;height:auto!important;min-width:0!important;min-height:0!important;
+  aspect-ratio:2/3!important;object-fit:cover!important;
+ }
+}
+@media(max-width:420px){
+ body.library-view-active #live-view .channels-section #channels,
+ body.library-view-active #live-view .channels-section #channels.channel-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ }
+}

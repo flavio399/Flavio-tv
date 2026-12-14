@@ -1718,11 +1718,21 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   function updateActiveChannelCard() {
     if (!els.channels) return;
     const activeId = currentChannelId == null ? "" : String(currentChannelId);
+    let activeCard = null;
     els.channels.querySelectorAll(".channel-card[data-channel-id]").forEach(card => {
       const active = !!activeId && card.dataset.channelId === activeId;
       card.classList.toggle("active", active);
       const play = card.querySelector(".channel-play-button");
       if (play) play.setAttribute("aria-current", active ? "true" : "false");
+      if (active) activeCard = card;
+    });
+    // Ao trocar de canal, acompanha o item selecionado dentro do painel do catálogo,
+    // trazendo-o para o topo sem deslocar a página nem o player ao lado.
+    if (activeCard) requestAnimationFrame(() => {
+      const panelRect = els.channels.getBoundingClientRect();
+      const cardRect = activeCard.getBoundingClientRect();
+      const nextTop = els.channels.scrollTop + cardRect.top - panelRect.top - 4;
+      els.channels.scrollTo({ top: Math.max(0, nextTop), behavior: "smooth" });
     });
   }
   function openImportedMoviePreview(channel) {

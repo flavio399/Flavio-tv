@@ -969,6 +969,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const art = document.createElement("div");
     art.className = "channel-logo channel-placeholder";
     art.textContent = kind === "movie" ? "🎬" : "▣";
+    card.dataset.saimoTitle = item.title;
+    card.dataset.saimoKind = kind;
     const info = document.createElement("div");
     info.className = "channel-info";
     const title = document.createElement("div");
@@ -982,6 +984,37 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     button.addEventListener("click", () => kind === "movie" ? openSaimoMovie(item) : openSaimoSeries(item));
     card.append(button);
     return card;
+  }
+
+  async function enrichSaimoPosters(items, kind) {
+    if (!items?.length || (kind !== "movie" && kind !== "series")) return;
+    const key = (tmdbKey?.value || localStorage.getItem("flavio-tv-tmdb-key") || "").trim();
+    if (!key) return;
+    const candidates = items.filter(item => !item.posterUrl).slice(0, 48);
+    let cursor = 0;
+    await Promise.all(Array.from({length:3}, async () => {
+      while (cursor < candidates.length) {
+        const item = candidates[cursor++];
+        await lookupLibraryPoster({name:item.title, posterUrl:item.posterUrl}, kind, key);
+        const cacheKey = kind + "|" + posterSearchName(item.title).toLocaleLowerCase("pt-BR");
+        const poster = libraryPosterCache[cacheKey];
+        if (!poster) continue;
+        item.posterUrl = poster;
+        const card = [...els.channels.querySelectorAll(".saimo-vod-card")].find(node =>
+          node.dataset.saimoTitle === item.title && node.dataset.saimoKind === kind);
+        const oldArt = card?.querySelector(".channel-logo");
+        if (oldArt) {
+          const image = document.createElement("img");
+          image.className = "channel-logo library-poster";
+          image.alt = "Capa de " + item.title;
+          image.loading = "lazy";
+          image.decoding = "async";
+          image.src = poster;
+          image.onerror = () => image.replaceWith(oldArt);
+          oldArt.replaceWith(image);
+        }
+      }
+    }));
   }
 
   async function openSaimoMovie(item) {
@@ -1160,6 +1193,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       els.channels.append(fragment);
     }
     enrichLibraryPosters(visible,channelMode);
+    if (channelMode === "movie" || channelMode === "series") enrichSaimoPosters(remoteItems, channelMode);
     updateActiveChannelCard(); renderLists(); renderFilters(); updateChannelNavigation(); renderHomeChannels(); renderMiniGuide(); renderLiveDashboard(); renderQuarantine();
   }
   function orderedChannels(items) {

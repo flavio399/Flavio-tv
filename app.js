@@ -34,7 +34,16 @@
   };
   const chooseListFile = $("choose-list-file");
   const selectedListFile = $("selected-list-file");
+  const rawListText = $("list-raw-text");
   let nativeSelectedFile = null;
+  rawListText?.addEventListener("input", () => {
+    const text = rawListText.value.trim();
+    nativeSelectedFile = text ? new File([text], "lista-colada.m3u", { type: "text/plain" }) : null;
+    if (els.file) els.file.value = "";
+    if (selectedListFile) selectedListFile.textContent = text
+      ? "Texto M3U pronto para importar (" + text.length + " caracteres)"
+      : "Nenhum arquivo selecionado.";
+  });
   chooseListFile?.addEventListener("click", async () => {
     const capacitor = window.Capacitor;
     let picker = null;
@@ -55,6 +64,7 @@
           const bytes = new Uint8Array(binary.length);
           for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
           nativeSelectedFile = new File([bytes], picked.name, { type: picked.mimeType || "text/plain" });
+          if (rawListText) rawListText.value = "";
           if (selectedListFile) selectedListFile.textContent = picked.name;
         }
       } catch (error) {
@@ -66,6 +76,7 @@
   });
   els.file?.addEventListener("change", () => {
     nativeSelectedFile = null;
+    if (rawListText) rawListText.value = "";
     if (selectedListFile) selectedListFile.textContent = els.file.files?.[0]?.name || "Nenhum arquivo selecionado.";
   });
   // No aplicativo instalado em telas pequenas, o player acompanha a rolagem
@@ -754,7 +765,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const adult = destination === "adult";
     const contentType = destination === "movie" || destination === "series" ? destination : "live";
     const language = contentType === "live" ? "" : $("list-language").value;
-    if (!file && !url) { els.error.textContent="Informe uma URL ou selecione um arquivo M3U."; return; }
+    if (!file && !url) { els.error.textContent="Informe uma URL, selecione um arquivo ou cole o conteúdo M3U/TXT."; return; }
     if (!file && proxyUrl) {
       try {
         const workerUrl = new URL(proxyUrl);

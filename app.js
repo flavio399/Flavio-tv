@@ -1090,7 +1090,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const term = els.search.value.trim().toLocaleLowerCase("pt-BR");
     const category = els.category.value;
     const selectedListIds = [...els.listFilter.selectedOptions].map(option => String(option.value)).filter(Boolean);
-    const selectedLists = lists.filter(list => selectedListIds.includes(String(list.id)));
+    const saimoSelected = selectedListIds.includes("__saimo__");
+    const selectedM3UIds = selectedListIds.filter(id => id !== "__saimo__");
+    const selectedLists = lists.filter(list => selectedM3UIds.includes(String(list.id)));
 
     const belongsToActiveLists = channel => {
       const linkedIds = [...new Set([
@@ -1101,8 +1103,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     };
     const belongsToSelectedList = channel => {
       if (!selectedListIds.length) return true;
+      if (!selectedM3UIds.length) return false;
       const linkedIds = [...new Set([...(channel.listIds || []), channel.listId, ...(channel.sources || []).map(source => source.listId)].filter(Boolean).map(String))];
-      if (linkedIds.some(id => selectedListIds.includes(id))) return true;
+      if (linkedIds.some(id => selectedM3UIds.includes(id))) return true;
       return (channel.sources || []).some(source => selectedLists.some(list => source.listName && source.listName === list.name));
     };
     const radioPattern = /radio|rádio|\bfm\b|\bam\b/i;
@@ -1140,7 +1143,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const positions = new Map(channelOrder.map((id,index)=>[String(id),index]));
       visible.sort((a,b)=>(positions.get(String(a.id)) ?? Number.MAX_SAFE_INTEGER)-(positions.get(String(b.id)) ?? Number.MAX_SAFE_INTEGER) || byName(a,b));
     }
-    const remoteItems = channelMode === "movie" ? saimoMovieItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : channelMode === "series" ? saimoSeriesItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : [];
+    const showSaimo = !selectedListIds.length || saimoSelected;
+    const remoteItems = !showSaimo ? [] : channelMode === "movie" ? saimoMovieItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : channelMode === "series" ? saimoSeriesItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : [];
     const seriesGroups=channelMode==="series"?buildImportedSeriesGroups(visible):[];
     const displayItems=channelMode==="series"?[...seriesGroups,...remoteItems]:channelMode==="movie"?[...visible,...remoteItems]:visible;
     els.count.textContent=channelMode==="series"?displayItems.length+" séries":visible.length+" canais";
@@ -2037,6 +2041,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.category.value=groups.includes(currentCategory)?currentCategory:"";
     els.listFilter.replaceChildren();
     lists.forEach(l=>els.listFilter.add(new Option(l.name,l.id)));
+    els.listFilter.add(new Option("SAIMO completo","__saimo__"));
     els.listFilter.multiple = true;
     [...els.listFilter.options].forEach(option=>{ option.selected=currentLists.includes(String(option.value)); });
     els.listFilter.setAttribute("aria-label","Filtrar por listas — selecione uma ou mais; sem seleção mostra todas");

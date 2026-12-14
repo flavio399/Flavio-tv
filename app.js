@@ -2148,9 +2148,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   function renderFilters() {
     const currentCategory=els.category.value;
-    const inMemoryLists=[...els.listFilter.selectedOptions].map(option=>String(option.value));
+    // Restaura sempre a seleção salva para esta área (Ao Vivo, Filmes ou Séries).
     const savedLists=load(listFilterStorageKey(), []);
-    const currentLists=inMemoryLists.length ? inMemoryLists : (Array.isArray(savedLists) ? savedLists.map(String) : []);
+    const currentLists=Array.isArray(savedLists) ? savedLists.map(String) : [];
     const groups=[...new Set(channels.filter(c=>!isAdultChannel(c)).map(c=>c.group))].sort((a,b)=>a.localeCompare(b));
     els.category.replaceChildren(new Option("Todas as categorias",""));
     groups.forEach(g=>els.category.add(new Option(categoryNames[g] || g,g)));
@@ -2568,7 +2568,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   function applyListFilterSelection() {
     return (async () => {
       const selectedIds = [...els.listFilter.selectedOptions].map(option => String(option.value));
-      localStorage.setItem(listFilterStorageKey(), JSON.stringify(selectedIds));
       const adultSelections = lists.filter(list => selectedIds.includes(String(list.id)) && list.adult === true);
       if (adultSelections.length && !adultUnlocked) {
         try { await openAdultSection(); } catch (error) { alert("Não foi possível validar a senha neste navegador. Atualize o navegador e tente novamente."); }
@@ -2579,6 +2578,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         adultSelections.forEach(list => { const option=[...els.listFilter.options].find(item=>String(item.value)===String(list.id)); if(option) option.selected=true; });
         $("adult-mode").textContent = "🔓 ADULTO — FECHAR";
       } else if (!adultSelections.length) { adultUnlocked=false; $("adult-mode").textContent="🔒 ADULTO"; }
+      // Grava a seleção final confirmada para restaurá-la ao reabrir o app.
+      try { localStorage.setItem(listFilterStorageKey(), JSON.stringify([...els.listFilter.selectedOptions].map(option => String(option.value)))); } catch (error) {}
       els.search.value=""; els.category.value=""; favoriteOnly=false; $("now-title").textContent="Selecione um canal"; render();
     })();
   }

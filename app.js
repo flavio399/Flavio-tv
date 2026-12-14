@@ -20,7 +20,7 @@
     event.preventDefault();
     try {
       setView(view);
-      window.scrollTo({top:0,behavior:"smooth"});
+      window.scrollTo({top:0,behavior:"auto"});
     } catch (error) {
       console.error("Falha ao trocar de aba:", error);
     }
@@ -3201,6 +3201,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     } catch(error) { detailBody.replaceChildren(); const message=document.createElement("p");message.className="error";message.textContent=error.message;detailBody.append(message); }
   }
   function setView(view) {
+    // Ao sair da aba de serviços, encerra o iframe para liberar recursos do navegador.
+    if (view !== "services") {
+      const serviceFrame = $("service-player-frame");
+      if (serviceFrame && serviceFrame.getAttribute("src") && serviceFrame.getAttribute("src") !== "about:blank") {
+        serviceFrame.src = "about:blank";
+      }
+    }
     const libraryView = view === "library-movies" || view === "library-series";
     document.body.classList.toggle("library-view-active", libraryView);
     document.body.classList.toggle("home-view-fixed", view === "home");

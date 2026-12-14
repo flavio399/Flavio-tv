@@ -1143,7 +1143,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
   }
 
-  function render() {
+  function render(options = {}) {
     const term = els.search.value.trim().toLocaleLowerCase("pt-BR");
     const category = els.category.value;
     const selectedListIds = [...els.listFilter.selectedOptions].map(option => String(option.value)).filter(Boolean)
@@ -1227,7 +1227,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
     enrichLibraryPosters(visible,channelMode);
     if (channelMode === "movie" || channelMode === "series") enrichSaimoPosters(remoteItems, channelMode);
-    updateActiveChannelCard(); renderLists(); renderFilters(); updateChannelNavigation(); renderHomeChannels(); renderMiniGuide(); renderLiveDashboard(); renderQuarantine();
+    updateActiveChannelCard(); renderLists(); renderFilters(); updateChannelNavigation();
+    // Em uma simples troca de aba, não reconstrói painéis secundários ocultos.
+    // Eles continuam sendo atualizados normalmente em operações de dados (render() sem opções).
+    if (!options.deferSecondary) {
+      renderHomeChannels();
+      renderMiniGuide();
+      renderLiveDashboard();
+      renderQuarantine();
+    }
   }
   function orderedChannels(items) {
     const copy=[...items];
@@ -3268,13 +3276,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       $("search").value = "";
       $("category").value = "";
       $("list-filter").value = "";
-      render();
+      render({ deferSecondary: true });
     } else if (live) {
       $("now-title").textContent = view === "events" ? "Eventos e esportes" : view === "radio" ? "Rádios" : view === "favorites" ? "Meus Favoritos" : view === "library-movies" ? "Filmes importados" : view === "library-series" ? "Séries importadas" : currentChannelId ? $("now-title").textContent : "Selecione um canal";
       $("search").value = "";
       $("category").value = "";
       $("list-filter").value = "";
-      render();
+      render({ deferSecondary: true });
 
       // Não iniciar automaticamente: a logo FLÁVIO TV permanece no player
       // até o usuário selecionar um canal nesta seção.

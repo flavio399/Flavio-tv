@@ -3898,7 +3898,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       installButton.hidden = true;
     });
   }
-  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(()=>{}));
   // Ao iniciar uma nova carga do aplicativo, sempre abrir na página Início.
   setView("home");
   render();

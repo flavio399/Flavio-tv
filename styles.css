@@ -2601,3 +2601,51 @@ html.flavio-tv-mode body .main-nav .nav-tab {
   }
   #live-view .toolbar .list-filter-apply {grid-column:1 / -1 !important;}
 }
+
+/* Seletor de listas do desktop como painel suspenso com checkboxes e OK. */
+@media (min-width: 901px) {
+  #live-view .toolbar { position:relative; }
+  #live-view .toolbar #list-filter-open {
+    display:inline-flex !important;
+    grid-column:1 / -1;
+    justify-self:stretch;
+    align-items:center;
+    justify-content:space-between;
+    min-height:44px;
+    text-align:left;
+  }
+  #live-view .toolbar .list-filter-panel {
+    display:block !important;
+    grid-column:1 / -1;
+    width:100%;
+    padding:12px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:#101d30;
+    box-shadow:0 14px 32px #0008;
+  }
+  #live-view .toolbar .list-filter-panel[hidden] { display:none !important; }
+  #live-view .toolbar .list-filter-checkboxes {
+    display:grid !important;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+    max-height:190px;
+    overflow-y:auto;
+  }
+  #live-view .toolbar .list-filter-check-row {
+    display:flex;align-items:center;gap:9px;min-width:0;
+    padding:9px 10px;border:1px solid #ffffff22;border-radius:9px;
+    background:#14243a;color:var(--text);font-size:12px;cursor:pointer;
+  }
+  #live-view .toolbar .list-filter-check-row input {
+    display:block;width:18px;height:18px;flex:none;accent-color:var(--cyan);
+    padding:0;margin:0;
+  }
+  #live-view .toolbar .list-filter-summary {
+    margin:10px 0;color:var(--muted);font-size:11px;overflow-wrap:anywhere;
+  }
+  #live-view .toolbar .list-filter-apply {
+    display:inline-flex !important;min-width:150px;justify-content:center;
+    margin-left:auto;
+  }
+}

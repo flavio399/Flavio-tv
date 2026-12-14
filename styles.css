@@ -2879,3 +2879,22 @@ html.flavio-tv-mode body .main-nav .nav-tab {
   #home-view .home-shelf[aria-label="Canais ao vivo em destaque"]{margin-top:2px!important}
   #home-view #home-featured-live.home-channel-grid{gap:5px!important}
 }
+
+
+/* Regra única de visibilidade da faixa de canais da página inicial. */
+#home-view .home-shelf{display:none!important}
+#home-view .home-shelf[aria-label="Canais ao vivo em destaque"]{
+ display:block!important;visibility:visible!important;opacity:1!important;
+ width:min(100%,760px)!important;max-width:760px!important;
+ margin:4px auto 18px!important;padding:0 10px!important;box-sizing:border-box!important;
+}
+#home-view #home-featured-live.home-channel-grid{
+ display:grid!important;visibility:visible!important;opacity:1!important;
+ grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important;
+ margin:0!important;padding:0 2px!important;min-height:1px!important;
+}
+#home-view #home-featured-live .home-channel-image{
+ display:grid!important;visibility:visible!important;opacity:1!important;
+ aspect-ratio:2.1/1!important;border-radius:9px!important;
+}
+#home-view #home-featured-live .home-channel-image img{display:block!important;visibility:visible!important;opacity:1!important}

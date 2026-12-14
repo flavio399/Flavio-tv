@@ -1424,7 +1424,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
 
 
-  // Banner fixo da página inicial: mantém a arte original, sem carrossel.
+  // Banner fixo: força a arte original definida no HTML e remove qualquer resíduo do carrossel.
   let homeArtworkTimer = null;
   let homeArtworkIndex = 0;
   let homeArtworkSlides = [];
@@ -1432,20 +1432,16 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const artwork = document.querySelector("#home-view .home-static-artwork");
     const mainImage = artwork?.querySelector(":scope > img");
     if (!artwork || !mainImage) return;
-    if (homeArtworkTimer) {
-      clearInterval(homeArtworkTimer);
-      homeArtworkTimer = null;
-    }
-    const originalSrc = mainImage.dataset.originalSrc || mainImage.src;
-    mainImage.dataset.originalSrc = originalSrc;
-    mainImage.src = originalSrc;
+    if (homeArtworkTimer) { clearInterval(homeArtworkTimer); homeArtworkTimer = null; }
+    const fixedArtworkUrl = "https://gcdn.picsart.com/picsart-mcp/363d3f03-9a4d-412c-87d9-6c866a852b73.png";
+    mainImage.dataset.originalSrc = fixedArtworkUrl;
+    if (mainImage.getAttribute("src") !== fixedArtworkUrl) mainImage.setAttribute("src", fixedArtworkUrl);
     mainImage.hidden = false;
-    mainImage.style.opacity = "1";
-    mainImage.alt = "Destaque FLÁVIO TV";
-    const collage = artwork.querySelector(".home-artwork-collage");
-    if (collage) collage.remove();
-    const caption = artwork.querySelector(".home-artwork-caption");
-    if (caption) caption.remove();
+    mainImage.removeAttribute("style");
+    mainImage.classList.remove("is-changing");
+    mainImage.alt = "Destaques FLÁVIO TV";
+    artwork.querySelector(".home-artwork-collage")?.remove();
+    artwork.querySelector(".home-artwork-caption")?.remove();
     homeArtworkSlides = [];
     homeArtworkIndex = 0;
   }

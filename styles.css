@@ -2542,3 +2542,10 @@ html.flavio-tv-mode body .main-nav .nav-tab {
     overflow-y: auto !important;
   }
 }
+
+/* Confirmação explícita das listas selecionadas no seletor do PC. */
+@media (min-width: 901px) {
+  #live-view .toolbar #list-filter { min-height: 132px; padding: 10px 12px; }
+  #live-view .toolbar #list-filter option { padding: 7px 5px; }
+  #live-view .toolbar .list-filter-apply { grid-column: 1 / -1; justify-self: end; min-width: 170px; }
+}

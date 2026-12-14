@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 250" role="img" aria-labelledby="title desc">
+<title id="title">FLÁVIO TV — Entretenimento é aqui!</title><desc id="desc">Banner de entretenimento com claquete, pipoca, rolo de filme e atalhos ilustrativos para TV ao vivo, filmes e séries.</desc>
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#07152c"/><stop offset=".55" stop-color="#030817"/><stop offset="1" stop-color="#101c49"/></linearGradient>
+ <linearGradient id="orange" x2="1" y2="0"><stop stop-color="#ffb22e"/><stop offset=".5" stop-color="#ff6a00"/><stop offset="1" stop-color="#ffb22e"/></linearGradient>
+ <linearGradient id="blue" x2="1"><stop stop-color="#073d89"/><stop offset="1" stop-color="#087bff"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1600" height="250" fill="url(#bg)"/>
+<path d="M0 0H1600V10H0z" fill="url(#blue)"/><path d="M0 238Q280 170 520 250H0z" fill="url(#orange)" opacity=".95"/>
+<path d="M950 250Q1240 160 1600 220V250z" fill="url(#blue)" opacity=".8"/>
+<path d="M0 200C210 105 350 275 590 220S990 145 1210 205 1450 255 1600 175" fill="none" stroke="url(#orange)" stroke-width="9" opacity=".9" filter="url(#glow)"/>
+<g transform="translate(55 35)">
+ <path d="M10 76L205 24l18 65L28 142z" fill="#07101f" stroke="#268cff" stroke-width="5"/>
+ <path d="M20 74L205 25M30 101L213 52M39 128L221 79" stroke="#eaf3ff" stroke-width="18" stroke-dasharray="30 20"/>
+ <rect x="28" y="137" width="185" height="68" rx="10" fill="#102c54" stroke="#ff8a24" stroke-width="5"/>
+ <circle cx="113" cy="170" r="48" fill="#0a1428" stroke="#b8d6f7" stroke-width="9"/><circle cx="113" cy="170" r="14" fill="#ff9228"/>
+ <g fill="#fff"><circle cx="248" cy="106" r="23"/><circle cx="274" cy="90" r="25"/><circle cx="299" cy="109" r="24"/><circle cx="263" cy="133" r="25"/><circle cx="292" cy="139" r="22"/></g>
+ <path d="M235 128h75l-10 72h-55z" fill="#e52d32"/><path d="M245 128v72m22-72v72m22-72v72" stroke="#fff" stroke-width="13"/>
+</g>
+<g transform="translate(410 0)">
+ <text x="0" y="118" font-family="Arial,Helvetica,sans-serif" font-size="94" font-weight="900" font-style="italic" fill="#f7fbff" letter-spacing="-4">FLÁVIO</text>
+ <rect x="405" y="43" width="150" height="88" rx="22" fill="none" stroke="url(#orange)" stroke-width="8"/>
+ <path d="M435 43l-15-22m105 22 15-22" stroke="#ff9a18" stroke-width="8" stroke-linecap="round"/>
+ <text x="480" y="111" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="69" font-weight="900" fill="url(#orange)">TV</text>
+ <text x="4" y="190" font-family="Georgia,serif" font-size="48" font-style="italic" fill="#fff">Entretenimento é aqui!</text>
+ <path d="M4 207Q210 225 530 202" fill="none" stroke="url(#orange)" stroke-width="7" stroke-linecap="round"/>
+</g>
+<g transform="translate(1040 62)" fill="#fff" text-anchor="middle" font-family="Arial,Helvetica,sans-serif">
+ <g transform="translate(0 0)"><rect x="0" y="5" width="68" height="48" rx="7" fill="none" stroke="#fff" stroke-width="5"/><path d="M34 0v-12m-15 0h30M34 54v13m-19 0h38" stroke="#ff9a18" stroke-width="5" stroke-linecap="round"/><text x="34" y="98" font-size="22" font-weight="700">TV AO VIVO</text></g>
+ <g transform="translate(170 0)"><rect x="0" y="5" width="68" height="48" rx="7" fill="none" stroke="#fff" stroke-width="5"/><path d="M28 17l20 12-20 12z" fill="#ff9a18"/><text x="34" y="98" font-size="22" font-weight="700">FILMES</text></g>
+ <g transform="translate(340 0)"><path d="M0 10h70v45H0zM0 10l12-14 12 14L36-4 48 10 60-4 70 10" fill="none" stroke="#fff" stroke-width="5"/><path d="M26 24l20 10-20 10z" fill="#ff9a18"/><text x="35" y="98" font-size="22" font-weight="700">SÉRIES</text></g>
+ <g transform="translate(510 0)"><path d="M34-2l11 26 28 2-21 18 7 28-25-15-25 15 7-28L-5 26l28-2z" fill="none" stroke="#ff9a18" stroke-width="5"/><text x="34" y="98" font-size="22" font-weight="700">MUITO MAIS</text></g>
+</g>
+<path d="M0 247H1600" stroke="#1687ff" stroke-width="3"/>
+</svg>

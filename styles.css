@@ -3286,8 +3286,9 @@ body.library-view-active #live-view #channels .channel-name{
 }
 
 
-/* Banner institucional fixo abaixo do player — FLÁVIO TV. */
+/* Banner institucional: aparece somente nas abas Filmes e Séries. */
 .player-promo-banner {
+  display:none;
   width:100%;
   margin:12px 0 18px;
   overflow:hidden;
@@ -3310,3 +3311,6 @@ body.library-view-active #live-view #channels .channel-name{
   .player-promo-banner { margin:9px 0 14px; border-radius:8px; }
   .player-promo-banner img { aspect-ratio:5 / 1; object-fit:cover; }
 }
+
+/* Não exibir o banner no Ao Vivo; mostrar abaixo do player VOD. */
+body.library-view-active .player-promo-banner { display:block!important; }

@@ -3742,3 +3742,30 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     align-self:stretch!important;
   }
 }
+
+
+/* Ajuste final solicitado: coluna direita acompanha a altura da coluna esquerda; lista usa rolagem própria. */
+@media (min-width: 901px) {
+  html body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section {
+    display:flex!important;
+    flex-direction:column!important;
+    height:auto!important;
+    min-height:100%!important;
+    max-height:none!important;
+    overflow:hidden!important;
+    align-self:stretch!important;
+  }
+
+  html body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section > #channels.channel-grid {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    flex:1 1 auto!important;
+    height:calc(100vh - 380px)!important;
+    min-height:550px!important;
+    max-height:none!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+    align-content:start!important;
+    overscroll-behavior:contain!important;
+  }
+}

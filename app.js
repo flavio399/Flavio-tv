@@ -2532,21 +2532,37 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     else categoryNames[group] = nextName.trim();
     save(); render();
   });
-  $("list-filter").addEventListener("change", async () => {
-    const selectedIds = [...els.listFilter.selectedOptions].map(option => String(option.value));
-    localStorage.setItem(listFilterStorageKey(), JSON.stringify(selectedIds));
-    const adultSelections = lists.filter(list => selectedIds.includes(String(list.id)) && list.adult === true);
-    if (adultSelections.length && !adultUnlocked) {
-      try { await openAdultSection(); } catch (error) { alert("Não foi possível validar a senha neste navegador. Atualize o navegador e tente novamente."); }
-      if (!adultUnlocked) {
-        [...els.listFilter.options].forEach(option => { if (adultSelections.some(list => String(list.id) === String(option.value))) option.selected = false; });
-        render(); return;
-      }
-      adultSelections.forEach(list => { const option=[...els.listFilter.options].find(item=>String(item.value)===String(list.id)); if(option) option.selected=true; });
-      $("adult-mode").textContent = "🔓 ADULTO — FECHAR";
-    } else if (!adultSelections.length) { adultUnlocked=false; $("adult-mode").textContent="🔒 ADULTO"; }
-    els.search.value=""; els.category.value=""; favoriteOnly=false; $("now-title").textContent="Selecione um canal"; render();
+  const listFilterApplyButton = $("list-filter-apply");
+  const desktopListPicker = () => window.matchMedia("(min-width: 901px)").matches;
+  function applyListFilterSelection() {
+    return (async () => {
+      const selectedIds = [...els.listFilter.selectedOptions].map(option => String(option.value));
+      localStorage.setItem(listFilterStorageKey(), JSON.stringify(selectedIds));
+      const adultSelections = lists.filter(list => selectedIds.includes(String(list.id)) && list.adult === true);
+      if (adultSelections.length && !adultUnlocked) {
+        try { await openAdultSection(); } catch (error) { alert("Não foi possível validar a senha neste navegador. Atualize o navegador e tente novamente."); }
+        if (!adultUnlocked) {
+          [...els.listFilter.options].forEach(option => { if (adultSelections.some(list => String(list.id) === String(option.value))) option.selected = false; });
+          render(); return;
+        }
+        adultSelections.forEach(list => { const option=[...els.listFilter.options].find(item=>String(item.value)===String(list.id)); if(option) option.selected=true; });
+        $("adult-mode").textContent = "🔓 ADULTO — FECHAR";
+      } else if (!adultSelections.length) { adultUnlocked=false; $("adult-mode").textContent="🔒 ADULTO"; }
+      els.search.value=""; els.category.value=""; favoriteOnly=false; $("now-title").textContent="Selecione um canal"; render();
+    })();
+  }
+  // No PC, a seleção fica aberta até confirmar no botão OK.
+  function configureListPicker() {
+    els.listFilter.size = desktopListPicker() ? 5 : 1;
+    if (listFilterApplyButton) listFilterApplyButton.hidden = !desktopListPicker();
+  }
+  configureListPicker();
+  window.addEventListener("resize", configureListPicker);
+  $("list-filter").addEventListener("change", () => {
+    if (desktopListPicker()) return; // mantém as escolhas provisórias até o OK
+    applyListFilterSelection();
   });
+  listFilterApplyButton?.addEventListener("click", applyListFilterSelection);
 
   // Gerenciador de complementos: Stremio e listas IPTV M3U/M3U8.
   let addonSources = load("flavio-tv-addons", []);

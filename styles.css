@@ -3727,14 +3727,18 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
 }
 
 
-/* Regra direta no elemento real da lista (#channels), conforme inspeção do HTML. */
+/* Lista VOD: o container interno cresce e ocupa todo o espaço livre do painel. */
 @media (min-width: 901px) {
   html body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section > div#channels.channel-grid {
-    height:calc(100vh - 500px)!important;
-    min-height:420px!important;
+    display:flex!important;
+    flex:1 1 0!important;
+    flex-direction:column!important;
+    flex-wrap:nowrap!important;
+    height:0!important;
+    min-height:0!important;
     max-height:none!important;
-    flex:0 0 auto!important;
     overflow-y:auto!important;
     overflow-x:hidden!important;
+    align-self:stretch!important;
   }
 }

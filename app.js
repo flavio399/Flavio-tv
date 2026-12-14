@@ -987,9 +987,25 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const button = document.createElement("button");
     button.type = "button";
     button.className = "channel-play-button";
-    const art = document.createElement("div");
-    art.className = "channel-logo channel-placeholder";
-    art.textContent = kind === "movie" ? "🎬" : "▣";
+    let art;
+    if (item.posterUrl) {
+      art = document.createElement("img");
+      art.className = "channel-logo library-poster";
+      art.src = item.posterUrl;
+      art.alt = "Capa de " + item.title;
+      art.loading = "lazy";
+      art.decoding = "async";
+      art.onerror = () => {
+        const fallback = document.createElement("div");
+        fallback.className = "channel-logo channel-placeholder";
+        fallback.textContent = kind === "movie" ? "🎬" : "▣";
+        art.replaceWith(fallback);
+      };
+    } else {
+      art = document.createElement("div");
+      art.className = "channel-logo channel-placeholder";
+      art.textContent = kind === "movie" ? "🎬" : "▣";
+    }
     card.dataset.saimoTitle = item.title;
     card.dataset.saimoKind = kind;
     const info = document.createElement("div");

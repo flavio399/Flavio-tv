@@ -3314,3 +3314,8 @@ body.library-view-active #live-view #channels .channel-name{
 
 /* Não exibir o banner no Ao Vivo; mostrar abaixo do player VOD. */
 body.library-view-active .player-promo-banner { display:block!important; }
+
+
+/* Ajuste de posição confirmado pela captura: esconder a arte da página inicial nas bibliotecas. */
+body.library-view-active #home-view { display:none!important; }
+body.library-view-active #live-view .player-section .player-promo-banner { display:block!important; }

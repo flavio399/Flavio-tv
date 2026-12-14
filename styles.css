@@ -3274,3 +3274,13 @@ body.library-view-active #live-view #channels .channel-name{
     font-size:13px!important;
   }
 }
+
+
+/* Em Filmes e Séries, ocultar ações exclusivas da navegação de canais ao vivo. */
+#player-wrap.vod-mode .fullscreen-tools,
+#live-view:has(#player-wrap.vod-mode) .channel-navigation,
+#live-view:has(#player-wrap.vod-mode) #show-channel-list,
+#live-view:has(#player-wrap.vod-mode) #mini-guide-toggle,
+#live-view:has(#player-wrap.vod-mode) #switch-source {
+  display:none!important;
+}

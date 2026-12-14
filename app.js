@@ -1379,6 +1379,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (!response.ok) throw new Error("TMDB HTTP " + response.status);
       const data = await response.json();
       const items = (data.results || []).filter(item => item.backdrop_path || item.poster_path).slice(0, 12);
+      homeArtworkSlides = homeArtworkSlides.filter(slide => slide.label !== "FILMES • DESTAQUES");
+      homeArtworkSlides.push(...items.filter(item => item.backdrop_path).slice(0, 6).map(item => ({src:"https://image.tmdb.org/t/p/w1280"+item.backdrop_path,label:"FILMES • DESTAQUES"})));
       if (!items.length) return;
       target.replaceChildren();
       items.forEach(item => {
@@ -1398,9 +1400,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
 
 
-  // Carrossel de banners da arte principal: usa imagens reais dos catálogos já carregados.
+  // Carrossel exclusivo do banner panorâmico superior; não altera as capas abaixo.
   let homeArtworkTimer = null;
   let homeArtworkIndex = 0;
+  let homeArtworkSlides = [];
   function startHomeArtworkCarousel() {
     const artwork = document.querySelector("#home-view .home-static-artwork");
     const mainImage = artwork?.querySelector("img");
@@ -1415,19 +1418,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
     const originalSrc = mainImage.dataset.originalSrc || mainImage.src;
     mainImage.dataset.originalSrc = originalSrc;
-    const buildSlides = () => {
-      const collect = id => [...($(id)?.querySelectorAll("img") || [])]
-        .map(img => img.currentSrc || img.src).filter(src => /^https?:/i.test(src));
-      const movies = [...new Set(collect("home-movie-posters"))];
-      const series = [...new Set(collect("home-series-posters"))];
-      const slides = [{src:originalSrc,label:"FLÁVIO TV • SEU ENTRETENIMENTO"}];
-      movies.slice(0,4).forEach(src => slides.push({src,label:"FILMES • DESTAQUES"}));
-      series.slice(0,4).forEach(src => slides.push({src,label:"SÉRIES • DESTAQUES"}));
-      [...movies.slice(4,6),...series.slice(4,6)].forEach(src => slides.push({src,label:"ENTRETENIMENTO"}));
-      return slides;
-    };
+    const slides = [{src:originalSrc,label:"FLÁVIO TV • SEU ENTRETENIMENTO"}, ...homeArtworkSlides];
     const showNext = () => {
-      const slides = buildSlides();
       if (slides.length < 2) return;
       homeArtworkIndex = (homeArtworkIndex + 1) % slides.length;
       const slide = slides[homeArtworkIndex];
@@ -1465,6 +1457,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (!response.ok) throw new Error("TMDB HTTP " + response.status);
       const data = await response.json();
       const items = (data.results || []).filter(item => item.backdrop_path || item.poster_path).slice(0, 12);
+      homeArtworkSlides = homeArtworkSlides.filter(slide => slide.label !== "SÉRIES • DESTAQUES");
+      homeArtworkSlides.push(...items.filter(item => item.backdrop_path).slice(0, 6).map(item => ({src:"https://image.tmdb.org/t/p/w1280"+item.backdrop_path,label:"SÉRIES • DESTAQUES"})));
       if (!items.length) return;
       target.replaceChildren();
       items.forEach(item => {

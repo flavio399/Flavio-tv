@@ -202,7 +202,7 @@
   let channelMode = "all";
   let saimoMovieItems = [];
   let saimoSeriesItems = [];
-  let saimoVodLoading = false;
+  let saimoVodLoading = { movie: false, series: false };
   let miniGuideOpen = false;
   const miniGuide = $("mini-channel-guide");
   const miniGuideList = $("mini-guide-list");
@@ -944,8 +944,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
 
 
   async function loadSaimoVOD(kind) {
-    if (!window.FlavioSaimoVOD || saimoVodLoading) return;
-    saimoVodLoading = true;
+    if (!window.FlavioSaimoVOD || saimoVodLoading[kind]) return;
+    saimoVodLoading[kind] = true;
     try {
       const items = await window.FlavioSaimoVOD.allItems(kind === "series");
       if (kind === "series") saimoSeriesItems = items;
@@ -955,7 +955,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       els.status.textContent = "Não foi possível carregar o catálogo SAIMO.";
       els.message.textContent = error?.message || "Verifique sua conexão.";
     } finally {
-      saimoVodLoading = false;
+      saimoVodLoading[kind] = false;
       render();
     }
   }

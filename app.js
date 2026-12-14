@@ -1336,31 +1336,48 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
 
   function renderHomeLocalChannels(target = $("home-featured-live")) {
     if (!target) return;
-    const live = channels.filter(channel => (channel.contentType || "live") === "live" && !isAdultChannel(channel));
-    const preferred = [/globo/i,/sbt/i,/record/i,/band/i,/rede.?tv/i,/tv brasil/i,/tv cultura/i,/globonews/i,/cnn brasil/i,/sportv/i,/espn/i,/discovery/i,/cartoon/i];
-    const ranked = live.filter(channel => preferred.some(pattern => pattern.test(channel.name || "")));
-    const rest = live.filter(channel => !ranked.includes(channel) && (channel.logo || channel.posterUrl));
-    const selected = [...ranked, ...rest, ...live.filter(channel => !ranked.includes(channel) && !rest.includes(channel))].slice(0,12);
+    const live = channels.filter(channel =>
+      (channel.contentType || "live") === "live" && !isAdultChannel(channel)
+    );
+    // Somente emissoras abertas nacionais/regionais mais conhecidas, nessa ordem.
+    const preferred = [
+      {label:"Globo", re:/\bglobo\b|rede globo/i},
+      {label:"SBT", re:/\bsbt\b|sistema brasileiro de televisao/i},
+      {label:"Record", re:/\brecord\b/i},
+      {label:"Band", re:/\bband\b|bandeirantes/i},
+      {label:"RedeTV!", re:/rede\s?tv|redetv/i},
+      {label:"TV Brasil", re:/tv brasil/i},
+      {label:"TV Cultura", re:/tv cultura|cultura/i},
+      {label:"TV Gazeta", re:/tv gazeta|gazeta/i},
+      {label:"TV Aparecida", re:/tv aparecida|aparecida/i},
+      {label:"Canção Nova", re:/can[cç][aã]o nova/i}
+    ];
+    const selected = [];
+    const used = new Set();
+    preferred.forEach(entry => {
+      const match = live.find(channel =>
+        !used.has(channel.id) && entry.re.test(channel.name || "") &&
+        /^https?:\/\//i.test(channel.logo || channel.posterUrl || "")
+      );
+      if (match) { selected.push(match); used.add(match.id); }
+    });
     target.replaceChildren();
     selected.forEach(channel => {
       const tile = document.createElement("div");
       tile.className = "home-channel-image";
-      const art = channel.logo || channel.posterUrl || "";
-      if (art && /^https?:\/\//i.test(art)) {
-        const image = document.createElement("img");
-        image.src = art; image.alt = ""; image.loading = "lazy"; image.decoding = "async";
-        image.onerror = () => { image.remove(); tile.classList.add("no-channel-logo"); tile.textContent = (channel.name || "TV").slice(0,2).toUpperCase(); };
-        tile.append(image);
-      } else {
-        tile.classList.add("no-channel-logo");
-        tile.textContent = (channel.name || "TV").slice(0,2).toUpperCase();
-      }
+      const image = document.createElement("img");
+      image.src = channel.logo || channel.posterUrl;
+      image.alt = channel.name || "";
+      image.loading = "eager";
+      image.decoding = "async";
+      image.onerror = () => { image.remove(); tile.classList.add("no-channel-logo"); tile.textContent = (channel.name || "TV").slice(0,2).toUpperCase(); };
+      tile.append(image);
       target.append(tile);
     });
     if (!selected.length) {
       const empty = document.createElement("div");
       empty.className = "home-image-banner home-fallback-poster home-poster-empty";
-      empty.textContent = "Adicione uma lista M3U para mostrar os canais";
+      empty.textContent = "Importe a lista de canais abertos para exibir as logos";
       target.append(empty);
     }
   }
@@ -1407,7 +1424,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
 
 
-  // Carrossel panorâmico: compõe faixas horizontais com capas do catálogo, sem tocar nas prateleiras.
+  // Carrossel com cinco imagens fixas do catálogo; repete sempre na mesma ordem.
   let homeArtworkTimer = null;
   let homeArtworkIndex = 0;
   let homeArtworkSlides = [];
@@ -1419,13 +1436,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const originalSrc = mainImage.dataset.originalSrc || mainImage.src;
     mainImage.dataset.originalSrc = originalSrc;
 
-    let collage = artwork.querySelector(".home-artwork-collage");
-    if (!collage) {
-      collage = document.createElement("div");
-      collage.className = "home-artwork-collage";
-      collage.setAttribute("aria-label", "Destaques panorâmicos");
-      artwork.append(collage);
-    }
+    const fixedItems = [
+      ...channels.filter(item => item.contentType === "movie" && !isAdultChannel(item)),
+      ...channels.filter(item => item.contentType === "series" && !isAdultChannel(item))
+    ].map(item => ({
+      src:item.posterUrl || item.capa || item.logo || item.image || "",
+      title:item.name || item.title || item.nome || "Destaque"
+    })).filter(item => /^https?:\/\//i.test(item.src) && item.src !== originalSrc);
+    homeArtworkSlides = [...new Map(fixedItems.map(item => [item.src,item])).values()].slice(0,5);
+
     let caption = artwork.querySelector(".home-artwork-caption");
     if (!caption) {
       caption = document.createElement("span");
@@ -1433,60 +1452,34 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       caption.setAttribute("aria-live", "polite");
       artwork.append(caption);
     }
-
-    const catalogImages = type => channels
-      .filter(item => item.contentType === type && !isAdultChannel(item))
-      .map(item => ({src:item.posterUrl || item.capa || item.logo || item.image || "", title:item.name || item.title || ""}))
-      .filter(item => /^https?:\/\//i.test(item.src) && item.src !== originalSrc);
-    const makeSlide = (type, label) => {
-      const items = catalogImages(type);
-      if (!items.length) return null;
-      const offset = type === "movie" ? 0 : 3;
-      const rotated = items.slice(offset).concat(items.slice(0, offset));
-      return {label,items:rotated.slice(0,5)};
-    };
-    const slides = [
-      {label:"FLÁVIO TV • ENTRETENIMENTO", original:true},
-      makeSlide("movie","FILMES • DESTAQUES"),
-      makeSlide("series","SÉRIES • DESTAQUES")
-    ].filter(Boolean);
-    if (slides.length < 2) return;
-
-    const showSlide = () => {
-      homeArtworkIndex = (homeArtworkIndex + 1) % slides.length;
-      const slide = slides[homeArtworkIndex];
-      collage.replaceChildren();
-      if (slide.original) {
-        collage.hidden = true;
-        mainImage.hidden = false;
-        caption.hidden = true;
-        return;
-      }
-      mainImage.hidden = true;
-      collage.hidden = false;
-      slide.items.forEach((item,index) => {
-        const tile = document.createElement("div");
-        tile.className = "home-artwork-tile";
-        const image = document.createElement("img");
-        image.src = item.src;
-        image.alt = item.title || "";
-        image.loading = "eager";
-        image.decoding = "async";
-        image.onerror = () => tile.remove();
-        tile.append(image);
-        collage.append(tile);
-      });
-      caption.textContent = slide.label;
-      caption.hidden = false;
-    };
-
-    collage.hidden = true;
+    let collage = artwork.querySelector(".home-artwork-collage");
+    if (collage) collage.hidden = true;
     mainImage.hidden = false;
-    caption.textContent = "";
+    mainImage.style.transition = "opacity .5s ease";
     caption.hidden = true;
-    homeArtworkIndex = 0;
+    if (homeArtworkSlides.length < 2) return;
+
+    homeArtworkIndex = -1;
+    const showNext = () => {
+      homeArtworkIndex = (homeArtworkIndex + 1) % homeArtworkSlides.length;
+      const slide = homeArtworkSlides[homeArtworkIndex];
+      const preload = new Image();
+      preload.onload = () => {
+        mainImage.style.opacity = "0";
+        window.setTimeout(() => {
+          mainImage.src = slide.src;
+          mainImage.alt = slide.title;
+          mainImage.style.opacity = "1";
+          caption.textContent = slide.title.toUpperCase();
+          caption.hidden = false;
+        }, 220);
+      };
+      preload.onerror = () => {};
+      preload.src = slide.src;
+    };
+    showNext();
     homeArtworkTimer = window.setInterval(() => {
-      if (!document.hidden && !$("home-view")?.hidden) showSlide();
+      if (!document.hidden && !$("home-view")?.hidden) showNext();
     }, 5000);
   }
 

@@ -1027,7 +1027,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (!items?.length || (kind !== "movie" && kind !== "series")) return;
     const key = (tmdbKey?.value || localStorage.getItem("flavio-tv-tmdb-key") || "").trim();
     if (!key) return;
-    const candidates = items.filter(item => !item.posterUrl).slice(0, 60);
+    const candidates = items.filter(item => !item.posterUrl);
     let cursor = 0;
     await Promise.all(Array.from({length:3}, async () => {
       while (cursor < candidates.length) {
@@ -2748,7 +2748,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const key = (tmdbKey.value || localStorage.getItem("flavio-tv-tmdb-key") || "").trim();
     if (!key) return;
     const run = ++libraryPosterRun;
-    const candidates = items.filter(channel => !channel.posterUrl && channel.contentType === type).slice(0, 80);
+    const candidates = items.filter(channel => !channel.posterUrl && channel.contentType === type);
     let cursor = 0;
     const workers = Array.from({length:3}, async () => {
       while (cursor < candidates.length) {

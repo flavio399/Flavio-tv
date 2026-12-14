@@ -1418,8 +1418,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
     const originalSrc = mainImage.dataset.originalSrc || mainImage.src;
     mainImage.dataset.originalSrc = originalSrc;
-    const slides = [{src:originalSrc,label:"FLÁVIO TV • SEU ENTRETENIMENTO"}, ...homeArtworkSlides];
     const showNext = () => {
+      // Recalcula a lista a cada troca para incluir banners carregados depois da abertura da página.
+      const slides = [{src:originalSrc,label:"FLÁVIO TV • SEU ENTRETENIMENTO"}, ...homeArtworkSlides];
       if (slides.length < 2) return;
       homeArtworkIndex = (homeArtworkIndex + 1) % slides.length;
       const slide = slides[homeArtworkIndex];

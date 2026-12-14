@@ -2585,8 +2585,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         }
         $("adult-mode").textContent = "🔓 ADULTO — FECHAR";
       } else if (!adultSelections.length) { adultUnlocked=false; $("adult-mode").textContent="🔒 ADULTO"; }
-      // Sincroniza o seletor interno e grava a última escolha confirmada.
+      // Sincroniza o filtro visível com a seleção ativa global das listas.
+      // Isso impede que a renderização continue incluindo todas as listas ativas.
       [...els.listFilter.options].forEach(option => { option.selected = selectedIds.includes(String(option.value)); });
+      const confirmedM3UIds = selectedIds.filter(id => id !== "__saimo__");
+      if (selectedIds.length) {
+        activeListIds = new Set(confirmedM3UIds);
+        lists.forEach(list => { list.active = activeListIds.has(String(list.id)); });
+        save();
+      }
       try {
         localStorage.setItem(listFilterStorageKey(), JSON.stringify(selectedIds));
         localStorage.setItem("flavio-tv-selected-list-filter-last", JSON.stringify({ section: channelMode, ids: selectedIds, savedAt: Date.now() }));

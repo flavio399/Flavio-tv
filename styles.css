@@ -3725,3 +3725,16 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     width:100%!important;
   }
 }
+
+
+/* Regra direta no elemento real da lista (#channels), conforme inspeção do HTML. */
+@media (min-width: 901px) {
+  html body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section > div#channels.channel-grid {
+    height:calc(100vh - 500px)!important;
+    min-height:420px!important;
+    max-height:none!important;
+    flex:0 0 auto!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+  }
+}

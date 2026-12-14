@@ -3284,3 +3284,29 @@ body.library-view-active #live-view #channels .channel-name{
 #live-view:has(#player-wrap.vod-mode) #switch-source {
   display:none!important;
 }
+
+
+/* Banner institucional fixo abaixo do player — FLÁVIO TV. */
+.player-promo-banner {
+  width:100%;
+  margin:12px 0 18px;
+  overflow:hidden;
+  border:1px solid rgba(38,140,255,.45);
+  border-radius:12px;
+  background:#050b19;
+  box-shadow:0 8px 24px rgba(0,0,0,.28);
+  line-height:0;
+  pointer-events:none;
+}
+.player-promo-banner img {
+  display:block;
+  width:100%;
+  height:auto;
+  aspect-ratio:6.4 / 1;
+  object-fit:cover;
+  object-position:center;
+}
+@media(max-width:700px) {
+  .player-promo-banner { margin:9px 0 14px; border-radius:8px; }
+  .player-promo-banner img { aspect-ratio:5 / 1; object-fit:cover; }
+}

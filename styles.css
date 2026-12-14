@@ -3448,3 +3448,40 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     max-height:72vh!important;
   }
 }
+
+
+/* Correção direta: a lista lateral ocupa quase toda a altura visível da tela. */
+body.library-view-active #live-view.watch-layout:not([hidden]){
+  align-items:stretch!important;
+  grid-template-rows:minmax(0,1fr)!important;
+}
+body.library-view-active #live-view.watch-layout:not([hidden])>.channels-section{
+  align-self:stretch!important;
+  min-height:0!important;
+  height:auto!important;
+}
+body.library-view-active #live-view .channels-section #channels,
+body.library-view-active #live-view .channels-section #channels.channel-grid{
+  display:flex!important;
+  flex-direction:column!important;
+  flex-wrap:nowrap!important;
+  height:calc(100vh - 145px)!important;
+  min-height:600px!important;
+  max-height:none!important;
+  flex:0 0 auto!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  align-content:stretch!important;
+  padding-bottom:16px!important;
+}
+body.library-view-active #live-view .channels-section #channels>.channel-card{
+  flex:0 0 auto!important;
+  min-height:88px!important;
+}
+@media(max-height:650px){
+ body.library-view-active #live-view .channels-section #channels,
+ body.library-view-active #live-view .channels-section #channels.channel-grid{
+   height:calc(100vh - 115px)!important;
+   min-height:480px!important;
+ }
+}

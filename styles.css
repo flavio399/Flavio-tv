@@ -3868,3 +3868,27 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     align-content: stretch !important;
   }
 }
+
+
+/* VOD desktop — reserva espaço para o menu inferior fixo,
+   evitando que o banner promocional da coluna esquerda fique encoberto. */
+@media (min-width: 901px) {
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.player-section {
+    box-sizing: border-box !important;
+    padding-bottom: 84px !important;
+    min-width: 0 !important;
+  }
+  body.library-view-active #live-view.watch-layout:not([hidden]) .player-promo-banner {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    margin-bottom: 12px !important;
+  }
+  body.library-view-active #live-view.watch-layout:not([hidden]) .player-promo-banner img {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    object-fit: contain !important;
+  }
+}

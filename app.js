@@ -1225,6 +1225,30 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const positions = new Map(channelOrder.map((id,index)=>[String(id),index]));
       visible.sort((a,b)=>(positions.get(String(a.id)) ?? Number.MAX_SAFE_INTEGER)-(positions.get(String(b.id)) ?? Number.MAX_SAFE_INTEGER) || byName(a,b));
     }
+    // Prioriza emissoras de TV aberta conhecidas no topo do Ao Vivo.
+    // Só reorganiza canais existentes na lista selecionada; não cria URLs nem canais.
+    if (channelMode === "live") {
+      const openTvPriority = [
+        /^(?:tv\s*)?globo(?:\s+(?:s[aã]o\s+paulo|rio|sp|rj|minas|mg|bras[ií]lia|df|nordeste|bahia|recife|sul|paran[aá]|norte))?$/,
+        /^(?:tv\s*)?sbt(?:\s+.+)?$/,
+        /^(?:record(?:\s+tv)?|tv\s+record)(?:\s+.+)?$/,
+        /^(?:band|tv\s+band|bandeirantes)(?:\s+.+)?$/,
+        /^(?:rede\s*tv!?|redetv!?)(?:\s+.+)?$/,
+        /^(?:tv\s+brasil|brasil\s+tv)$/,
+        /^(?:tv\s+cultura|cultura)$/,
+        /^(?:tv\s+gazeta|gazeta)$/,
+        /^(?:tv\s+aparecida|aparecida)$/,
+        /^(?:can[cç][aã]o\s+nova|tv\s+can[cç][aã]o\s+nova)$/
+      ];
+      const priorityOf = channel => {
+        const name = String(channel.name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+        const index = openTvPriority.findIndex(pattern => pattern.test(name));
+        return index < 0 ? openTvPriority.length : index;
+      };
+      visible = visible.map((channel, index) => ({channel,index,priority:priorityOf(channel)}))
+        .sort((a,b) => a.priority - b.priority || a.index - b.index)
+        .map(item => item.channel);
+    }
     navigationChannels = visible;
     const showSaimo = !selectedListIds.length || saimoSelected;
     const remoteItems = !showSaimo ? [] : channelMode === "movie" ? saimoMovieItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : channelMode === "series" ? saimoSeriesItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : [];

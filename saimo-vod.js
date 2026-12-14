@@ -143,8 +143,8 @@
   async function allItems(isSeries) {
     const text = await getText("busca.txt");
     const out = [];
-    for (const line of text.replace(/^\\uFEFF/, "").split(/\\r?\\n/)) {
-      const fields = line.split("\\t");
+    for (const line of text.replace(/^\uFEFF/, "").split(/\r?\n/)) {
+      const fields = line.split("\t");
       if (fields.length < 3 || (fields[1] === "s") !== isSeries) continue;
       const year = fields[3] || "";
       out.push({ title: fields[0], letter: fields[2], year, part: 0, episodeCount: 0 });

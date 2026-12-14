@@ -3391,6 +3391,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
     const libraryView = view === "library-movies" || view === "library-series";
     document.body.classList.toggle("library-view-active", libraryView);
+    // Nas bibliotecas, posiciona o banner promocional imediatamente depois do player.
+    const promoBanner = $("live-view")?.querySelector(".player-promo-banner");
+    const vodPlayerWrap = $("player-wrap");
+    if (libraryView && promoBanner && vodPlayerWrap) {
+      vodPlayerWrap.insertAdjacentElement("afterend", promoBanner);
+      promoBanner.hidden = false;
+    }
+    const homeArtwork = $("home-view")?.querySelector(".home-static-artwork");
+    if (homeArtwork) homeArtwork.hidden = libraryView;
     document.body.classList.toggle("home-view-fixed", view === "home");
     // Cada aba inicia com o player limpo e a marca FLÁVIO TV.
     // O conteúdo anterior só é carregado novamente quando o usuário escolhe um item

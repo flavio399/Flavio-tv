@@ -2583,21 +2583,33 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     })();
   }
   // No PC, a seleção fica aberta até confirmar no botão OK.
+  const listFilterPanel = $("list-filter-panel");
+  const listFilterOpenButton = $("list-filter-open");
   function configureListPicker() {
     const desktop = desktopListPicker();
-    els.listFilter.size = desktop ? 5 : 1;
-    if (listFilterApplyButton) listFilterApplyButton.hidden = !desktop;
-    const host = $("list-filter-checkboxes");
-    if (host) host.hidden = !desktop;
+    els.listFilter.size = 1;
+    els.listFilter.hidden = desktop;
+    if (listFilterOpenButton) listFilterOpenButton.hidden = !desktop;
+    if (listFilterPanel && !desktop) listFilterPanel.hidden = true;
     if (desktop) renderListPickerCheckboxes();
   }
   configureListPicker();
   window.addEventListener("resize", configureListPicker);
+  listFilterOpenButton?.addEventListener("click", () => {
+    if (!listFilterPanel) return;
+    renderListPickerCheckboxes();
+    listFilterPanel.hidden = !listFilterPanel.hidden;
+    listFilterOpenButton.setAttribute("aria-expanded", String(!listFilterPanel.hidden));
+  });
   $("list-filter").addEventListener("change", () => {
-    if (desktopListPicker()) return; // mantém as escolhas provisórias até o OK
+    if (desktopListPicker()) return;
     applyListFilterSelection();
   });
-  listFilterApplyButton?.addEventListener("click", applyListFilterSelection);
+  listFilterApplyButton?.addEventListener("click", async () => {
+    await applyListFilterSelection();
+    if (listFilterPanel) listFilterPanel.hidden = true;
+    listFilterOpenButton?.setAttribute("aria-expanded", "false");
+  });
 
   // Gerenciador de complementos: Stremio e listas IPTV M3U/M3U8.
   let addonSources = load("flavio-tv-addons", []);

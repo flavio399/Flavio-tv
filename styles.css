@@ -3689,3 +3689,35 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     padding: 8px 7px 18px 0 !important;
   }
 }
+
+/* VOD — ajuste final: lista ocupa todo o espaço restante da coluna direita.
+   A altura zero como base flex evita que o conteúdo determine a altura do painel. */
+@media (min-width: 901px) {
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section {
+    display: flex !important;
+    flex-direction: column !important;
+    box-sizing: border-box !important;
+    height: calc(100dvh - 150px) !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: hidden !important;
+    align-self: stretch !important;
+  }
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > #channels,
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > #channels.channel-grid {
+    display: flex !important;
+    flex: 1 1 0% !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    align-content: stretch !important;
+    gap: 10px !important;
+    padding: 8px 7px 18px 0 !important;
+  }
+}

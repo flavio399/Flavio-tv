@@ -1397,6 +1397,61 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
   }
 
+
+  // Carrossel de banners da arte principal: usa imagens reais dos catálogos já carregados.
+  let homeArtworkTimer = null;
+  let homeArtworkIndex = 0;
+  function startHomeArtworkCarousel() {
+    const artwork = document.querySelector("#home-view .home-static-artwork");
+    const mainImage = artwork?.querySelector("img");
+    if (!artwork || !mainImage) return;
+    if (homeArtworkTimer) clearInterval(homeArtworkTimer);
+    let caption = artwork.querySelector(".home-artwork-caption");
+    if (!caption) {
+      caption = document.createElement("span");
+      caption.className = "home-artwork-caption";
+      caption.setAttribute("aria-live", "polite");
+      artwork.append(caption);
+    }
+    const originalSrc = mainImage.dataset.originalSrc || mainImage.src;
+    mainImage.dataset.originalSrc = originalSrc;
+    const buildSlides = () => {
+      const collect = id => [...($(id)?.querySelectorAll("img") || [])]
+        .map(img => img.currentSrc || img.src).filter(src => /^https?:/i.test(src));
+      const movies = [...new Set(collect("home-movie-posters"))];
+      const series = [...new Set(collect("home-series-posters"))];
+      const slides = [{src:originalSrc,label:"FLÁVIO TV • SEU ENTRETENIMENTO"}];
+      movies.slice(0,4).forEach(src => slides.push({src,label:"FILMES • DESTAQUES"}));
+      series.slice(0,4).forEach(src => slides.push({src,label:"SÉRIES • DESTAQUES"}));
+      [...movies.slice(4,6),...series.slice(4,6)].forEach(src => slides.push({src,label:"ENTRETENIMENTO"}));
+      return slides;
+    };
+    const showNext = () => {
+      const slides = buildSlides();
+      if (slides.length < 2) return;
+      homeArtworkIndex = (homeArtworkIndex + 1) % slides.length;
+      const slide = slides[homeArtworkIndex];
+      if (mainImage.src !== slide.src) {
+        mainImage.classList.add("is-changing");
+        const preload = new Image();
+        preload.onload = () => {
+          mainImage.src = slide.src;
+          mainImage.classList.remove("is-changing");
+        };
+        preload.onerror = () => mainImage.classList.remove("is-changing");
+        preload.src = slide.src;
+      }
+      caption.textContent = slide.label;
+      caption.hidden = homeArtworkIndex === 0;
+    };
+    caption.textContent = "";
+    caption.hidden = true;
+    homeArtworkIndex = 0;
+    homeArtworkTimer = window.setInterval(() => {
+      if (!document.hidden && !$("#home-view")?.hidden) showNext();
+    }, 5000);
+  }
+
   let homeSeriesLoaded = false;
   async function loadHomeSeriesPosters(force = false) {
     const target = $("home-series-posters");
@@ -3383,7 +3438,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     $("language-filter").hidden = !(channelMode === "movie" || channelMode === "series");
     $("language-filter").value = "";
     $("home-view").hidden = view !== "home";
-    if (view === "home") { loadHomeFeaturedLive(); loadHomeMoviePosters(); loadHomeSeriesPosters(); renderHomeFavorites(); renderHomeChannels(); updateHomeFeature(); }
+    if (view === "home") { loadHomeFeaturedLive(); loadHomeMoviePosters(); loadHomeSeriesPosters(); renderHomeFavorites(); renderHomeChannels(); updateHomeFeature(); startHomeArtworkCarousel(); }
     $("live-view").hidden = !live;
     $("catalog-view").hidden = !catalog;
     $("play-extra-view").hidden = !playExtra;

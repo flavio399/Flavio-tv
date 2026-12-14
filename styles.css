@@ -3450,38 +3450,76 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
 }
 
 
-/* Correção direta: a lista lateral ocupa quase toda a altura visível da tela. */
-body.library-view-active #live-view.watch-layout:not([hidden]){
-  align-items:stretch!important;
-  grid-template-rows:minmax(0,1fr)!important;
+
+/* Layout único e consolidado para catálogo VOD: painel direito alto, com rolagem própria. */
+@media (min-width: 901px) {
+  body.library-view-active #live-view.watch-layout:not([hidden]) {
+    display:grid!important;
+    grid-template-columns:minmax(0,1.9fr) minmax(330px,.95fr)!important;
+    grid-template-rows:minmax(0,1fr)!important;
+    align-items:stretch!important;
+    gap:22px!important;
+    height:calc(100vh - 92px)!important;
+    min-height:640px!important;
+    max-height:none!important;
+    overflow:visible!important;
+  }
+  body.library-view-active #live-view.watch-layout:not([hidden]) > .player-section {
+    grid-column:1!important;grid-row:1!important;
+    min-width:0!important;min-height:0!important;
+    align-self:start!important;margin:0!important;
+  }
+  body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section {
+    grid-column:2!important;grid-row:1!important;
+    display:flex!important;flex-direction:column!important;
+    min-width:0!important;min-height:0!important;height:100%!important;
+    align-self:stretch!important;margin:0!important;overflow:hidden!important;
+  }
+  body.library-view-active #live-view .channels-section #channels,
+  body.library-view-active #live-view .channels-section #channels.channel-grid {
+    display:flex!important;flex:1 1 auto!important;
+    flex-direction:column!important;flex-wrap:nowrap!important;
+    width:100%!important;height:auto!important;min-height:0!important;
+    max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;
+    gap:9px!important;padding:2px 7px 12px 0!important;
+    align-content:stretch!important;overscroll-behavior:contain!important;
+  }
+  body.library-view-active #live-view .channels-section #channels > .channel-card,
+  body.library-view-active #live-view .channels-section #channels > .saimo-vod-card {
+    display:flex!important;flex:0 0 auto!important;
+    flex-direction:row!important;align-items:center!important;
+    width:100%!important;height:auto!important;min-height:82px!important;
+    padding:8px!important;overflow:visible!important;
+  }
+  body.library-view-active #live-view .channels-section #channels .channel-play-button {
+    display:flex!important;flex-direction:row!important;align-items:center!important;
+    width:100%!important;min-width:0!important;min-height:64px!important;
+    gap:10px!important;text-align:left!important;
+  }
+  body.library-view-active #live-view .channels-section #channels img.library-poster,
+  body.library-view-active #live-view .channels-section #channels .channel-placeholder {
+    flex:0 0 58px!important;width:58px!important;height:72px!important;
+    min-width:58px!important;min-height:72px!important;aspect-ratio:auto!important;
+    object-fit:cover!important;border-radius:9px!important;
+  }
+  body.library-view-active #live-view .channels-section #channels .channel-info {
+    flex:1 1 auto!important;min-width:0!important;width:auto!important;
+  }
+  body.library-view-active #live-view .channels-section #channels .channel-name,
+  body.library-view-active #live-view .channels-section #channels .channel-meta {
+    white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
+    overflow-wrap:anywhere!important;
+  }
 }
-body.library-view-active #live-view.watch-layout:not([hidden])>.channels-section{
-  align-self:stretch!important;
-  min-height:0!important;
-  height:auto!important;
-}
-body.library-view-active #live-view .channels-section #channels,
-body.library-view-active #live-view .channels-section #channels.channel-grid{
-  display:flex!important;
-  flex-direction:column!important;
-  flex-wrap:nowrap!important;
-  height:calc(100vh - 145px)!important;
-  min-height:600px!important;
-  max-height:none!important;
-  flex:0 0 auto!important;
-  overflow-y:auto!important;
-  overflow-x:hidden!important;
-  align-content:stretch!important;
-  padding-bottom:16px!important;
-}
-body.library-view-active #live-view .channels-section #channels>.channel-card{
-  flex:0 0 auto!important;
-  min-height:88px!important;
-}
-@media(max-height:650px){
- body.library-view-active #live-view .channels-section #channels,
- body.library-view-active #live-view .channels-section #channels.channel-grid{
-   height:calc(100vh - 115px)!important;
-   min-height:480px!important;
- }
+@media (max-width: 900px) {
+  body.library-view-active #live-view.watch-layout:not([hidden]) {
+    display:flex!important;flex-direction:column!important;
+    height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;
+  }
+  body.library-view-active #live-view .channels-section #channels,
+  body.library-view-active #live-view .channels-section #channels.channel-grid {
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    height:auto!important;min-height:0!important;max-height:none!important;
+    overflow:visible!important;
+  }
 }

@@ -990,14 +990,39 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (!items?.length || (kind !== "movie" && kind !== "series")) return;
     const key = (tmdbKey?.value || localStorage.getItem("flavio-tv-tmdb-key") || "").trim();
     if (!key) return;
-    const candidates = items.filter(item => !item.posterUrl).slice(0, 48);
+    const candidates = items.filter(item => !item.posterUrl).slice(0, 60);
     let cursor = 0;
     await Promise.all(Array.from({length:3}, async () => {
       while (cursor < candidates.length) {
         const item = candidates[cursor++];
-        await lookupLibraryPoster({name:item.title, posterUrl:item.posterUrl}, kind, key);
-        const cacheKey = kind + "|" + posterSearchName(item.title).toLocaleLowerCase("pt-BR");
-        const poster = libraryPosterCache[cacheKey];
+        const cacheKey = "saimo-v2|" + kind + "|" + item.title.toLocaleLowerCase("pt-BR");
+        let poster = libraryPosterCache[cacheKey] || "";
+        if (!poster) {
+          const queries = [...new Set([item.title, posterSearchName(item.title)].filter(Boolean))];
+          for (const language of ["pt-BR", "en-US"]) {
+            for (const query of queries) {
+              try {
+                const endpoint = "https://api.themoviedb.org/3/search/" +
+                  (kind === "movie" ? "movie" : "tv") +
+                  "?api_key=" + encodeURIComponent(key) +
+                  "&language=" + language + "&include_adult=false&query=" + encodeURIComponent(query);
+                const response = await fetch(endpoint);
+                if (!response.ok) continue;
+                const data = await response.json();
+                const match = (data.results || []).find(result => result.poster_path);
+                if (match) {
+                  poster = tmdbImage(match.poster_path);
+                  break;
+                }
+              } catch (error) {
+                console.warn("Falha ao buscar capa SAIMO:", item.title, error);
+              }
+            }
+            if (poster) break;
+          }
+          libraryPosterCache[cacheKey] = poster;
+          try { localStorage.setItem("flavio-tv-library-poster-cache", JSON.stringify(libraryPosterCache)); } catch (_) {}
+        }
         if (!poster) continue;
         item.posterUrl = poster;
         const card = [...els.channels.querySelectorAll(".saimo-vod-card")].find(node =>
@@ -1016,7 +1041,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       }
     }));
   }
-
   async function openSaimoMovie(item) {
     const dialog = $("catalog-detail-dialog"), body = $("catalog-detail-body");
     if (!dialog || !body) return;

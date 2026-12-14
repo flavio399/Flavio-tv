@@ -1174,9 +1174,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       return !linkedIds.length || linkedIds.some(id => activeListIds.has(id));
     };
     const belongsToSelectedList = channel => {
+      // Sem seleção explícita, mostra todas as listas.
       if (!selectedListIds.length) return true;
       if (!selectedM3UIds.length) return false;
       const linkedIds = [...new Set([...(channel.listIds || []), channel.listId, ...(channel.sources || []).map(source => source.listId)].filter(Boolean).map(String))];
+      // Com uma ou mais listas selecionadas, só exibe itens comprovadamente ligados a elas.
+      // Não deixa canais sem identificação de origem reaparecerem no resultado.
       if (linkedIds.some(id => selectedM3UIds.includes(id))) return true;
       return (channel.sources || []).some(source => selectedLists.some(list => source.listName && source.listName === list.name));
     };

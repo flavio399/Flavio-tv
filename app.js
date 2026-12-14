@@ -3209,7 +3209,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     // na seção atual; isso evita deixar o destino anterior tocando ao trocar de aba.
     if (activeView !== view) {
       playbackAttempt++;
-      stopCurrentPlayback();
+      // Só desmonta e recarrega o elemento de vídeo quando existe reprodução/fonte ativa.
+      // Evita chamar player.load() desnecessariamente em cada toque nas abas.
+      const hasActiveMedia = !!(currentChannelId || playbackTimer || playbackStallTimer ||
+        hls || dash || els.player.currentSrc || els.player.srcObject);
+      if (hasActiveMedia) stopCurrentPlayback();
       currentChannelId = null;
       currentSourceIndex = 0;
       els.title.textContent = "FLÁVIO TV";

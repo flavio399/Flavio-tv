@@ -36,8 +36,16 @@
   const selectedListFile = $("selected-list-file");
   let nativeSelectedFile = null;
   chooseListFile?.addEventListener("click", async () => {
-    const picker = window.Capacitor?.Plugins?.NativeFilePicker;
-    if (window.Capacitor?.isNativePlatform?.() && picker?.open) {
+    const capacitor = window.Capacitor;
+    let picker = null;
+    if (capacitor?.isNativePlatform?.()) {
+      // Plugins personalizados no Capacitor 6 devem ser registrados no proxy JS.
+      // A propriedade Capacitor.Plugins é legada e não registra plugins novos.
+      picker = typeof capacitor.registerPlugin === "function"
+        ? capacitor.registerPlugin("NativeFilePicker")
+        : capacitor?.Plugins?.NativeFilePicker;
+    }
+    if (capacitor?.isNativePlatform?.() && picker?.open) {
       chooseListFile.disabled = true;
       if (selectedListFile) selectedListFile.textContent = "Abrindo arquivos do aparelho...";
       try {

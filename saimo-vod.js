@@ -149,6 +149,20 @@
       const year = fields[3] || "";
       out.push({ title: fields[0], letter: fields[2], year, part: 0, episodeCount: 0 });
     }
+    // Alguns índices SAIMO não incluem filmes no busca.txt.
+    // Se isso ocorrer, consulta os arquivos de filmes por letra usando indice.txt.
+    if (!isSeries && !out.length) {
+      const counts = await index();
+      const letters = counts.filter(row => row.movies > 0).map(row => row.letter);
+      const catalogs = await Promise.all(letters.map(async letter => ({
+        letter, items: await movies(letter)
+      })));
+      for (const group of catalogs) {
+        for (const item of group.items) {
+          out.push({ title: item.title, letter: group.letter, year: item.year || "", part: 0, episodeCount: 0 });
+        }
+      }
+    }
     return out;
   }
   async function movie(item) {

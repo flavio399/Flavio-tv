@@ -2439,6 +2439,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   els.player.addEventListener("enterpictureinpicture", () => { pipButton.textContent = "⧉ Voltar do flutuante"; });
   els.player.addEventListener("leavepictureinpicture", () => { pipButton.textContent = "⧉ Tela flutuante"; });
   function updateChannelNavigation() {
+    // Navegação anterior/próximo e guia de canais pertencem somente ao Ao Vivo.
+    const vodMode = channelMode === "movie" || channelMode === "series";
+    playerWrap?.classList.toggle("vod-mode", vodMode);
     const list = navigationChannels.length ? navigationChannels : channels;
     const index = list.findIndex(channel => channel.id === currentChannelId);
     const previous = $("previous-channel");

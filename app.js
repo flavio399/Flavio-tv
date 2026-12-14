@@ -1214,7 +1214,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const displayItems=channelMode==="series"?[...seriesGroups,...remoteItems]:channelMode==="movie"?[...visible,...remoteItems]:visible;
     // Ordena em conjunto os catálogos importados e SAIMO; itens sem ano ficam no final.
     if (catalogSort === "newest" && (channelMode === "movie" || channelMode === "series")) displayItems.sort(newestFirst);
-    els.count.textContent=channelMode==="series"?displayItems.length+" séries":visible.length+" canais";
+    els.count.textContent=channelMode==="series"?displayItems.length+" séries":channelMode==="movie"?displayItems.length+" filmes":visible.length+" canais";
     const sectionTitle=$("channel-section-title");
     if(sectionTitle)sectionTitle.textContent=channelMode==="radio"?"Estações de rádio":channelMode==="events"?"Eventos e esportes":channelMode==="movie"?"Filmes":channelMode==="series"?"Séries":favoriteOnly?"Meus Favoritos":"Canais";
     els.channels.replaceChildren();updatePlayerWelcome(visible);

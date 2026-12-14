@@ -981,6 +981,51 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
   }
 
+  function renderVodFeaturedShelf(items, kind) {
+    if (!document.body.classList.contains("library-view-active")) {
+      $("vod-featured-shelf")?.remove();
+      return;
+    }
+    const playerWrap = $("player-wrap");
+    if (!playerWrap) return;
+    let shelf = $("vod-featured-shelf");
+    if (!shelf) {
+      shelf = document.createElement("section");
+      shelf.id = "vod-featured-shelf";
+      shelf.className = "vod-featured-shelf";
+      shelf.innerHTML = '<div class="vod-featured-heading"><h3></h3><span>Ver todos ↓</span></div><div id="vod-featured-cards" class="vod-featured-cards"></div>';
+    }
+    playerWrap.insertAdjacentElement("afterend", shelf);
+    const heading = shelf.querySelector("h3");
+    if (heading) heading.textContent = kind === "series" ? "Séries importadas" : "Filmes importados";
+    const target = $("vod-featured-cards");
+    if (!target) return;
+    target.replaceChildren();
+    (items || []).slice(0, 8).forEach(item => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "vod-featured-card";
+      card.title = item.title;
+      const poster = document.createElement("img");
+      poster.alt = "Capa de " + item.title;
+      poster.loading = "lazy";
+      poster.decoding = "async";
+      poster.src = item.posterUrl || "";
+      poster.onerror = () => { poster.removeAttribute("src"); poster.classList.add("poster-missing"); };
+      const caption = document.createElement("span");
+      caption.textContent = item.title + (item.year ? " (" + item.year + ")" : "");
+      card.append(poster, caption);
+      card.addEventListener("click", () => kind === "series" ? openSaimoSeries(item) : openSaimoMovie(item));
+      target.append(card);
+    });
+    if (!(items || []).length) {
+      const empty = document.createElement("p");
+      empty.className = "muted small";
+      empty.textContent = "As capas dos filmes importados aparecerão aqui.";
+      target.append(empty);
+    }
+  }
+
   function saimoTitleCard(item, kind) {
     const card = document.createElement("div");
     card.className = "channel-card saimo-vod-card";
@@ -1070,7 +1115,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         }
         if (!poster) continue;
         item.posterUrl = poster;
-        const card = [...els.channels.querySelectorAll(".saimo-vod-card")].find(node =>
+        const featuredPoster = [...document.querySelectorAll("#vod-featured-cards .vod-featured-card")].find(node => node.title === item.title)?.querySelector("img");
+        if (featuredPoster) featuredPoster.src = poster;
+        const card = [...document.querySelectorAll("#channels .saimo-vod-card, #vod-featured-cards .saimo-vod-card")].find(node =>
           node.dataset.saimoTitle === item.title && node.dataset.saimoKind === kind);
         const oldArt = card?.querySelector(".channel-logo");
         if (oldArt) {
@@ -1305,6 +1352,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       else displayItems.forEach(channel=>fragment.append(channel.letter ? saimoTitleCard(channel,"movie") : channelCard(channel)));
       els.channels.append(fragment);
     }
+    renderVodFeaturedShelf(remoteItems, channelMode);
     enrichLibraryPosters(visible,channelMode);
     if (channelMode === "movie" || channelMode === "series") enrichSaimoPosters(remoteItems, channelMode);
     updateActiveChannelCard(); renderLists(); renderFilters(); updateChannelNavigation();
@@ -3404,7 +3452,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         vodStack.className = "vod-player-stack";
       }
       // Reúne os três elementos na ordem exata: título, player e banner.
-      vodStack.append(playerHeading, promoBanner, vodPlayerWrap);
+      vodStack.append(promoBanner, playerHeading, vodPlayerWrap);
       playerSection.prepend(vodStack);
       promoBanner.hidden = false;
     }

@@ -3769,3 +3769,50 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     overscroll-behavior:contain!important;
   }
 }
+
+/* VOD DESKTOP — painel direito ocupa a altura útil da janela; filtros fixos e lista rolável. */
+@media (min-width: 901px) {
+  html body.library-view-active #live-view.watch-layout:not([hidden]) {
+    display:grid!important;
+    grid-template-rows:minmax(0,1fr)!important;
+    align-items:stretch!important;
+    height:calc(100dvh - 145px)!important;
+    min-height:620px!important;
+    max-height:none!important;
+    overflow:visible!important;
+  }
+  html body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section {
+    display:flex!important;
+    flex-direction:column!important;
+    align-self:stretch!important;
+    box-sizing:border-box!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow:hidden!important;
+  }
+  html body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > .section-heading,
+  html body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > .toolbar {
+    flex:0 0 auto!important;
+  }
+  html body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > div#channels.channel-grid {
+    display:flex!important;
+    flex:1 1 0!important;
+    flex-direction:column!important;
+    flex-wrap:nowrap!important;
+    width:100%!important;
+    height:0!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+    align-content:stretch!important;
+    gap:8px!important;
+    padding:2px 8px 18px 0!important;
+    overscroll-behavior:contain!important;
+  }
+  html body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > div#channels.channel-grid > * {
+    flex:0 0 auto!important;
+    width:100%!important;
+  }
+}

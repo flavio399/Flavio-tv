@@ -3350,3 +3350,15 @@ body.library-view-active #live-view .player-section .player-promo-banner { displ
   display:block!important;width:100%!important;margin:10px 0 16px!important;
  }
 }
+
+
+/* Correção estrutural final VOD: título, player e banner no mesmo bloco, nesta ordem. */
+body.library-view-active #live-view .player-section #vod-player-stack{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ width:100%!important;min-width:0!important;gap:12px!important;order:0!important;
+}
+body.library-view-active #live-view .player-section #vod-player-stack>.section-heading{order:0!important;margin:0!important;}
+body.library-view-active #live-view .player-section #vod-player-stack>#player-wrap{order:1!important;width:100%!important;margin:0!important;}
+body.library-view-active #live-view .player-section #vod-player-stack>.player-promo-banner{order:2!important;display:block!important;width:100%!important;margin:0 0 16px!important;}
+body.library-view-active #live-view .player-section #vod-player-stack>.player-promo-banner img{display:block!important;width:100%!important;height:auto!important;}
+@media(min-width:651px){body.library-view-active #live-view.watch-layout:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(340px,.92fr)!important;align-items:start!important;gap:20px!important;}body.library-view-active #live-view.watch-layout:not([hidden])>.player-section{grid-column:1!important;grid-row:1!important;order:0!important;margin:0!important;padding:0!important;}body.library-view-active #live-view.watch-layout:not([hidden])>.channels-section{grid-column:2!important;grid-row:1!important;order:0!important;margin:0!important;}}

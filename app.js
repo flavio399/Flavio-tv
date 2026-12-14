@@ -2567,19 +2567,27 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   const desktopListPicker = () => window.matchMedia("(min-width: 901px)").matches;
   function applyListFilterSelection() {
     return (async () => {
-      const selectedIds = [...els.listFilter.selectedOptions].map(option => String(option.value));
+      // No PC, as caixas visíveis são a fonte principal da seleção.
+      const checkboxHost = $("list-filter-checkboxes");
+      let selectedIds = checkboxHost
+        ? [...checkboxHost.querySelectorAll('input[type="checkbox"]:checked')].map(input => String(input.value))
+        : [...els.listFilter.selectedOptions].map(option => String(option.value));
       const adultSelections = lists.filter(list => selectedIds.includes(String(list.id)) && list.adult === true);
       if (adultSelections.length && !adultUnlocked) {
         try { await openAdultSection(); } catch (error) { alert("Não foi possível validar a senha neste navegador. Atualize o navegador e tente novamente."); }
         if (!adultUnlocked) {
-          [...els.listFilter.options].forEach(option => { if (adultSelections.some(list => String(list.id) === String(option.value))) option.selected = false; });
-          render(); return;
+          selectedIds = selectedIds.filter(id => !adultSelections.some(list => String(list.id) === id));
+          render();
+          return;
         }
-        adultSelections.forEach(list => { const option=[...els.listFilter.options].find(item=>String(item.value)===String(list.id)); if(option) option.selected=true; });
         $("adult-mode").textContent = "🔓 ADULTO — FECHAR";
       } else if (!adultSelections.length) { adultUnlocked=false; $("adult-mode").textContent="🔒 ADULTO"; }
-      // Grava a seleção final confirmada para restaurá-la ao reabrir o app.
-      try { localStorage.setItem(listFilterStorageKey(), JSON.stringify([...els.listFilter.selectedOptions].map(option => String(option.value)))); } catch (error) {}
+      // Sincroniza o seletor interno e grava a última escolha confirmada.
+      [...els.listFilter.options].forEach(option => { option.selected = selectedIds.includes(String(option.value)); });
+      try {
+        localStorage.setItem(listFilterStorageKey(), JSON.stringify(selectedIds));
+        localStorage.setItem("flavio-tv-selected-list-filter-last", JSON.stringify({ section: channelMode, ids: selectedIds, savedAt: Date.now() }));
+      } catch (error) {}
       els.search.value=""; els.category.value=""; favoriteOnly=false; $("now-title").textContent="Selecione um canal"; render();
     })();
   }

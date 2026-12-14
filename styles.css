@@ -2917,3 +2917,26 @@ html.flavio-tv-mode body .main-nav .nav-tab {
 }
 #home-view .home-static-artwork .home-artwork-collage,
 #home-view .home-static-artwork .home-artwork-caption{display:none!important}
+
+
+/* Carrossel de uma imagem por vez: panorâmico, estreito e sem mosaico. */
+#home-view .home-static-artwork{
+ display:block!important;position:relative!important;width:100%!important;
+ max-width:760px!important;margin:0 auto!important;padding:0 10px 8px!important;
+ overflow:hidden!important;animation:none!important;transform:none!important;
+}
+#home-view .home-static-artwork::after{display:none!important;content:none!important}
+#home-view .home-static-artwork > img{
+ display:block!important;width:100%!important;height:clamp(96px,16vw,138px)!important;
+ max-height:138px!important;object-fit:cover!important;object-position:center 28%!important;
+ border:0!important;border-radius:8px!important;filter:none!important;
+ transform:none!important;animation:none!important;transition:opacity .45s ease!important;
+}
+#home-view .home-static-artwork .home-artwork-collage{display:none!important}
+#home-view .home-static-artwork .home-artwork-caption{
+ left:18px!important;bottom:16px!important;font-size:10px!important;
+}
+@media(max-width:600px){
+ #home-view .home-static-artwork > img{height:clamp(82px,22vw,112px)!important;max-height:112px!important}
+ #home-view .home-static-artwork .home-artwork-caption{left:16px!important;bottom:13px!important}
+}

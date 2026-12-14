@@ -3602,20 +3602,9 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
 }
 
 
-/* Ajuste fino solicitado: reduzir um pouco o player para equilibrar a altura com o catálogo. */
+/* Ajuste somente de largura: preservar a altura original do player e ampliar o catálogo. */
 @media (min-width:651px) {
- body.library-view-active #live-view.watch-layout:not([hidden]) > .player-section #player-wrap,
- body.library-view-active #live-view.watch-layout:not([hidden]) > .player-section .player-wrap {
-   height:clamp(190px, 32vh, 290px)!important;
-   min-height:190px!important;
-   max-height:290px!important;
-   aspect-ratio:auto!important;
-   flex:0 0 auto!important;
-   overflow:hidden!important;
- }
- body.library-view-active #live-view.watch-layout:not([hidden]) > .player-section #player-wrap video,
- body.library-view-active #live-view.watch-layout:not([hidden]) > .player-section .player-wrap video {
-   display:block!important;width:100%!important;height:100%!important;
-   min-height:0!important;max-height:100%!important;object-fit:contain!important;
+ body.library-view-active #live-view.watch-layout:not([hidden]) {
+   grid-template-columns:minmax(0,.88fr) minmax(340px,1.12fr)!important;
  }
 }

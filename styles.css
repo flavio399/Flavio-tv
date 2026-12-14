@@ -3362,3 +3362,14 @@ body.library-view-active #live-view .player-section #vod-player-stack>#player-wr
 body.library-view-active #live-view .player-section #vod-player-stack>.player-promo-banner{order:2!important;display:block!important;width:100%!important;margin:0 0 16px!important;}
 body.library-view-active #live-view .player-section #vod-player-stack>.player-promo-banner img{display:block!important;width:100%!important;height:auto!important;}
 @media(min-width:651px){body.library-view-active #live-view.watch-layout:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(340px,.92fr)!important;align-items:start!important;gap:20px!important;}body.library-view-active #live-view.watch-layout:not([hidden])>.player-section{grid-column:1!important;grid-row:1!important;order:0!important;margin:0!important;padding:0!important;}body.library-view-active #live-view.watch-layout:not([hidden])>.channels-section{grid-column:2!important;grid-row:1!important;order:0!important;margin:0!important;}}
+
+
+/* Ordem final solicitada: banner acima do player nas abas Filmes e Séries. */
+body.library-view-active #live-view #vod-player-stack{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;width:100%!important;}
+body.library-view-active #live-view #vod-player-stack>.section-heading{order:0!important;}
+body.library-view-active #live-view #vod-player-stack>.player-promo-banner{order:1!important;display:block!important;width:100%!important;margin:0!important;}
+body.library-view-active #live-view #vod-player-stack>#player-wrap{order:2!important;width:100%!important;margin:0!important;}
+/* Títulos completos nos cards: permitir quebra de linha e altura automática. */
+body.library-view-active #live-view #channels .channel-name{display:block!important;-webkit-line-clamp:unset!important;-webkit-box-orient:initial!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;word-break:normal!important;max-width:100%!important;height:auto!important;max-height:none!important;line-height:1.35!important;font-size:14px!important;}
+body.library-view-active #live-view #channels .channel-info{min-width:0!important;width:100%!important;overflow:visible!important;}
+body.library-view-active #live-view #channels .channel-card{height:auto!important;min-height:0!important;overflow:visible!important;}

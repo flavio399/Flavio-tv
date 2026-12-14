@@ -2448,3 +2448,97 @@ html.flavio-tv-mode body .main-nav .nav-tab {
   min-height: 52px;
   padding: 13px 20px;
 }
+
+ 
+/* FLAVIO TV — layout desktop inspirado no SAIMO TV.
+   Escopo exclusivo da aba Ao Vivo em telas grandes; mobile/TV e VOD preservados. */
+@media (min-width: 1101px) {
+  body:not(.library-view-active) #live-view.watch-layout:not([hidden]) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.12fr) minmax(390px, .88fr) !important;
+    align-items: start !important;
+    gap: 24px !important;
+    margin: 24px 0 40px !important;
+  }
+  body:not(.library-view-active) #live-view.watch-layout:not([hidden]) > .player-section {
+    order: 1 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    position: sticky !important;
+    top: 16px !important;
+    align-self: start !important;
+  }
+  body:not(.library-view-active) #live-view.watch-layout:not([hidden]) > .channels-section {
+    order: 2 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-height: calc(100vh - 32px) !important;
+    overflow: hidden auto !important;
+    overscroll-behavior: contain !important;
+    padding: 16px !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 16px !important;
+    background: linear-gradient(180deg, #101d30, #0b1422) !important;
+    scrollbar-width: thin !important;
+  }
+  body:not(.library-view-active) #live-view.watch-layout .player-wrap {
+    width: 100% !important;
+    aspect-ratio: 16 / 9 !important;
+    height: auto !important;
+    max-height: none !important;
+    border-radius: 14px !important;
+    overflow: hidden !important;
+  }
+  body:not(.library-view-active) #live-view.watch-layout .player-section > .section-heading {
+    margin-bottom: 12px !important;
+  }
+  body:not(.library-view-active) #live-view.watch-layout .channels-section .public-playlists-panel {
+    padding: 12px !important;
+    margin-bottom: 18px !important;
+  }
+  body:not(.library-view-active) #live-view.watch-layout .channels-section #channels {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 9px !important;
+    height: auto !important;
+    min-height: 220px !important;
+    max-height: calc(100vh - 340px) !important;
+    overflow: auto !important;
+    padding: 4px !important;
+    align-content: start !important;
+    overscroll-behavior: contain !important;
+  }
+  body:not(.library-view-active) #live-view.watch-layout .channels-section #channels .channel-card {
+    min-height: 66px !important;
+    padding: 10px 12px !important;
+    border-radius: 11px !important;
+    background: #14243a !important;
+  }
+  body:not(.library-view-active) #live-view.watch-layout .channels-section #channels .channel-card:hover,
+  body:not(.library-view-active) #live-view.watch-layout .channels-section #channels .channel-card.active {
+    border-color: var(--blue) !important;
+    background: #1b3552 !important;
+  }
+  body:not(.library-view-active) #live-view.watch-layout .channels-section .toolbar {
+    grid-template-columns: minmax(0, 1fr) minmax(140px, .8fr) !important;
+    gap: 8px !important;
+  }
+  body:not(.library-view-active) #live-view.watch-layout .channels-section .toolbar input {
+    grid-column: 1 / -1 !important;
+  }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  body:not(.library-view-active) #live-view.watch-layout:not([hidden]) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(340px, .9fr) !important;
+    gap: 16px !important;
+    align-items: start !important;
+  }
+  body:not(.library-view-active) #live-view.watch-layout:not([hidden]) > .player-section { order: 1 !important; }
+  body:not(.library-view-active) #live-view.watch-layout:not([hidden]) > .channels-section { order: 2 !important; }
+  body:not(.library-view-active) #live-view.watch-layout .channels-section #channels {
+    grid-template-columns: minmax(0, 1fr) !important;
+    max-height: 64vh !important;
+    overflow-y: auto !important;
+  }
+}

@@ -3569,3 +3569,34 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
   display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;
  }
 }
+
+
+/* Correção definitiva da altura do painel lateral VOD.
+   Define altura explícita no painel e na lista, sem depender da altura automática do grid. */
+@media (min-width: 651px) {
+ body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section {
+   position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
+   display:flex!important;flex-direction:column!important;align-self:stretch!important;
+   width:100%!important;height:calc(100dvh - 125px)!important;
+   min-height:480px!important;max-height:none!important;overflow:hidden!important;
+   flex:none!important;transform:none!important;
+ }
+ body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > .section-heading,
+ body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > .toolbar {
+   flex:0 0 auto!important;
+ }
+ body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > #channels {
+   display:flex!important;flex:1 1 0!important;flex-direction:column!important;flex-wrap:nowrap!important;
+   width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;
+   overflow-y:scroll!important;overflow-x:hidden!important;align-content:stretch!important;
+   padding:2px 8px 14px 0!important;overscroll-behavior:contain!important;
+ }
+ body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > #channels > * {
+   flex:0 0 auto!important;width:100%!important;
+ }
+}
+@media (max-width: 650px) {
+ body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section {
+   position:relative!important;inset:auto!important;height:auto!important;max-height:none!important;overflow:visible!important;
+ }
+}

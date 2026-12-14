@@ -3225,7 +3225,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (["movies","series","library-movies","library-series"].includes(view)) {
       catalogSort = "newest";
       if ($("catalog-sort")) $("catalog-sort").value = "newest";
-      save();
+      // A troca de aba não precisa regravar listas e milhares de canais no IndexedDB.
+      // Persiste somente a preferência de ordenação alterada nesta navegação.
+      try { localStorage.setItem("flavio-tv-catalog-sort", JSON.stringify(catalogSort)); } catch (_) {}
     }
     const catalog = view==="movies" || view==="series";
     const playExtra = view === "play-extra";

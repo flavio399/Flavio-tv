@@ -3940,3 +3940,37 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     flex: 0 0 auto !important;
   }
 }
+
+
+/* VOD desktop — altura explícita da janela rolável do catálogo. */
+@media (min-width: 901px) {
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > #channels,
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > #channels.channel-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+    height: clamp(480px, 62vh, 760px) !important;
+    min-height: 480px !important;
+    max-height: 760px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    align-content: stretch !important;
+    gap: 9px !important;
+    padding: 2px 7px 12px 0 !important;
+    box-sizing: border-box !important;
+    overscroll-behavior-y: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > #channels > .channel-card,
+  body.library-view-active #live-view.watch-layout:not([hidden]) > section.channels-section > #channels > .saimo-vod-card {
+    flex: 0 0 auto !important;
+  }
+}

@@ -3664,3 +3664,20 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     overscroll-behavior:contain!important;
   }
 }
+
+
+/* Correção definitiva da caixa rolável VOD: altura explícita baseada na viewport. */
+@media (min-width: 901px) {
+  html body.library-view-active #live-view.watch-layout:not([hidden]) > .channels-section > #channels.channel-grid {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    height:calc(100vh - 500px)!important;
+    min-height:420px!important;
+    max-height:calc(100vh - 500px)!important;
+    flex:0 0 auto!important;
+    overflow-y:scroll!important;
+    overflow-x:hidden!important;
+    align-content:start!important;
+    overscroll-behavior:contain!important;
+  }
+}

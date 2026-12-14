@@ -3392,10 +3392,20 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const libraryView = view === "library-movies" || view === "library-series";
     document.body.classList.toggle("library-view-active", libraryView);
     // Nas bibliotecas, posiciona o banner promocional imediatamente depois do player.
-    const promoBanner = $("live-view")?.querySelector(".player-promo-banner");
+    const playerSection = $("live-view")?.querySelector(".player-section");
+    const promoBanner = playerSection?.querySelector(".player-promo-banner") || $("live-view")?.querySelector(".player-promo-banner");
     const vodPlayerWrap = $("player-wrap");
-    if (libraryView && promoBanner && vodPlayerWrap) {
-      vodPlayerWrap.insertAdjacentElement("afterend", promoBanner);
+    const playerHeading = playerSection?.querySelector(":scope > .section-heading");
+    if (libraryView && playerSection && playerHeading && vodPlayerWrap && promoBanner) {
+      let vodStack = $("vod-player-stack");
+      if (!vodStack) {
+        vodStack = document.createElement("div");
+        vodStack.id = "vod-player-stack";
+        vodStack.className = "vod-player-stack";
+      }
+      // Reúne os três elementos na ordem exata: título, player e banner.
+      vodStack.append(playerHeading, vodPlayerWrap, promoBanner);
+      playerSection.prepend(vodStack);
       promoBanner.hidden = false;
     }
     const homeArtwork = $("home-view")?.querySelector(".home-static-artwork");

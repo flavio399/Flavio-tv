@@ -349,6 +349,12 @@
       <label for="proxy-url">Serviço intermediário CORS (opcional)</label><input id="proxy-url" type="url" placeholder="https://seu-worker.workers.dev"><p class="muted small">Configure um Worker próprio para importar URLs de servidores que não liberam CORS. O endereço fica salvo neste dispositivo.</p>
       <div class="or">ou selecione um arquivo .m3u, .m3u8 ou .txt</div>
       <button type="button" id="choose-list-file" class="button button-outline">📁 Selecionar arquivo do dispositivo</button><p id="selected-list-file" class="muted small" aria-live="polite">Nenhum arquivo selecionado.</p><input id="list-file" type="file" accept=".m3u,.m3u8,.txt,*/*">
+      <section id="import-preview" class="import-preview" hidden>
+        <div class="section-heading"><div><p class="eyebrow">PRÉ-VISUALIZAÇÃO</p><h3>Confira antes de importar</h3></div><span id="import-preview-count" class="count">0 itens</span></div>
+        <video id="import-preview-video" controls playsinline preload="metadata"></video>
+        <p id="import-preview-status" class="muted small" role="status">Selecione um item para testar.</p>
+        <div id="import-preview-items" class="import-preview-items"></div>
+      </section>
       <label for="list-raw-text">Ou cole o conteúdo da lista M3U/TXT direto aqui</label>
       <textarea id="list-raw-text" rows="4" placeholder="#EXTM3U&#10;#EXTINF:-1,Canal Exemplo&#10;https://..."></textarea>
       <p class="muted small">Use somente listas próprias ou cujo acesso e reprodução você esteja autorizado a realizar. Use apenas fontes autorizadas. A importação por proxy não remove autenticação, DRM ou bloqueios do provedor.</p>

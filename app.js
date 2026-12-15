@@ -2327,10 +2327,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const url=document.createElement("td"); url.className="tester-url"; url.textContent=item.url;
       const status=document.createElement("td"); status.className="tester-status tester-"+item.status;
       status.textContent=item.detail;
-      if(item.status==="active") {
+      if(item.status==="active" || item.status==="unknown") {
         const preview=document.createElement("button");
         preview.type="button"; preview.className="button button-outline tester-preview-button";
-        preview.textContent="▶ Visualizar";
+        preview.textContent=item.status==="active" ? "▶ Visualizar" : "▶ Tentar visualizar";
         preview.addEventListener("click",()=>previewTesterLink(item));
         status.append(document.createTextNode(" "),preview);
       }

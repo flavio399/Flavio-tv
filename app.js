@@ -910,7 +910,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     try {
       const format = $("list-format").value;
       setProgress(file ? "Lendo arquivo selecionado..." : "Conectando ao endereço do catálogo...");
-      if (file && file.size > 5 * 1024 * 1024) throw new Error("Este arquivo tem mais de 5 MB. Divida a lista em partes menores para evitar travamento no celular.");
+      if (file && file.size > 20 * 1024 * 1024) throw new Error("Este arquivo ultrapassa 20 MB. Para evitar travamentos e perda de dados no aparelho, divida-o em partes menores.");
       const text = file ? await file.text() : await fetchText(url, 30000, proxyUrl);
       setProgress("Lendo catálogo em blocos...");
       const id = updatingListId || "list-"+Date.now();

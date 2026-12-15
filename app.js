@@ -2591,7 +2591,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           testerResults[index]={...testerResults[index],...result};
           done++;
           testerStatus.textContent="Verificando "+done+" de "+testerResults.length+"...";
-          renderTesterRows();
+          // Atualiza a tabela em pequenos grupos para evitar reconstruir centenas
+          // de linhas a cada resposta e bloquear a interface em listas grandes.
+          if (done % 8 === 0 || done === testerResults.length) {
+            renderTesterRows();
+            await new Promise(resolve => setTimeout(resolve, 0));
+          }
         }
       };
       await Promise.all(Array.from({length:Math.min(4,testerResults.length)},worker));

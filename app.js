@@ -1658,7 +1658,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   const flavioSplash = document.getElementById("flavio-splash");
   if (flavioSplash) {
-    const hideFlavioSplash = () => window.setTimeout(() => flavioSplash.classList.add("oculto"), 850);
+    const hideFlavioSplash = () => window.setTimeout(() => flavioSplash.classList.add("oculto"), 2200);
     if (document.readyState === "complete") hideFlavioSplash();
     else window.addEventListener("load", hideFlavioSplash, { once: true });
     window.setTimeout(() => flavioSplash.classList.add("oculto"), 3500);

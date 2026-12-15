@@ -152,6 +152,13 @@
       const pasted = rawListText?.value?.trim() || "";
       const sourceUrl = els.url.value.trim();
       let body = "";
+      if (file && file.size > 20 * 1024 * 1024) {
+        importPreview.hidden = false;
+        importPreviewStatus.textContent = "Arquivo grande detectado (" + (file.size / 1024 / 1024).toFixed(1) + " MB). Para evitar travamento, a prévia é dispensada: importe o arquivo diretamente pelo botão Importar lista.";
+        importPreviewCount.textContent = "Prévia dispensada";
+        importPreviewItems.replaceChildren();
+        return;
+      }
       if (file) body = await file.text();
       else if (pasted) body = pasted;
       else if (sourceUrl) {
@@ -910,11 +917,20 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     try {
       const format = $("list-format").value;
       setProgress(file ? "Lendo arquivo selecionado..." : "Conectando ao endereço do catálogo...");
-      if (file && file.size > 20 * 1024 * 1024) throw new Error("Este arquivo ultrapassa 20 MB. Para evitar travamentos e perda de dados no aparelho, divida-o em partes menores.");
-      const text = file ? await file.text() : await fetchText(url, 30000, proxyUrl);
-      setProgress("Lendo catálogo em blocos...");
+      if (file && file.size > 250 * 1024 * 1024) throw new Error("Este arquivo ultrapassa 250 MB. Para preservar a estabilidade do navegador, divida-o em partes menores.");
       const id = updatingListId || "list-"+Date.now();
-      let parsed = format === "saimo" ? parseSaimoCatalog(text,id,name) : await parseM3UInChunks(text,id,name);
+      let parsed;
+      if (file && format !== "saimo") {
+        setProgress("Importando M3U grande em fluxo, sem carregar o arquivo inteiro na memória...");
+        parsed = await window.FlavioLists.parseM3UFileInChunks(file, id, name, (read, total, count) => {
+          const percent = total ? Math.min(100, Math.round(read / total * 100)) : 0;
+          setProgress("Lendo arquivo M3U: " + percent + "% • " + count.toLocaleString("pt-BR") + " canais identificados...");
+        });
+      } else {
+        const text = file ? await file.text() : await fetchText(url, 30000, proxyUrl);
+        setProgress("Lendo catálogo em blocos...");
+        parsed = format === "saimo" ? parseSaimoCatalog(text,id,name) : await parseM3UInChunks(text,id,name);
+      }
       if (format === "saimo" && !file && /catalogo\.txt(?:[?#]|$)/i.test(url)) {
         const extrasUrl = url.replace(/catalogo\.txt(?=[?#]|$)/i,"canais.txt");
         setProgress("Catálogo recebido. Verificando canais adicionais...");

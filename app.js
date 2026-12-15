@@ -2321,6 +2321,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   const testerStart = $("m3u-tester-start");
   const testerCancel = $("m3u-tester-cancel");
   const testerExport = $("m3u-tester-export");
+  const testerExportAll = $("m3u-tester-export-all");
   const testerStatus = $("m3u-tester-status");
   const testerSummary = $("m3u-tester-summary");
   const testerBody = $("m3u-tester-results");
@@ -2525,11 +2526,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   function updateTesterCategorySummary() {
     const summary=$("m3u-tester-category-summary");
-    if(!summary) return;
-    summary.textContent=Object.entries(testerCategoryLabels).map(([key,label])=>{
+    if(summary) summary.textContent=Object.entries(testerCategoryLabels).map(([key,label])=>{
       const count=testerResults.filter(x=>x.category===key&&x.status==="active").length;
       return label+": "+count;
     }).join(" • ");
+    if(testerExportAll) testerExportAll.disabled=!testerResults.some(x=>x.status==="active");
     document.querySelectorAll("[data-export-category]").forEach(button=>{
       button.disabled=!testerResults.some(x=>x.category===button.dataset.exportCategory&&x.status==="active");
     });
@@ -2617,6 +2618,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   if (testerCancel) testerCancel.addEventListener("click",()=>{testerCancelled=true;testerCancel.disabled=true;testerCancel.textContent="Cancelando...";});
   $("m3u-tester-category")?.addEventListener("change",renderTesterRows);
   if(testerExport) testerExport.addEventListener("click",()=>exportTesterCategory($("m3u-tester-category")?.value||"all"));
+  if(testerExportAll) testerExportAll.addEventListener("click",()=>exportTesterCategory("all"));
   document.querySelectorAll("[data-export-category]").forEach(button=>button.addEventListener("click",()=>exportTesterCategory(button.dataset.exportCategory)));
   function renderLists() {
     els.lists.replaceChildren();

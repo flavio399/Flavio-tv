@@ -2367,13 +2367,33 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           testerPreviewStatus.textContent = "Link FLV reconhecido e testado. Este navegador não oferece suporte à reprodução FLV neste dispositivo.";
           return;
         }
-        testerPreviewFlv = window.flvjs.createPlayer({ type: "flv", url, isLive: true }, { enableStashBuffer: false, stashInitialSize: 128 });
+        let flvUrl = url;
+        let flvViaWorker = false;
+        if (testerUseWorker?.checked) {
+          try {
+            flvUrl = testerRequestUrl(url, "GET");
+            flvViaWorker = flvUrl !== url;
+          } catch (workerError) {
+            testerPreviewStatus.textContent = workerError.message || "Endereço do Worker inválido.";
+            return;
+          }
+        }
+        testerPreviewFlv = window.flvjs.createPlayer(
+          { type: "flv", url: flvUrl, isLive: true },
+          { enableStashBuffer: false, stashInitialSize: 128, lazyLoad: false, autoCleanupSourceBuffer: true }
+        );
         testerPreviewFlv.attachMediaElement(testerVideo);
-        testerPreviewFlv.on(window.flvjs.Events.ERROR, () => {
-          testerPreviewStatus.textContent = "O link FLV foi reconhecido, mas a reprodução falhou. Verifique a origem, autorização e compatibilidade.";
+        testerPreviewFlv.on(window.flvjs.Events.ERROR, (errorType, errorDetail) => {
+          const detail = String(errorDetail || errorType || "erro não identificado");
+          testerPreviewStatus.textContent = "Falha FLV (" + detail + "). " +
+            (flvViaWorker ? "O Worker respondeu, mas não entregou um fluxo FLV compatível; " : "A origem não entregou um fluxo FLV compatível; ") +
+            "confira se o endereço é HTTP-FLV contínuo e se o servidor permite reprodução.";
+        });
+        testerPreviewFlv.on(window.flvjs.Events.LOADING_COMPLETE, () => {
+          testerPreviewStatus.textContent = "A origem encerrou o fluxo FLV.";
         });
         testerPreviewFlv.load();
-        testerPreviewStatus.textContent = "Carregando transmissão FLV...";
+        testerPreviewStatus.textContent = flvViaWorker ? "Carregando FLV pelo Worker Cloudflare..." : "Carregando transmissão FLV...";
       } else if (/\.mpd($|[?#])/i.test(url) && window.dashjs) {
         testerPreviewDash = window.dashjs.MediaPlayer().create();
         testerPreviewDash.initialize(testerVideo, url, true);

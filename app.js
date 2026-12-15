@@ -1141,12 +1141,27 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }));
   }
   function focusMainPlayer() {
-    const target = $("player-wrap") || document.querySelector("#live-view .player-section");
-    if (!target) return;
-    // Aguarda a troca de aba e o reposicionamento do player antes de rolar a página.
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      target.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
-    }));
+    // Executa depois que a aba e o player terminarem de mudar de posição.
+    const move = () => {
+      const target = $("player-wrap");
+      if (!target || $("live-view")?.hidden) return;
+      const rect = target.getBoundingClientRect();
+      const top = Math.max(0, window.scrollY + rect.top - 14);
+      window.scrollTo({ top, behavior: "smooth" });
+      // Se a página estiver dentro de um painel rolável, move também esse painel.
+      let parent = target.parentElement;
+      while (parent && parent !== document.body) {
+        const style = getComputedStyle(parent);
+        if (/(auto|scroll)/.test(style.overflowY) && parent.scrollHeight > parent.clientHeight + 4) {
+          const parentRect = parent.getBoundingClientRect();
+          const childRect = target.getBoundingClientRect();
+          parent.scrollTo({ top: parent.scrollTop + childRect.top - parentRect.top - 12, behavior: "smooth" });
+        }
+        parent = parent.parentElement;
+      }
+    };
+    requestAnimationFrame(() => requestAnimationFrame(move));
+    setTimeout(move, 350);
   }
 
   async function openSaimoMovie(item) {
@@ -1179,8 +1194,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       status.textContent = "Iniciando " + (/leg/i.test(version) ? "versão legendada" : "versão dublada") + "...";
       setView("library-movies");
       dialog.close();
-      focusMainPlayer();
       playChannel(channel);
+      focusMainPlayer();
     } catch (error) {
       status.textContent = error.message || "Falha ao carregar o filme.";
     }
@@ -1230,8 +1245,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
               sources: ep.urls.map(url => ({ url, sourceName: "SAIMO " + ep.version }))
             };
             setView("library-series");
-            focusMainPlayer();
             playChannel(channel);
+            focusMainPlayer();
           });
           row.append(label, play);
           list.append(row);
@@ -1890,8 +1905,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       dialog.close();
       // A reprodução de filmes permanece na biblioteca de filmes; não muda para Ao Vivo.
       setView("library-movies");
-      focusMainPlayer();
-      playChannel(channel);    });    info.append(heading, facts, description, play);
+      playChannel(channel);
+      focusMainPlayer();    });    info.append(heading, facts, description, play);
     layout.append(artwork, info);
     body.append(layout);
     dialog.showModal();
@@ -1933,7 +1948,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const name=document.createElement("strong");name.textContent="E"+String(item.number).padStart(2,"0")+" · "+(item.channel.name||series.name);
       const sourceInfo=document.createElement("p");sourceInfo.className="detail-muted";sourceInfo.textContent=(item.channel.sources||[]).length+" fonte(s) disponível(is)";
       label.append(name,sourceInfo);const play=document.createElement("button");play.type="button";play.className="button button-primary";play.textContent="▶ Assistir";
-      play.addEventListener("click",()=>{dialog.close();setView("library-series");focusMainPlayer();playChannel(item.channel);});row.append(label,play);episodeList.append(row);
+      play.addEventListener("click",()=>{dialog.close();setView("library-series");playChannel(item.channel);focusMainPlayer();});row.append(label,play);episodeList.append(row);
     });if(!episodeList.children.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Nenhum episódio encontrado nesta temporada.";episodeList.append(empty);}};
     select.addEventListener("change",renderEpisodes);section.append(title,select,episodeList);body.append(section);renderEpisodes();dialog.showModal();
   }

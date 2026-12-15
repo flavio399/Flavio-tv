@@ -1348,8 +1348,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         const index = openTvPriority.findIndex(pattern => pattern.test(name));
         return index < 0 ? openTvPriority.length : index;
       };
-      visible = visible.map((channel, index) => ({channel,index,priority:priorityOf(channel)}))
-        .sort((a,b) => a.priority - b.priority || a.index - b.index)
+      // Ativos primeiro; depois não verificados; por último somente 404/410.
+      // Dentro de cada grupo, mantém as emissoras principais no topo.
+      visible = visible.map((channel, index) => ({
+        channel, index, priority:priorityOf(channel),
+        availability:channel.availability === "active" ? 0 : channel.availability === "inactive" ? 2 : 1
+      }))
+        .sort((a,b) => a.availability - b.availability || a.priority - b.priority || a.index - b.index)
         .map(item => item.channel);
     }
     navigationChannels = visible;
@@ -2150,7 +2155,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           try {
             const response = await fetch(source.url, {method:"HEAD", mode:"cors", cache:"no-store", signal:controller.signal});
             if (response.ok) { result = "ok"; break; }
-            if (response.status >= 400 && result !== "ok") result = "failed";
+            // 403, 429 e bloqueios não provam que o canal esteja fora do ar.
+            if ([404,410].includes(response.status) && result !== "ok") result = "failed";
+            else if (result !== "ok") result = "unknown";
           } catch (_) {
             if (!verifyCancelled && result !== "failed") result = "unknown";
           } finally {
@@ -2159,15 +2166,18 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           }
         }
         if (verifyCancelled) break;
-        if (result === "failed") failed.push(channel);
-        else if (result === "unknown") unknown.push(channel);
+        if (result === "ok") channel.availability = "active";
+        else if (result === "failed") { channel.availability = "inactive"; failed.push(channel); }
+        else { channel.availability = "unknown"; unknown.push(channel); }
         if (button) button.textContent = "Verificando " + (i + 1) + "/" + candidates.length;
       }
       if (verifyCancelled) {
         alert("Verificação cancelada. Nenhum canal foi removido.");
         return;
       }
-      let message = "Verificação concluída.\n\nLinks que responderam com erro HTTP: " + failed.length + "\nNão foi possível verificar (CORS/servidor): " + unknown.length + "\nLinks que responderam: " + (candidates.length - failed.length - unknown.length);
+      save();
+      render();
+      let message = "Verificação concluída.\\n\\nCanais confirmados ativos: " + candidates.filter(channel => channel.availability === "active").length + "\\nEndereços indisponíveis (404/410): " + failed.length + "\\nNão foi possível confirmar (CORS/bloqueio/servidor): " + unknown.length;
       if (failed.length && confirm(message + "\n\nDeseja revisar e excluir os canais que responderam com erro?")) {
         for (const channel of failed) {
           if (!channels.some(item => item.id === channel.id)) continue;

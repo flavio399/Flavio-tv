@@ -4128,3 +4128,7 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
 .tester-preview h4{margin:0;font-size:16px}
 .tester-preview video{display:block;width:100%;max-height:420px;aspect-ratio:16/9;background:#000;border-radius:10px}
 .tester-preview-button{display:inline-block;margin-top:6px;padding:6px 9px;font-size:12px}
+
+.tester-row-category{display:block;max-width:150px;margin-top:6px;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:inherit;font-size:12px}
+.tester-category-exports{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
+.tester-category-exports .button{font-size:12px;padding:7px 9px}

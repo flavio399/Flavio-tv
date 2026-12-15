@@ -2369,6 +2369,25 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     stopTesterPreview();
     // Move o player para o body: evita que overflow/transform dos painéis impeçam o position:fixed.
     if (testerPreview.parentElement !== document.body) document.body.appendChild(testerPreview);
+    // Aplicar o posicionamento diretamente no elemento, sem depender do CSS externo.
+    const compactMobile = window.innerWidth <= 600;
+    const floatingStyles = {
+      position:"fixed", right:compactMobile?"8px":"18px",
+      bottom:compactMobile?"72px":"82px",
+      left:"auto", top:"auto", width:compactMobile?"min(285px, calc(100vw - 16px))":"min(340px, calc(100vw - 36px))",
+      maxWidth:compactMobile?"calc(100vw - 16px)":"calc(100vw - 36px)",
+      height:"auto", maxHeight:compactMobile?"210px":"260px",
+      overflow:"auto", margin:"0", padding:compactMobile?"8px":"10px",
+      border:"1px solid rgba(80,205,255,.7)", borderRadius:"13px",
+      background:"rgba(12,18,32,.98)", boxShadow:"0 10px 34px rgba(0,0,0,.6)",
+      zIndex:"2147483000", boxSizing:"border-box"
+    };
+    Object.entries(floatingStyles).forEach(([key,value])=>testerPreview.style.setProperty(key.replace(/[A-Z]/g,m=>"-"+m.toLowerCase()),value,"important"));
+    testerVideo.style.setProperty("width","100%","important");
+    testerVideo.style.setProperty("height",compactMobile?"112px":"145px","important");
+    testerVideo.style.setProperty("min-height",compactMobile?"112px":"145px","important");
+    testerVideo.style.setProperty("max-height",compactMobile?"112px":"145px","important");
+    testerVideo.style.setProperty("object-fit","contain","important");
     testerPreview.hidden=false;
     testerPreviewTitle.textContent=item.name || "Pré-visualização";
     await loadTesterPreviewUrl(item.url,"Tentando reprodução direta...");

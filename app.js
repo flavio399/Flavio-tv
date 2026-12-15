@@ -2329,6 +2329,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   let testerCancelled = false;
   let testerPreviewHls = null;
   let testerPreviewDash = null;
+  let testerPreviewFlv = null;
   const testerPreview = $("m3u-tester-preview");
   const testerVideo = $("m3u-tester-video");
   const testerPreviewTitle = $("m3u-tester-preview-title");
@@ -2337,6 +2338,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     try { testerVideo.pause(); } catch (_) {}
     if (testerPreviewHls) { try { testerPreviewHls.destroy(); } catch (_) {} testerPreviewHls=null; }
     if (testerPreviewDash) { try { testerPreviewDash.reset(); } catch (_) {} testerPreviewDash=null; }
+    if (testerPreviewFlv) { try { testerPreviewFlv.pause(); testerPreviewFlv.unload(); testerPreviewFlv.detachMediaElement(); testerPreviewFlv.destroy(); } catch (_) {} testerPreviewFlv=null; }
     testerVideo.removeAttribute("src");
     testerVideo.load();
   }
@@ -2360,7 +2362,19 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (testerVideo.paused) testerPreviewStatus.textContent = "Vídeo pronto. Iniciando reprodução...";
     };
     try {
-      if (/\.mpd($|[?#])/i.test(url) && window.dashjs) {
+      if (/\.flv($|[?#])/i.test(url)) {
+        if (!window.flvjs || !window.flvjs.isSupported()) {
+          testerPreviewStatus.textContent = "Link FLV reconhecido e testado. Este navegador não oferece suporte à reprodução FLV neste dispositivo.";
+          return;
+        }
+        testerPreviewFlv = window.flvjs.createPlayer({ type: "flv", url, isLive: true }, { enableStashBuffer: false, stashInitialSize: 128 });
+        testerPreviewFlv.attachMediaElement(testerVideo);
+        testerPreviewFlv.on(window.flvjs.Events.ERROR, () => {
+          testerPreviewStatus.textContent = "O link FLV foi reconhecido, mas a reprodução falhou. Verifique a origem, autorização e compatibilidade.";
+        });
+        testerPreviewFlv.load();
+        testerPreviewStatus.textContent = "Carregando transmissão FLV...";
+      } else if (/\.mpd($|[?#])/i.test(url) && window.dashjs) {
         testerPreviewDash = window.dashjs.MediaPlayer().create();
         testerPreviewDash.initialize(testerVideo, url, true);
         testerPreviewStatus.textContent = "Carregando manifesto DASH...";

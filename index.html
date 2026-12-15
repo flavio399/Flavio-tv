@@ -316,7 +316,12 @@
         <div class="section-heading"><div><p class="eyebrow">DIAGNÓSTICO DE FONTES</p><h3>Testador de links M3U / TXT</h3></div><span class="count">Teste individual</span></div>
         <p class="muted small">Selecione um arquivo M3U, M3U8 ou TXT. O teste consulta os endereços sem alterar suas listas importadas. Respostas bloqueadas ou sem CORS serão marcadas como inconclusivas.</p>
         <div class="tester-controls">
-          <input id="m3u-tester-file" type="file" accept=".m3u,.m3u8,.txt,text/plain,application/vnd.apple.mpegurl">
+          <div class="tester-single-link">
+          <label for="m3u-tester-single-url" class="small">Testar um link individual</label>
+          <input id="m3u-tester-single-url" type="url" placeholder="Cole aqui o endereço .m3u8, .mpd ou MP4" spellcheck="false">
+          <button id="m3u-tester-single-start" class="button button-outline" type="button">Testar este link</button>
+        </div>
+        <input id="m3u-tester-file" type="file" accept=".m3u,.m3u8,.txt,text/plain,application/vnd.apple.mpegurl">
           <button id="m3u-tester-start" class="button button-primary" type="button" disabled>🔎 Testar links</button>
           <button id="m3u-tester-cancel" class="button button-outline" type="button" hidden>Cancelar</button>
           <select id="m3u-tester-category" aria-label="Filtrar categoria"><option value="all">Todas as categorias</option><option value="esportes">Esportes</option><option value="infantil">Infantil</option><option value="filmes">Filmes</option><option value="series">Séries</option><option value="ao-vivo">Canais ao vivo</option><option value="outros">Outros</option></select><button id="m3u-tester-export" class="button button-outline" type="button" disabled>↓ Exportar categoria</button>

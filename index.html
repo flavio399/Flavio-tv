@@ -320,6 +320,15 @@
           <button id="m3u-tester-start" class="button button-primary" type="button" disabled>🔎 Testar links</button>
           <button id="m3u-tester-cancel" class="button button-outline" type="button" hidden>Cancelar</button>
           <select id="m3u-tester-category" aria-label="Filtrar categoria"><option value="all">Todas as categorias</option><option value="esportes">Esportes</option><option value="infantil">Infantil</option><option value="filmes">Filmes</option><option value="series">Séries</option><option value="ao-vivo">Canais ao vivo</option><option value="outros">Outros</option></select><button id="m3u-tester-export" class="button button-outline" type="button" disabled>↓ Exportar categoria</button>
+          <div id="m3u-tester-category-summary" class="muted small" aria-live="polite"></div>
+          <div class="tester-category-exports">
+            <button class="button button-outline" data-export-category="esportes" type="button" disabled>Esportes.m3u</button>
+            <button class="button button-outline" data-export-category="infantil" type="button" disabled>Infantil.m3u</button>
+            <button class="button button-outline" data-export-category="filmes" type="button" disabled>Filmes.m3u</button>
+            <button class="button button-outline" data-export-category="series" type="button" disabled>Series.m3u</button>
+            <button class="button button-outline" data-export-category="ao-vivo" type="button" disabled>Ao-vivo.m3u</button>
+            <button class="button button-outline" data-export-category="outros" type="button" disabled>Outros.m3u</button>
+          </div>
         </div>
         <p id="m3u-tester-status" class="muted small" role="status">Aguardando arquivo.</p>
         <div class="tester-summary" id="m3u-tester-summary" hidden></div>

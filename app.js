@@ -2367,9 +2367,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (!item || !["active","unknown"].includes(item.status)) return;
     testerCurrentItem=item;
     stopTesterPreview();
+    // Move o player para o body: evita que overflow/transform dos painéis impeçam o position:fixed.
+    if (testerPreview.parentElement !== document.body) document.body.appendChild(testerPreview);
     testerPreview.hidden=false;
     testerPreviewTitle.textContent=item.name || "Pré-visualização";
-    testerPreview.scrollIntoView({behavior:"smooth",block:"nearest"});
     await loadTesterPreviewUrl(item.url,"Tentando reprodução direta...");
   }
   async function previewTesterViaProxy() {

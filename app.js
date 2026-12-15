@@ -2679,6 +2679,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
     try {
+      const requestUrl = testerRequestUrl(url, "HEAD");
       let response = await fetch(requestUrl,{method:"HEAD",mode:"cors",cache:"no-store",credentials:"omit",signal:controller.signal});
       if ([405,501].includes(response.status)) {
         response = await fetch(requestUrl,{method:"GET",headers:{Range:"bytes=0-0"},mode:"cors",cache:"no-store",credentials:"omit",signal:controller.signal});

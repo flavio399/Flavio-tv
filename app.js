@@ -2391,6 +2391,32 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   $("m3u-tester-proxy")?.addEventListener("click",previewTesterViaProxy);
   $("m3u-tester-preview-close")?.addEventListener("click",()=>{stopTesterPreview();testerPreview.hidden=true;testerPreviewStatus.textContent="Pré-visualização fechada.";});
+  const testerSingleUrl = $("m3u-tester-single-url");
+  const testerSingleStart = $("m3u-tester-single-start");
+  if (testerSingleStart) testerSingleStart.addEventListener("click", async () => {
+    const url = (testerSingleUrl?.value || "").trim();
+    let parsed;
+    try { parsed = new URL(url); } catch (_) { testerStatus.textContent = "Cole um endereço válido."; return; }
+    if (!["http:","https:"].includes(parsed.protocol)) { testerStatus.textContent = "Use um endereço HTTP ou HTTPS."; return; }
+    testerSingleStart.disabled = true;
+    testerSingleStart.textContent = "Testando...";
+    testerStatus.textContent = "Consultando o endereço individual...";
+    try {
+      const result = await checkTesterUrl(url);
+      const item = {name:decodeURIComponent(parsed.pathname.split("/").filter(Boolean).pop() || "Link individual"),url,group:"Teste individual",category:"outros",...result};
+      testerResults = [item];
+      renderTesterRows();
+      testerSummary.hidden = false;
+      testerSummary.textContent = "Resultado: " + result.detail + ". A resposta HTTP não garante que o vídeo reproduza.";
+      testerStatus.textContent = "Teste individual concluído.";
+      if (item.status === "active" || item.status === "unknown") await previewTesterLink(item);
+    } catch (error) {
+      testerStatus.textContent = "Falha no teste: " + (error.message || "erro desconhecido");
+    } finally {
+      testerSingleStart.disabled = false;
+      testerSingleStart.textContent = "Testar este link";
+    }
+  });
   if (testerFile) testerFile.addEventListener("change", () => {
     const file = testerFile.files && testerFile.files[0];
     testerStart.disabled = !file;

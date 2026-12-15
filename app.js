@@ -2177,7 +2177,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       }
       save();
       render();
-      let message = "Verificação concluída.\\n\\nCanais confirmados ativos: " + candidates.filter(channel => channel.availability === "active").length + "\\nEndereços indisponíveis (404/410): " + failed.length + "\\nNão foi possível confirmar (CORS/bloqueio/servidor): " + unknown.length;
+      let message = "Verificação concluída.\n\nCanais confirmados ativos: " + candidates.filter(channel => channel.availability === "active").length + "\nEndereços indisponíveis (404/410): " + failed.length + "\nNão foi possível confirmar (CORS/bloqueio/servidor): " + unknown.length;
       if (failed.length && confirm(message + "\n\nDeseja revisar e excluir os canais que responderam com erro?")) {
         for (const channel of failed) {
           if (!channels.some(item => item.id === channel.id)) continue;

@@ -1242,6 +1242,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
   }
 
+  let channelRenderToken = 0;
   function render(options = {}) {
     const term = els.search.value.trim().toLocaleLowerCase("pt-BR");
     const category = els.category.value;
@@ -1347,10 +1348,23 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.channels.replaceChildren();updatePlayerWelcome(visible);
     if(!displayItems.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent=channels.length?(channelMode==="series"?"Nenhuma série com episódios T01E01 foi encontrada nesta lista.":"Nenhum canal corresponde aos filtros."):"Adicione uma lista M3U para carregar seus canais.";els.channels.append(empty);}
     else {
-      const fragment=document.createDocumentFragment();
-      if(channelMode==="series") displayItems.forEach(series=>fragment.append(series.letter ? saimoTitleCard(series,"series") : importedSeriesCard(series)));
-      else displayItems.forEach(channel=>fragment.append(channel.letter ? saimoTitleCard(channel,"movie") : channelCard(channel)));
-      els.channels.append(fragment);
+      // Renderização progressiva para evitar congelamentos em catálogos grandes.
+      const renderToken = ++channelRenderToken;
+      const batchSize = 60;
+      let renderIndex = 0;
+      const appendBatch = () => {
+        if (renderToken !== channelRenderToken) return;
+        const fragment = document.createDocumentFragment();
+        const endIndex = Math.min(renderIndex + batchSize, displayItems.length);
+        for (; renderIndex < endIndex; renderIndex++) {
+          const item = displayItems[renderIndex];
+          if (channelMode === "series") fragment.append(item.letter ? saimoTitleCard(item, "series") : importedSeriesCard(item));
+          else fragment.append(item.letter ? saimoTitleCard(item, "movie") : channelCard(item));
+        }
+        els.channels.append(fragment);
+        if (renderIndex < displayItems.length) requestAnimationFrame(appendBatch);
+      };
+      appendBatch();
     }
     renderVodFeaturedShelf(remoteItems, channelMode);
     enrichLibraryPosters(visible,channelMode);

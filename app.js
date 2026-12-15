@@ -2455,6 +2455,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     let parsed;
     try { parsed = new URL(url); } catch (_) { testerStatus.textContent = "Cole um endereço válido."; return; }
     if (!["http:","https:"].includes(parsed.protocol)) { testerStatus.textContent = "Use um endereço HTTP ou HTTPS."; return; }
+    if (isTesterImageUrl(url)) { testerStatus.textContent = "Este endereço é uma imagem, não uma transmissão de vídeo."; return; }
     testerSingleStart.disabled = true;
     testerSingleStart.textContent = "Testando...";
     testerStatus.textContent = "Consultando o endereço individual...";
@@ -2495,6 +2496,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (/\b(ao vivo|live|tv aberta|noticia|news|canal|canais)\b/.test(text)) return "ao-vivo";
     return "outros";
   }
+  function isTesterImageUrl(url) {
+    return /\\.(?:png|jpe?g|webp|gif|svg|avif|ico)(?:$|[?#])/i.test(String(url||""));
+  }
   function parseTesterFile(raw) {
     const normalized=String(raw||"")
       .replace(/^\uFEFF/,"")
@@ -2525,6 +2529,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       }
       for(const rawUrl of urls) {
         const url=rawUrl.replace(/[),.;]+$/,"");
+        // Imagens permanecem no catálogo, mas não são testadas como vídeos.
+        if (isTesterImageUrl(url)) continue;
         const parts=line.split(/[|,\t;]/);
         const name=parts.length>1 && !/^https?:\/\//i.test(parts[0].trim())?parts[0].trim():(pendingName||"Link "+(found.length+1));
         const category=classifyTesterCategory(name,pendingGroup);

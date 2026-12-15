@@ -2392,6 +2392,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   $("m3u-tester-proxy")?.addEventListener("click",previewTesterViaProxy);
   $("m3u-tester-preview-close")?.addEventListener("click",()=>{stopTesterPreview();testerPreview.hidden=true;testerPreviewStatus.textContent="Pré-visualização fechada.";});
   const testerSingleUrl = $("m3u-tester-single-url");
+  const testerSingleAuthorized = $("m3u-tester-authorized");
   const testerSingleStart = $("m3u-tester-single-start");
   if (testerSingleStart) testerSingleStart.addEventListener("click", async () => {
     const url = (testerSingleUrl?.value || "").trim();
@@ -2403,7 +2404,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     testerStatus.textContent = "Consultando o endereço individual...";
     try {
       const result = await checkTesterUrl(url);
-      const item = {name:decodeURIComponent(parsed.pathname.split("/").filter(Boolean).pop() || "Link individual"),url,group:"Teste individual",category:"outros",...result};
+      const item = {name:decodeURIComponent(parsed.pathname.split("/").filter(Boolean).pop() || "Link individual"),url,group:"Teste individual",category:"outros",authorized:!!testerSingleAuthorized?.checked,...result};
       testerResults = [item];
       renderTesterRows();
       testerSummary.hidden = false;
@@ -2487,6 +2488,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const row=document.createElement("tr");
       const name=document.createElement("td");
       const title=document.createElement("div"); title.textContent=item.name; name.append(title);
+      if(item.authorized) {
+        const authorization=document.createElement("span");
+        authorization.className="tester-authorized-badge";
+        authorization.textContent="✓ Autorizado";
+        name.append(authorization);
+      }
       const category=document.createElement("select");
       category.className="tester-row-category";
       Object.entries(testerCategoryLabels).forEach(([value,label])=>{

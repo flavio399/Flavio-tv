@@ -2852,9 +2852,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       };
       await Promise.all(Array.from({length:Math.min(8,items.length)},worker));
       // Exibe somente o lote atual para manter a interface leve; links ativos ficam disponíveis para exportação.
-      testerResults.sort((x,y)=>0);
       const previousResults=testerResults;
-      const activeInBatch=items.filter(x=>x.status==="active");
       testerResults=previousResults;
       testerBody.replaceChildren();
       const oldResults=testerResults;

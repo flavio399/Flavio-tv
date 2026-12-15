@@ -2415,6 +2415,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   async function previewTesterLink(item) {
     if (!item || !["active","unknown"].includes(item.status)) return;
     testerCurrentItem=item;
+    if(!isTesterPlayableUrl(item.url)) {
+      testerPreview.hidden=false;
+      testerPreviewTitle.textContent=item.name || "Pré-visualização";
+      testerPreviewStatus.textContent="Este endereço é uma página ou formato não reconhecido como mídia. Não será aberto como vídeo.";
+      return;
+    }
     stopTesterPreview();
     // Move o player para o body: evita que overflow/transform dos painéis impeçam o position:fixed.
     if (testerPreview.parentElement !== document.body) document.body.appendChild(testerPreview);
@@ -2677,7 +2683,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const url=document.createElement("td"); url.className="tester-url"; url.textContent=item.url;
       const status=document.createElement("td"); status.className="tester-status tester-"+item.status;
       status.textContent=item.detail;
-      if((item.status==="active"||item.status==="unknown") && isTesterPlayableUrl(item.url)) {
+      if(item.status==="active"||item.status==="unknown") {
         const preview=document.createElement("button");
         preview.type="button"; preview.className="button button-outline tester-preview-button";
         preview.textContent=/\.flv($|[?#])/i.test(item.url)?"▶ Testar FLV":(item.status==="active"?"▶ Visualizar":"▶ Tentar visualizar");

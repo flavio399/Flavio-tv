@@ -2335,6 +2335,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   // Testador independente de arquivos M3U/TXT: não altera canais nem listas salvas.
   const testerFile = $("m3u-tester-file");
   const testerStart = $("m3u-tester-start");
+  if (testerFile && testerStart) {
+    testerStart.disabled = !testerFile.files?.length;
+    testerFile.addEventListener("change", () => {
+      const file = testerFile.files?.[0];
+      testerStart.disabled = !file;
+      if (testerStatus) testerStatus.textContent = file
+        ? "Arquivo selecionado: " + file.name + " (" + (file.size / 1024 / 1024).toFixed(1) + " MB). Clique em Testar links."
+        : "Selecione um arquivo M3U ou TXT para começar.";
+      if (testerSummary) testerSummary.hidden = true;
+    });
+  }
   const testerCancel = $("m3u-tester-cancel");
   const testerExport = $("m3u-tester-export");
   const testerExportAll = $("m3u-tester-export-all");
@@ -2811,7 +2822,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   if (testerStart) testerStart.addEventListener("click", async () => {
     const file = testerFile.files && testerFile.files[0];
     if (!file) return;
-    if (file.size > 20*1024*1024) { testerStatus.textContent="O arquivo ultrapassa 20 MB. Divida-o em partes menores."; return; }
+    if (file.size > 250*1024*1024) { testerStatus.textContent="O arquivo ultrapassa o limite de 250 MB do Testador."; return; }
     testerStart.disabled=true; testerCancelled=false; testerResults=[];
     testerBody.replaceChildren();
     testerSummary.hidden=true;

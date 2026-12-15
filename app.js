@@ -2249,29 +2249,57 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     testerVideo.removeAttribute("src");
     testerVideo.load();
   }
-  async function previewTesterLink(item) {
-    if (!item || item.status !== "active") return;
+  let testerCurrentItem = null;
+  async function loadTesterPreviewUrl(url, label) {
     stopTesterPreview();
-    testerPreview.hidden=false;
-    testerPreviewTitle.textContent=item.name || "Pré-visualização";
-    testerPreviewStatus.textContent="Abrindo transmissão...";
-    testerPreview.scrollIntoView({behavior:"smooth",block:"nearest"});
-    const url=item.url;
-    testerVideo.onerror=()=>{testerPreviewStatus.textContent="O navegador não conseguiu reproduzir este endereço. O teste de acesso não garante compatibilidade de vídeo.";};
+    testerPreviewStatus.textContent=label || "Abrindo transmissão...";
+    testerVideo.onerror=()=>{testerPreviewStatus.textContent="Falha ao carregar a transmissão. Pode haver bloqueio, autenticação ou incompatibilidade.";};
     try {
-      if (/\.mpd($|[?#])/i.test(url) && window.dashjs) {
+      if (/\\.mpd($|[?#])/i.test(url) && window.dashjs) {
         testerPreviewDash=window.dashjs.MediaPlayer().create();
         testerPreviewDash.initialize(testerVideo,url,true);
-      } else if (/\.m3u8($|[?#])/i.test(url) && window.Hls && Hls.isSupported()) {
+      } else if (/\\.m3u8($|[?#])/i.test(url) && window.Hls && Hls.isSupported()) {
         testerPreviewHls=new Hls({enableWorker:true,lowLatencyMode:true});
         testerPreviewHls.loadSource(url);
         testerPreviewHls.attachMedia(testerVideo);
-        testerPreviewHls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal) testerPreviewStatus.textContent="Falha ao reproduzir. O link pode exigir permissões ou não ser compatível.";});
-      } else { testerVideo.src=url; }
+        testerPreviewHls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal) testerPreviewStatus.textContent="Falha HLS. A origem pode exigir autorização ou bloquear a reprodução.";});
+      } else {
+        testerVideo.src=url;
+      }
       try { await testerVideo.play(); testerPreviewStatus.textContent="Reprodução iniciada. Use os controles do vídeo."; }
-      catch (_) { testerPreviewStatus.textContent="Toque em Play no vídeo para iniciar. Alguns servidores bloqueiam reprodução incorporada."; }
-    } catch(error) { testerPreviewStatus.textContent="Não foi possível abrir o vídeo: "+(error.message||"erro de reprodução"); }
+      catch (_) { testerPreviewStatus.textContent="Toque em Play no vídeo para iniciar."; }
+    } catch(error) {
+      testerPreviewStatus.textContent="Não foi possível abrir o vídeo: "+(error.message||"erro de reprodução");
+    }
   }
+  async function previewTesterLink(item) {
+    if (!item || !["active","unknown"].includes(item.status)) return;
+    testerCurrentItem=item;
+    stopTesterPreview();
+    testerPreview.hidden=false;
+    testerPreviewTitle.textContent=item.name || "Pré-visualização";
+    testerPreview.scrollIntoView({behavior:"smooth",block:"nearest"});
+    await loadTesterPreviewUrl(item.url,"Tentando reprodução direta...");
+  }
+  async function previewTesterViaProxy() {
+    if (!testerCurrentItem) return;
+    const original=testerCurrentItem.url;
+    if (!/\\.m3u8($|[?#])/i.test(original)) {
+      testerPreviewStatus.textContent="O modo alternativo do Worker está preparado para HLS (.m3u8). Outros formatos continuam em reprodução direta.";
+      return;
+    }
+    const proxy=(localStorage.getItem("flavio-tv-proxy") || "https://yellow-band-f965.flaviolcm1.workers.dev").trim();
+    try {
+      const worker=new URL(proxy);
+      if (worker.protocol!=="https:" || !worker.hostname.endsWith(".workers.dev")) throw new Error();
+      worker.searchParams.set("stream","1");
+      worker.searchParams.set("url",original);
+      await loadTesterPreviewUrl(worker.toString(),"Tentando reprodução HLS pelo proxy...");
+    } catch (_) {
+      testerPreviewStatus.textContent="Endereço do Worker inválido. Confira a configuração do proxy nas opções de importação.";
+    }
+  }
+  $("m3u-tester-proxy")?.addEventListener("click",previewTesterViaProxy);
   $("m3u-tester-preview-close")?.addEventListener("click",()=>{stopTesterPreview();testerPreview.hidden=true;testerPreviewStatus.textContent="Pré-visualização fechada.";});
   if (testerFile) testerFile.addEventListener("change", () => {
     const file = testerFile.files && testerFile.files[0];

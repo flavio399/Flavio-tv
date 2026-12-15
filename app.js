@@ -2439,7 +2439,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     testerVideo.style.setProperty("object-fit","contain","important");
     testerPreview.hidden=false;
     testerPreviewTitle.textContent=item.name || "Pré-visualização";
-    await loadTesterPreviewUrl(item.url,"Tentando reprodução direta...");
+    const proxyButton=$("m3u-tester-proxy");
+    if(proxyButton) proxyButton.hidden=!/\\.m3u8($|[?#])/i.test(item.url);
+    if(!isTesterPlayableUrl(item.url)) {
+      testerPreviewStatus.textContent="Este endereço não tem extensão de mídia reconhecida. Não será aberto como vídeo.";
+      return;
+    }
+    await loadTesterPreviewUrl(item.url,/\\.flv($|[?#])/i.test(item.url)?"Tentando reprodução FLV...":"Tentando reprodução direta...");
   }
   async function previewTesterViaProxy() {
     if (!testerCurrentItem) return;
@@ -2582,6 +2588,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   function isTesterImageUrl(url) {
     return /\\.(?:png|jpe?g|webp|gif|svg|avif|ico)(?:$|[?#])/i.test(String(url||""));
   }
+  function isTesterPlayableUrl(url) {
+    try {
+      const path = new URL(url).pathname.toLowerCase();
+      return /\\.(?:flv|m3u8|mpd|mp4|m4v|webm|ts|mkv|mov|mp3|aac|mpg|mpeg|wmv|asf)$/.test(path);
+    } catch (_) { return false; }
+  }
   function parseTesterFile(raw) {
     const normalized=String(raw||"")
       .replace(/^\uFEFF/,"")
@@ -2665,10 +2677,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const url=document.createElement("td"); url.className="tester-url"; url.textContent=item.url;
       const status=document.createElement("td"); status.className="tester-status tester-"+item.status;
       status.textContent=item.detail;
-      if(item.status==="active"||item.status==="unknown") {
+      if((item.status==="active"||item.status==="unknown") && isTesterPlayableUrl(item.url)) {
         const preview=document.createElement("button");
         preview.type="button"; preview.className="button button-outline tester-preview-button";
-        preview.textContent=item.status==="active"?"▶ Visualizar":"▶ Tentar visualizar";
+        preview.textContent=/\\.flv($|[?#])/i.test(item.url)?"▶ Testar FLV":(item.status==="active"?"▶ Visualizar":"▶ Tentar visualizar");
         preview.addEventListener("click",()=>previewTesterLink(item));
         status.append(document.createTextNode(" "),preview);
       }
@@ -2685,11 +2697,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if(!status) return;
     status.className="tester-status tester-"+item.status;
     status.replaceChildren(document.createTextNode(item.detail||"Resultado recebido"));
-    if(item.status==="active"||item.status==="unknown") {
+    if((item.status==="active"||item.status==="unknown") && isTesterPlayableUrl(item.url)) {
       const preview=document.createElement("button");
       preview.type="button";
       preview.className="button button-outline tester-preview-button";
-      preview.textContent=item.status==="active"?"▶ Abrir agora":"▶ Tentar abrir";
+      preview.textContent=/\\.flv($|[?#])/i.test(item.url)?"▶ Testar FLV":(item.status==="active"?"▶ Abrir agora":"▶ Tentar abrir");
       preview.addEventListener("click",()=>previewTesterLink(item));
       status.append(document.createTextNode(" "),preview);
     }

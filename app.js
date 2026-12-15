@@ -2313,57 +2313,75 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     row.append(cell); testerBody.append(row);
     testerResults = [];
   });
+  function classifyTesterCategory(name, group) {
+    const text=(String(group||"")+" "+String(name||"")).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+    if (/infantil|kids|crianca|cartoon|desenho|disney junior|nick jr|baby tv/.test(text)) return "infantil";
+    if (/esporte|sport|futebol|football|soccer|nba|nfl|ufc|combate|espn|fox sports|premiere|sportv|tenis/.test(text)) return "esportes";
+    if (/\b(filme|filmes|movie|cinema|vod movie)\b/.test(text)) return "filmes";
+    if (/\b(serie|series|season|temporada|episodio|episode)\b/.test(text)) return "series";
+    if (/\b(ao vivo|live|tv aberta|noticia|news|canal|canais)\b/.test(text)) return "ao-vivo";
+    return "outros";
+  }
   function parseTesterFile(raw) {
-    const lines = String(raw || "").replace(/^\uFEFF/,"").split(/\r?\n/);
-    const found = [];
-    let pendingName = "";
-    const urlPattern = /https?:\/\/[^\s"'<>]+/ig;
-    for (const original of lines) {
-      const line = original.trim();
-      if (!line || line.startsWith("#EXTM3U") || line.startsWith("#EXTVLCOPT") || line.startsWith("#EXTGRP")) continue;
-      if (line.startsWith("#EXTINF")) {
-        const comma = line.lastIndexOf(",");
-        pendingName = comma >= 0 ? line.slice(comma+1).trim() : (line.match(/tvg-name="([^"]+)"/i)?.[1] || "Sem nome");
+    const lines=String(raw||"").replace(/^\uFEFF/,"").split(/\r?\n/);
+    const found=[];
+    let pendingName="",pendingGroup="";
+    const urlPattern=/https?:\/\/[^\s"'<>]+/ig;
+    for(const original of lines) {
+      const line=original.trim();
+      if(!line || line.startsWith("#EXTM3U") || line.startsWith("#EXTVLCOPT") || line.startsWith("#EXTGRP")) continue;
+      if(line.startsWith("#EXTINF")) {
+        const comma=line.lastIndexOf(",");
+        pendingName=comma>=0?line.slice(comma+1).trim():(line.match(/tvg-name="([^"]+)"/i)?.[1]||"Sem nome");
+        pendingGroup=line.match(/group-title="([^"]*)"/i)?.[1]||"";
+        if(!pendingName || pendingName==="Sem nome") pendingName=line.match(/tvg-name="([^"]+)"/i)?.[1]||pendingName;
         continue;
       }
-      if (line.startsWith("#")) continue;
-      const urls = line.match(urlPattern);
-      if (!urls) { if (!/^https?:\/\//i.test(line)) pendingName = line.split(/[|,\t;]/)[0].trim() || pendingName; continue; }
-      for (const rawUrl of urls) {
-        const url = rawUrl.replace(/[),.;]+$/,"");
-        let name = pendingName || "Link " + (found.length+1);
-        const parts = line.split(/[|,\t;]/);
-        if (parts.length > 1 && !/^https?:\/\//i.test(parts[0].trim())) name = parts[0].trim();
-        found.push({name,url,status:"pending",detail:"Aguardando"});
-        pendingName = "";
+      if(line.startsWith("#")) continue;
+      const urls=line.match(urlPattern);
+      if(!urls) {
+        if(!/^https?:\/\//i.test(line)) pendingName=line.split(/[|,\t;]/)[0].trim()||pendingName;
+        continue;
+      }
+      for(const rawUrl of urls) {
+        const url=rawUrl.replace(/[),.;]+$/,"");
+        const parts=line.split(/[|,\t;]/);
+        const name=parts.length>1 && !/^https?:\/\//i.test(parts[0].trim())?parts[0].trim():(pendingName||"Link "+(found.length+1));
+        const category=classifyTesterCategory(name,pendingGroup);
+        found.push({name,url,group:pendingGroup,category,status:"pending",detail:"Aguardando"});
+        pendingName=""; pendingGroup="";
       }
     }
-    const unique = new Map();
-    found.forEach(item => { if (!unique.has(item.url)) unique.set(item.url,item); });
+    const unique=new Map();
+    found.forEach(item=>{if(!unique.has(item.url)) unique.set(item.url,item);});
     return Array.from(unique.values());
   }
   function renderTesterRows() {
     testerBody.replaceChildren();
-    if (!testerResults.length) {
-      const row=document.createElement("tr"), cell=document.createElement("td");
-      cell.colSpan=3; cell.className="muted"; cell.textContent="Nenhum link encontrado no arquivo.";
+    const selectedCategory=$("m3u-tester-category")?.value||"all";
+    const visible=testerResults.filter(item=>selectedCategory==="all"||item.category===selectedCategory);
+    if(!visible.length) {
+      const row=document.createElement("tr"),cell=document.createElement("td");
+      cell.colSpan=3; cell.className="muted";
+      cell.textContent=testerResults.length?"Nenhum link nesta categoria.":"Nenhum link encontrado no arquivo.";
       row.append(cell); testerBody.append(row); return;
     }
-    testerResults.forEach(item => {
+    visible.forEach(item=>{
       const row=document.createElement("tr");
       const name=document.createElement("td"); name.textContent=item.name;
       const url=document.createElement("td"); url.className="tester-url"; url.textContent=item.url;
       const status=document.createElement("td"); status.className="tester-status tester-"+item.status;
       status.textContent=item.detail;
-      if(item.status==="active" || item.status==="unknown") {
+      if(item.status==="active"||item.status==="unknown") {
         const preview=document.createElement("button");
         preview.type="button"; preview.className="button button-outline tester-preview-button";
-        preview.textContent=item.status==="active" ? "▶ Visualizar" : "▶ Tentar visualizar";
+        preview.textContent=item.status==="active"?"▶ Visualizar":"▶ Tentar visualizar";
         preview.addEventListener("click",()=>previewTesterLink(item));
         status.append(document.createTextNode(" "),preview);
       }
       row.append(name,url,status); testerBody.append(row);
     });
+    if(testerExport) testerExport.disabled=!testerResults.some(x=>x.status==="active"&&(selectedCategory==="all"||x.category===selectedCategory));
   }
   async function checkTesterUrl(url) {
     const controller = new AbortController();
@@ -2428,14 +2446,21 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
   });
   if (testerCancel) testerCancel.addEventListener("click",()=>{testerCancelled=true;testerCancel.disabled=true;testerCancel.textContent="Cancelando...";});
+  $("m3u-tester-category")?.addEventListener("change",renderTesterRows);
   if (testerExport) testerExport.addEventListener("click",()=>{
-    const valid=testerResults.filter(x=>x.status==="active");
-    if (!valid.length) return;
-    const content="#EXTM3U\n"+valid.map(x=>'#EXTINF:-1,'+String(x.name||"Canal").replace(/[\r\n,]/g," ")+"\n"+x.url).join("\n")+"\n";
-    const blob=new Blob(["\uFEFF",content],{type:"audio/x-mpegurl;charset=utf-8"});
-    const url=URL.createObjectURL(blob), link=document.createElement("a");
-    link.href=url; link.download="links-testados-funcionando.m3u"; document.body.append(link); link.click(); link.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    const category=$("m3u-tester-category")?.value||"all";
+    const valid=testerResults.filter(x=>x.status==="active"&&(category==="all"||x.category===category));
+    if(!valid.length) return;
+    const content="#EXTM3U\\n"+valid.map(x=>{
+      const group=x.group||({esportes:"Esportes",infantil:"Infantil",filmes:"Filmes",series:"Séries","ao-vivo":"Canais ao Vivo",outros:"Outros"}[x.category]||"Outros");
+      const safeName=String(x.name||"Canal").replace(/[\\r\\n,"]/g," ");
+      const safeGroup=String(group).replace(/[\\r\\n"]/g," ");
+      return '#EXTINF:-1 group-title="'+safeGroup+'",'+safeName+"\\n"+x.url;
+    }).join("\\n")+"\\n";
+    const blob=new Blob(["\\uFEFF",content],{type:"audio/x-mpegurl;charset=utf-8"});
+    const url=URL.createObjectURL(blob),link=document.createElement("a");
+    link.href=url; link.download="flavio-tv-"+(category==="all"?"validos":category)+".m3u";
+    document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
   function renderLists() {
     els.lists.replaceChildren();

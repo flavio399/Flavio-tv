@@ -2477,7 +2477,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     testerStatus.textContent = "Consultando o endereço individual...";
     try {
       const filePath = parsed.pathname.toLowerCase();
-      const isPlaylistFile = /\\.(?:m3u|txt)$/.test(filePath);
+      const isPlaylistFile = /\.(?:m3u|txt)$/.test(filePath);
       if (isPlaylistFile) {
         testerStatus.textContent = "Lendo a playlist M3U/TXT (não é um vídeo)...";
         const playlistText = await fetchText(url, 30000, testerUseWorker?.checked ? getTesterWorkerUrl() : "");

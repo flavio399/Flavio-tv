@@ -1154,32 +1154,23 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     try {
       const movie = await window.FlavioSaimoVOD.movie(item);
       if (!movie) throw new Error("Nenhuma fonte encontrada para este filme.");
-      const versions = Object.entries(movie.versions || {});
-      body.replaceChildren(heading);
-      const note = document.createElement("p");
-      note.className = "detail-facts";
-      note.textContent = versions.length + " versão(ões) disponível(is).";
-      body.append(note);
-      versions.forEach(([version, urls]) => {
-        const play = document.createElement("button");
-        play.type = "button";
-        play.className = "button button-primary";
-        play.textContent = "▶ Assistir " + version;
-        play.addEventListener("click", () => {
-          dialog.close();
-          const channel = {
-            id: "saimo-movie-" + item.letter + "-" + item.title + "-" + version,
-            name: item.title,
-            group: "Filmes",
-            contentType: "movie",
-            language: /leg/i.test(version) ? "leg" : "dub",
-            sources: urls.map(url => ({ url, sourceName: "SAIMO " + version }))
-          };
-          setView("library-movies");
-          playChannel(channel);
-        });
-        body.append(play);
-      });
+      const versions = Object.entries(movie.versions || {}).filter(([, urls]) => Array.isArray(urls) && urls.length);
+      if (!versions.length) throw new Error("Nenhuma fonte disponível para este filme.");
+      // Prioriza a versão dublada; se não existir, utiliza a primeira versão disponível.
+      const selected = versions.find(([version]) => /dub|dublado|portugu[eê]s|pt[- ]?br/i.test(version)) || versions[0];
+      const [version, urls] = selected;
+      const channel = {
+        id: "saimo-movie-" + item.letter + "-" + item.title + "-" + version,
+        name: item.title,
+        group: "Filmes",
+        contentType: "movie",
+        language: /leg/i.test(version) ? "leg" : "dub",
+        sources: urls.map(url => ({ url, sourceName: "SAIMO " + version }))
+      };
+      status.textContent = "Iniciando " + (/leg/i.test(version) ? "versão legendada" : "versão dublada") + "...";
+      setView("library-movies");
+      dialog.close();
+      playChannel(channel);
     } catch (error) {
       status.textContent = error.message || "Falha ao carregar o filme.";
     }

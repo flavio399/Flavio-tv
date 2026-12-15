@@ -317,6 +317,10 @@
         <p class="muted small">Selecione um arquivo M3U, M3U8 ou TXT. O teste consulta os endereços sem alterar suas listas importadas. Respostas bloqueadas ou sem CORS serão marcadas como inconclusivas.</p>
         <div class="tester-controls">
           <div class="tester-single-link">
+          <label for="m3u-tester-worker-url" class="small">Worker Cloudflare (opcional)</label>
+          <input id="m3u-tester-worker-url" type="url" placeholder="https://seu-worker.workers.dev" spellcheck="false">
+          <label class="tester-authorized-label"><input id="m3u-tester-use-worker" type="checkbox" checked> Usar Worker nos testes para contornar bloqueio CORS</label>
+          <p class="muted small">O Worker será usado para consultar a lista e os links. A reprodução depende do formato e das permissões da origem.</p>
           <label for="m3u-tester-single-url" class="small">Testar um link individual</label>
           <input id="m3u-tester-single-url" type="url" placeholder="Cole aqui o endereço .m3u8, .mpd ou MP4" spellcheck="false">
           <label class="tester-authorized-label"><input id="m3u-tester-authorized" type="checkbox"> Confirmo que tenho autorização para acessar e reproduzir este link.</label>

@@ -2853,7 +2853,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           const result=await checkTesterUrl(current[index].url);
           const item={...current[index],...result};
           tested++;
-          if(item.status==="active") { active++; testerResults.push(item); }
+          testerResults.push(item);
+          if(item.status==="active") active++;
           else if(item.status==="inactive") inactive++;
           else unknown++;
         }

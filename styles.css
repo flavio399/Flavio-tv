@@ -4245,3 +4245,25 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     min-height: 95px !important;
   }
 }
+
+
+/* Botão principal de exportação do Testador M3U */
+.tester-export-all {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin: 12px 0;
+  padding: 12px 18px;
+  border: 1px solid #55d6ff;
+  border-radius: 11px;
+  background: linear-gradient(110deg, #087fbd, #1765c7);
+  color: #fff;
+  font-weight: 850;
+  letter-spacing: .02em;
+  box-shadow: 0 7px 22px rgba(0, 145, 230, .22);
+}
+.tester-export-all:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+  box-shadow: none;
+}

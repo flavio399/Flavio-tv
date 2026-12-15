@@ -3288,8 +3288,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       showPlayerLoading("Tentando fonte TS original...");
       if (playbackTimer) clearTimeout(playbackTimer);
       playbackTimer = setTimeout(() => { if (attempt === playbackAttempt && !playbackStarted) failOver(); }, 45000);
+      const configuredProxy = (els.proxy?.value || localStorage.getItem("flavio-tv-proxy") || "").trim().replace(/\/$/,"");
+      const tsPlaybackUrl = /^http:\/\//i.test(originalTsUrl) && configuredProxy
+        ? configuredProxy + "?stream=1&url=" + encodeURIComponent(originalTsUrl)
+        : originalTsUrl;
       if (window.mpegts && window.mpegts.isSupported()) {
-        mpegtsPlayer = window.mpegts.createPlayer({type:"mpegts",url:originalTsUrl,isLive:true},{enableWorker:true,lazyLoad:false,liveBufferLatencyChasing:true,liveBufferLatencyMaxLatency:8,liveBufferLatencyMinRemain:2});
+        mpegtsPlayer = window.mpegts.createPlayer({type:"mpegts",url:tsPlaybackUrl,isLive:true},{enableWorker:true,lazyLoad:false,liveBufferLatencyChasing:true,liveBufferLatencyMaxLatency:8,liveBufferLatencyMinRemain:2});
         mpegtsPlayer.on(window.mpegts.Events.ERROR, (errorType, errorDetail) => {
           if (attempt === playbackAttempt) {
             playbackDiagnostic = "Falha no fluxo TS (" + String(errorDetail || errorType || "erro desconhecido").slice(0, 90) + ").";
@@ -3300,7 +3304,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         mpegtsPlayer.load();
         mpegtsPlayer.play().catch(() => { if (attempt === playbackAttempt) els.status.textContent = "Fluxo TS conectado; aguardando dados de vídeo..."; });
       } else {
-        els.player.src = originalTsUrl;
+        els.player.src = tsPlaybackUrl;
         els.player.play().catch(() => { if (attempt === playbackAttempt) failOver(); });
       }
       return true;
@@ -3384,48 +3388,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       dash.on(dashjs.MediaPlayer.events.ERROR,()=>{if(attempt===playbackAttempt)failOver();});
       dash.initialize(els.player,url,true);
     }else if(/\.ts($|[?#])/i.test(url)){
-      // Algumas origens oferecem HLS no mesmo caminho terminado em .m3u8.
-      // A tentativa usa o Worker configurado em modo stream para reescrever segmentos.
-      const hlsUrl = url.replace(/\.ts(?=($|[?#]))/i, ".m3u8");
-      const proxy = (els.proxy?.value || localStorage.getItem("flavio-tv-proxy") || "").trim().replace(/\/$/,"");
-      const candidateUrl = proxy
-        ? proxy + "?stream=1&url=" + encodeURIComponent(hlsUrl)
-        : hlsUrl;
-      if (window.Hls && Hls.isSupported()) {
-        tryingTsAsHls = true;
-        els.status.textContent = "Testando versão HLS...";
-        hls = new Hls({
-          enableWorker:true, lowLatencyMode:false, liveSyncDurationCount:4,
-          liveMaxLatencyDurationCount:10, maxBufferLength:30, maxMaxBufferLength:60,
-          backBufferLength:30, maxBufferHole:0.5, startLevel:-1,
-          manifestLoadingMaxRetry:3, manifestLoadingRetryDelay:1500,
-          levelLoadingMaxRetry:3, levelLoadingRetryDelay:1500,
-          fragLoadingMaxRetry:4, fragLoadingRetryDelay:1500
-        });
-        hls.on(Hls.Events.MANIFEST_PARSED, () => {
-          if (attempt !== playbackAttempt) return;
-          els.player.play().catch(() => { if (attempt === playbackAttempt) startOriginalTs(); });
-        });
-        hls.on(Hls.Events.ERROR, (_, data) => {
-          if (attempt !== playbackAttempt || !tryingTsAsHls) return;
-          if (data.fatal) {
-            playbackDiagnostic = "Falha ao abrir HLS (" + String(data.details || data.type || "erro de rede").slice(0, 90) + ").";
-            startOriginalTs();
-          } else if (data.details) {
-            els.status.textContent = "Verificando HLS: " + String(data.details).slice(0, 70);
-          }
-        });
-        hls.loadSource(candidateUrl);
-        hls.attachMedia(els.player);
-        playbackTimer = setTimeout(() => {
-          if (attempt === playbackAttempt && tryingTsAsHls && !playbackStarted) {
-            playbackDiagnostic = "A playlist HLS não respondeu dentro do prazo.";
-            startOriginalTs();
-          }
-        }, 18000);
-      } else {
-        startOriginalTs();
-      }
+      // Não presumir que um endereço .ts também ofereça uma playlist HLS .m3u8.
+      // Primeiro testar o transporte TS original; o Worker pode encaminhar HTTP autorizado.
+      startOriginalTs();
     }else if(window.Hls&&Hls.isSupported()&&/\.m3u8($|[?#])/i.test(url)){
       hls=new Hls({
         enableWorker:true,

@@ -1658,10 +1658,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   const flavioSplash = document.getElementById("flavio-splash");
   if (flavioSplash) {
-    const hideFlavioSplash = () => window.setTimeout(() => flavioSplash.classList.add("oculto"), 2200);
+    const hideFlavioSplash = () => window.setTimeout(() => flavioSplash.classList.add("oculto"), 3400);
     if (document.readyState === "complete") hideFlavioSplash();
     else window.addEventListener("load", hideFlavioSplash, { once: true });
-    window.setTimeout(() => flavioSplash.classList.add("oculto"), 3500);
+    window.setTimeout(() => flavioSplash.classList.add("oculto"), 4200);
   }
   function updateHomeFeature() {
     const title = $("home-feature-title");

@@ -4023,7 +4023,44 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       installButton.hidden = true;
     });
   }
-  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(()=>{}));
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    window.addEventListener("load", async () => {
+      try {
+        const reg = await navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" });
+        const updateDialog = $("app-update-dialog");
+        const laterButton = $("app-update-later");
+        const updateButton = $("app-update-now");
+        const showUpdate = () => {
+          if (reg.waiting && navigator.serviceWorker.controller && updateDialog && !updateDialog.open) updateDialog.showModal();
+        };
+        reg.addEventListener("updatefound", () => {
+          const installing = reg.installing;
+          if (!installing) return;
+          installing.addEventListener("statechange", () => {
+            if (installing.state === "installed") showUpdate();
+          });
+        });
+        laterButton?.addEventListener("click", () => updateDialog?.close());
+        updateButton?.addEventListener("click", () => {
+          if (reg.waiting) {
+            updateButton.disabled = true;
+            updateButton.textContent = "Atualizando...";
+            reg.waiting.postMessage({ type: "SKIP_WAITING" });
+          }
+        });
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          if (refreshing) return;
+          refreshing = true;
+          window.location.reload();
+        });
+        await reg.update();
+        showUpdate();
+      } catch (error) {
+        console.warn("FLÁVIO TV: não foi possível verificar atualizações", error);
+      }
+    });
+  }
   // Ao iniciar uma nova carga do aplicativo, sempre abrir na página Início.
   setView("home");
   render();

@@ -1349,11 +1349,18 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.channels.replaceChildren();updatePlayerWelcome(visible);
     if(!displayItems.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent=channels.length?(channelMode==="series"?"Nenhuma série com episódios T01E01 foi encontrada nesta lista.":"Nenhum canal corresponde aos filtros."):"Adicione uma lista M3U para carregar seus canais.";els.channels.append(empty);}
     else {
-      // Renderização progressiva para evitar congelamentos em catálogos grandes.
-      const batchSize = 60;
+      // Paginação real: mostra 30 itens e só cria o próximo lote quando necessário.
+      const batchSize = 30;
       let renderIndex = 0;
+      let batchObserver = null;
+      const loadMoreButton = document.createElement("button");
+      loadMoreButton.type = "button";
+      loadMoreButton.className = "channel-load-more";
+      loadMoreButton.textContent = "Carregar mais";
+      loadMoreButton.setAttribute("aria-label", "Carregar mais conteúdos");
       const appendBatch = () => {
-        if (renderToken !== channelRenderToken) return;
+        if (renderToken !== channelRenderToken || renderIndex >= displayItems.length) return;
+        if (batchObserver) batchObserver.disconnect();
         const fragment = document.createDocumentFragment();
         const endIndex = Math.min(renderIndex + batchSize, displayItems.length);
         for (; renderIndex < endIndex; renderIndex++) {
@@ -1361,9 +1368,22 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           if (channelMode === "series") fragment.append(item.letter ? saimoTitleCard(item, "series") : importedSeriesCard(item));
           else fragment.append(item.letter ? saimoTitleCard(item, "movie") : channelCard(item));
         }
-        els.channels.append(fragment);
-        if (renderIndex < displayItems.length) requestAnimationFrame(appendBatch);
+        if (renderIndex < displayItems.length) {
+          loadMoreButton.textContent = "Carregar mais (" + (displayItems.length - renderIndex) + ")";
+          if (!loadMoreButton.isConnected) els.channels.append(fragment, loadMoreButton);
+          else els.channels.insertBefore(fragment, loadMoreButton);
+          if ("IntersectionObserver" in window) {
+            batchObserver = new IntersectionObserver(entries => {
+              if (entries.some(entry => entry.isIntersecting)) appendBatch();
+            }, { root: els.channels, rootMargin: "180px 0px" });
+            batchObserver.observe(loadMoreButton);
+          }
+        } else {
+          if (loadMoreButton.isConnected) loadMoreButton.remove();
+          els.channels.append(fragment);
+        }
       };
+      loadMoreButton.addEventListener("click", appendBatch);
       appendBatch();
     }
     renderVodFeaturedShelf(remoteItems, channelMode);

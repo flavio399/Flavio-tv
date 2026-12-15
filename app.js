@@ -2491,9 +2491,41 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           testerStatus.textContent = "Playlist lida; nenhum endereço de mídia reconhecido.";
         } else {
           renderTesterRows();
+          testerCancelled = false;
+          testerCancel.hidden = false;
+          testerCancel.disabled = false;
+          testerSingleStart.disabled = true;
+          let next = 0, done = 0;
+          testerStatus.textContent = "Playlist lida: " + testerResults.length + " links. Verificando os endereços...";
+          const checkWorker = async () => {
+            while (!testerCancelled) {
+              const index = next++;
+              if (index >= testerResults.length) return;
+              const result = await checkTesterUrl(testerResults[index].url);
+              testerResults[index] = { ...testerResults[index], ...result };
+              updateTesterRow(testerResults[index]);
+              done++;
+              testerStatus.textContent = "Verificando canais: " + done + " de " + testerResults.length + "...";
+              if (done % 8 === 0 || done === testerResults.length) {
+                renderTesterRows();
+                await new Promise(resolve => setTimeout(resolve, 0));
+              }
+            }
+          };
+          try {
+            await Promise.all(Array.from({ length: Math.min(8, testerResults.length) }, checkWorker));
+          } finally {
+            testerSingleStart.disabled = false;
+            testerCancel.hidden = true;
+            testerCancel.disabled = false;
+          }
+          const active = testerResults.filter(x => x.status === "active").length;
+          const inactive = testerResults.filter(x => x.status === "inactive").length;
+          const unknown = testerResults.filter(x => x.status === "unknown" || x.status === "pending").length;
+          renderTesterRows();
           testerSummary.hidden = false;
-          testerSummary.textContent = "Playlist lida: " + testerResults.length + " links encontrados. O arquivo M3U não deve ser aberto no player como vídeo. Selecione um arquivo para testar os endereços individualmente.";
-          testerStatus.textContent = "Playlist carregada para análise. Nenhuma transmissão foi reproduzida.";
+          testerSummary.textContent = "Lista analisada: " + testerResults.length + " links • Acesso HTTP: " + active + " • Não encontrados: " + inactive + " • Inconclusivos: " + unknown + ". Acesso HTTP não garante reprodução.";
+          testerStatus.textContent = testerCancelled ? "Verificação interrompida; resultados parciais mantidos." : "Verificação da playlist concluída.";
         }
       } else {
         const result = await checkTesterUrl(url);

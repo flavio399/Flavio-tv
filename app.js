@@ -2826,47 +2826,113 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     testerStart.disabled=true; testerCancelled=false; testerResults=[];
     testerBody.replaceChildren();
     testerSummary.hidden=true;
-    testerCancel.hidden=false; testerCancel.disabled=false;
-    testerStatus.textContent="Lendo arquivo...";
-    try {
-      const raw=await file.text();
-      testerResults=parseTesterFile(raw);
-      if (!testerResults.length) { testerStatus.textContent="Não encontrei endereços HTTP/HTTPS neste arquivo."; return; }
-      renderTesterRows();
-      if (!confirm("Foram encontrados "+testerResults.length+" links únicos. Testar em lotes de 4? Nenhum link será removido ou alterado.")) {
-        testerStatus.textContent="Teste cancelado. Nenhuma lista foi modificada."; return;
-      }
-      let next=0, done=0;
+    testerCancel.hidden=false; testerCancel.disabled=false; testerCancel.textContent="Cancelar";
+    testerStatus.textContent="Preparando leitura em blocos...";
+    const BATCH_SIZE=500, batch=[];
+    const seen=new Set();
+    let pendingExtinf="", pendingName="", pendingGroup="";
+    let total=0, done=0, active=0, inactive=0, unknown=0;
+    const urlPattern=/https?:\/\/[^\s"'<>]+/ig;
+    const checkBatch=async(items)=>{
+      let next=0;
       const worker=async()=>{
-        while (!testerCancelled) {
+        while(!testerCancelled) {
           const index=next++;
-          if (index>=testerResults.length) return;
-          const result=await checkTesterUrl(testerResults[index].url);
-          testerResults[index]={...testerResults[index],...result};
-          updateTesterRow(testerResults[index]);
+          if(index>=items.length) return;
+          const item=items[index];
+          const result=await checkTesterUrl(item.url);
+          const checked={...item,...result};
+          if(checked.status==="active") { active++; testerResults.push(checked); }
+          else if(checked.status==="inactive") inactive++;
+          else unknown++;
           done++;
-          testerStatus.textContent="Verificando "+done+" de "+testerResults.length+"...";
-          // Atualiza a tabela em pequenos grupos para evitar reconstruir centenas
-          // de linhas a cada resposta e bloquear a interface em listas grandes.
-          if (done % 8 === 0 || done === testerResults.length) {
-            renderTesterRows();
-            await new Promise(resolve => setTimeout(resolve, 0));
-          }
+          items[index]=checked;
+          testerStatus.textContent="Verificando "+done+" de "+total+" links lidos • lote de até "+BATCH_SIZE+".";
         }
       };
-      await Promise.all(Array.from({length:Math.min(8,testerResults.length)},worker));
-      const active=testerResults.filter(x=>x.status==="active").length;
-      const inactive=testerResults.filter(x=>x.status==="inactive").length;
-      const unknown=testerResults.filter(x=>x.status==="unknown" || x.status==="pending").length;
+      await Promise.all(Array.from({length:Math.min(8,items.length)},worker));
+      // Exibe somente o lote atual para manter a interface leve; links ativos ficam disponíveis para exportação.
+      testerResults.sort((x,y)=>0);
+      const previousResults=testerResults;
+      const activeInBatch=items.filter(x=>x.status==="active");
+      testerResults=previousResults;
+      testerBody.replaceChildren();
+      const oldResults=testerResults;
+      testerResults=items;
+      renderTesterRows();
+      testerResults=oldResults;
+      updateTesterCategorySummary();
+      testerExportAll.disabled=active===0;
+      if(testerExport) testerExport.disabled=active===0;
+    };
+    const processLine=async(line)=>{
+      const trimmed=line.trim();
+      if(!trimmed) return;
+      if(trimmed.startsWith("#EXTINF")) {
+        pendingExtinf=trimmed;
+        const comma=trimmed.lastIndexOf(",");
+        pendingName=comma>=0?trimmed.slice(comma+1).trim():(trimmed.match(/tvg-name="([^"]+)"/i)?.[1]||"Sem nome");
+        pendingGroup=trimmed.match(/group-title="([^"]*)"/i)?.[1]||"";
+        return;
+      }
+      if(trimmed.startsWith("#")) return;
+      const urls=trimmed.match(urlPattern);
+      if(!urls) return;
+      const explicitParts=trimmed.split(/[|,\t;]/);
+      const explicitName=explicitParts.length>1&&!/^https?:\/\//i.test(explicitParts[0].trim())?explicitParts[0].trim():"";
+      for(const rawUrl of urls) {
+        const url=rawUrl.replace(/[),.;]+$/,"");
+        if(isTesterImageUrl(url)) continue;
+        if(pendingExtinf || explicitName || !/(?:tvg-logo|group-title)\s*=/i.test(trimmed)) {
+          let parsed; try { parsed=new URL(url); } catch (_) { continue; }
+          if(!["http:","https:"].includes(parsed.protocol)) continue;
+          const normalizedUrl=parsed.href;
+          if(seen.has(normalizedUrl)) continue;
+          seen.add(normalizedUrl);
+          const name=explicitName||pendingName||"Link "+(total+1);
+          batch.push({name,url:normalizedUrl,group:pendingGroup,category:classifyTesterCategory(name,pendingGroup),status:"pending",detail:"Aguardando"});
+          total++;
+          pendingExtinf=""; pendingName=""; pendingGroup="";
+          if(batch.length>=BATCH_SIZE) {
+            const current=batch.splice(0,batch.length);
+            await checkBatch(current);
+          }
+        }
+      }
+    };
+    try {
+      if(!file.stream || !file.stream().getReader) throw new Error("Este navegador não oferece leitura de arquivo em fluxo. Atualize o navegador.");
+      const reader=file.stream().getReader();
+      const decoder=new TextDecoder();
+      let carry="", bytesRead=0;
+      while(!testerCancelled) {
+        const {value,done:finished}=await reader.read();
+        if(finished) break;
+        bytesRead+=value.byteLength;
+        const chunk=carry+decoder.decode(value,{stream:true});
+        const lines=chunk.split(/\r?\n/);
+        carry=lines.pop()||"";
+        for(const line of lines) {
+          await processLine(line);
+          if(testerCancelled) break;
+        }
+        testerStatus.textContent="Lendo arquivo e testando em lotes • "+(bytesRead/1024/1024).toFixed(1)+" de "+(file.size/1024/1024).toFixed(1)+" MB • "+done+" links testados.";
+      }
+      carry+=decoder.decode();
+      if(carry.trim()&&!testerCancelled) await processLine(carry);
+      if(batch.length&&!testerCancelled) await checkBatch(batch.splice(0,batch.length));
       testerSummary.hidden=false;
-      testerSummary.textContent="Funcionando: "+active+" • Não disponíveis: "+inactive+" • Inconclusivos: "+unknown;
-      testerStatus.textContent=testerCancelled ? "Teste interrompido. Os resultados já obtidos foram mantidos." : "Verificação concluída.";
+      testerSummary.textContent="Concluído: "+done+" testados • Funcionando: "+active+" • Não disponíveis: "+inactive+" • Inconclusivos: "+unknown+". A exportação contém apenas links ativos.";
+      testerStatus.textContent=testerCancelled
+        ?"Teste interrompido. Os links ativos já encontrados permanecem disponíveis para exportação."
+        :"Leitura e teste concluídos. Links ativos prontos para exportação.";
       testerExport.disabled=active===0;
+      testerExportAll.disabled=active===0;
     } catch(error) {
-      testerStatus.textContent="Não foi possível ler o arquivo: "+(error.message||"erro desconhecido");
+      testerStatus.textContent="Não foi possível testar o arquivo: "+(error.message||"erro desconhecido");
     } finally {
       testerStart.disabled=false;
-      testerCancel.hidden=true; testerCancel.disabled=false;
+      testerCancel.hidden=true; testerCancel.disabled=false; testerCancel.textContent="Cancelar";
     }
   });
   if (testerCancel) testerCancel.addEventListener("click",()=>{testerCancelled=true;testerCancel.disabled=true;testerCancel.textContent="Cancelando...";});

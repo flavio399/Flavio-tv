@@ -4220,3 +4220,28 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     max-height: 190px;
   }
 }
+
+
+/* Testador M3U — reduzir a prévia à metade, sem tocar nos players das outras áreas. */
+#tester-preview #m3u-tester-video,
+.tester-preview #m3u-tester-video,
+#m3u-tester-preview #m3u-tester-video,
+.tester-preview video,
+#m3u-tester-preview video {
+  height: 150px !important;
+  max-height: 150px !important;
+  min-height: 150px !important;
+  aspect-ratio: auto !important;
+  object-fit: contain !important;
+}
+@media (max-width: 600px) {
+  #tester-preview #m3u-tester-video,
+  .tester-preview #m3u-tester-video,
+  #m3u-tester-preview #m3u-tester-video,
+  .tester-preview video,
+  #m3u-tester-preview video {
+    height: 95px !important;
+    max-height: 95px !important;
+    min-height: 95px !important;
+  }
+}

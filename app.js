@@ -2375,9 +2375,16 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const startedAt = performance.now();
     testerPreviewStatus.textContent = label || "Conectando à transmissão...";
     testerVideo.preload = "auto";
-    testerVideo.onerror = () => {
-      testerPreviewStatus.textContent = "Falha ao carregar o vídeo. A origem pode bloquear a reprodução ou exigir outro formato.";
+    const markTesterPlaybackError = (detail) => {
+      testerPreviewStatus.textContent = detail;
+      if (testerCurrentItem) {
+        testerCurrentItem.status = "error";
+        testerCurrentItem.detail = "Erro confirmado na tentativa de reprodução: " + detail;
+        if (!testerResults.some(x => x.url === testerCurrentItem.url)) testerResults.push(testerCurrentItem);
+        renderTesterRows();
+      }
     };
+    testerVideo.onerror = () => markTesterPlaybackError("O player não conseguiu decodificar ou receber o vídeo. A origem, o formato ou a autorização podem impedir a reprodução.");
     testerVideo.onplaying = () => {
       const seconds = ((performance.now() - startedAt) / 1000).toFixed(1);
       testerPreviewStatus.textContent = "Reproduzindo • iniciou em " + seconds + " s.";
@@ -2450,7 +2457,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           });
         });
         testerPreviewHls.on(Hls.Events.ERROR, (_, data) => {
-          if (data.fatal) testerPreviewStatus.textContent = "Falha HLS (" + data.type + "). Verifique disponibilidade, autorização ou compatibilidade da origem.";
+          if (data.fatal) markTesterPlaybackError("Falha HLS (" + data.type + "). Verifique disponibilidade, autorização ou compatibilidade da origem.");
         });
         testerPreviewHls.loadSource(url);
         testerPreviewHls.attachMedia(testerVideo);
@@ -2752,10 +2759,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const url=document.createElement("td"); url.className="tester-url"; url.textContent=item.url;
       const status=document.createElement("td"); status.className="tester-status tester-"+item.status;
       status.textContent=item.detail;
-      if(item.status==="active"||item.status==="unknown") {
+      if(item.status==="active"||item.status==="unknown"||item.status==="error") {
         const preview=document.createElement("button");
         preview.type="button"; preview.className="button button-outline tester-preview-button";
-        preview.textContent=/\.flv($|[?#])/i.test(item.url)?"▶ Testar FLV":(item.status==="active"?"▶ Visualizar":"▶ Tentar visualizar");
+        preview.textContent=/\.flv($|[?#])/i.test(item.url)?"▶ Testar FLV":(item.status==="active"?"▶ Visualizar":"▶ Tentar novamente");
         preview.addEventListener("click",()=>previewTesterLink(item));
         status.append(document.createTextNode(" "),preview);
       }
@@ -2772,11 +2779,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if(!status) return;
     status.className="tester-status tester-"+item.status;
     status.replaceChildren(document.createTextNode(item.detail||"Resultado recebido"));
-    if((item.status==="active"||item.status==="unknown") && isTesterPlayableUrl(item.url)) {
+    if((item.status==="active"||item.status==="unknown"||item.status==="error") && isTesterPlayableUrl(item.url)) {
       const preview=document.createElement("button");
       preview.type="button";
       preview.className="button button-outline tester-preview-button";
-      preview.textContent=/\.flv($|[?#])/i.test(item.url)?"▶ Testar FLV":(item.status==="active"?"▶ Abrir agora":"▶ Tentar abrir");
+      preview.textContent=/\.flv($|[?#])/i.test(item.url)?"▶ Testar FLV":(item.status==="active"?"▶ Abrir agora":"▶ Tentar novamente");
       preview.addEventListener("click",()=>previewTesterLink(item));
       status.append(document.createTextNode(" "),preview);
     }

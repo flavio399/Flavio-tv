@@ -1642,25 +1642,14 @@ body.library-view-active #live-view.watch-layout .public-playlists-panel{display
 }
 
 
-/* Abertura cinematográfica FLÁVIO TV — animação leve em CSS, sem vídeo externo */
-#flavio-splash{position:fixed;inset:0;z-index:99999;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 48%,#142b49 0%,#081321 48%,#03070d 100%);opacity:1;visibility:visible;transition:opacity .55s ease,visibility .55s ease}
+/* Abertura usando o GIF original enviado pelo usuário */
+#flavio-splash{position:fixed;inset:0;z-index:99999;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#03070d;opacity:1;visibility:visible;transition:opacity .55s ease,visibility .55s ease}
 #flavio-splash.oculto{opacity:0;visibility:hidden;pointer-events:none}
-#flavio-splash .splash-logo{position:relative;width:132px;height:112px;display:grid;place-items:center;animation:flavioLogoEnter .9s cubic-bezier(.16,.8,.25,1) both}
-#flavio-splash .splash-screen{position:relative;width:86px;height:66px;border:5px solid #36a9ff;border-radius:17px;display:grid;place-items:center;background:linear-gradient(145deg,#15365a,#071321);box-shadow:0 0 18px #168cff,0 0 48px #0879d777,inset 0 0 20px #178eff55}
-#flavio-splash .splash-screen:before,#flavio-splash .splash-screen:after{content:"";position:absolute;bottom:-13px;width:5px;height:10px;border-radius:5px;background:#ff963d}
-#flavio-splash .splash-screen:before{left:22px}#flavio-splash .splash-screen:after{right:22px}
-#flavio-splash .splash-play{font-size:32px;color:#fff;text-shadow:0 0 14px #fff;transform:translateX(2px)}
-#flavio-splash .splash-orbit{position:absolute;width:190px;height:190px;border:2px solid transparent;border-radius:50%;pointer-events:none;opacity:0;animation:flavioOrbit 1.7s ease-out .15s both}
-#flavio-splash .splash-orbit-blue{border-top-color:#299eff;border-right-color:#299eff;box-shadow:0 -5px 20px #168cff66;transform:rotate(-35deg)}
-#flavio-splash .splash-orbit-orange{width:218px;height:218px;border-bottom-color:#ff923d;border-left-color:#ff923d;box-shadow:0 5px 20px #ff923d55;animation-delay:.32s}
-#flavio-splash .splash-title{margin-top:9px;font-size:clamp(27px,5vw,38px);font-weight:950;letter-spacing:3px;color:#fff;text-shadow:0 3px 18px #000;animation:flavioTitleEnter .7s ease .65s both}
-#flavio-splash .splash-title b{color:#ff963d;text-shadow:0 0 18px #ff963d88}
-#flavio-splash .splash-tagline{margin-top:9px;color:#9db8d5;font-size:9px;font-weight:800;letter-spacing:3px;text-align:center;animation:flavioTitleEnter .6s ease .95s both}
-@keyframes flavioLogoEnter{0%{opacity:0;transform:scale(.45) rotate(-12deg);filter:blur(8px)}70%{opacity:1;transform:scale(1.08) rotate(2deg);filter:blur(0)}100%{transform:scale(1) rotate(0)}}
-@keyframes flavioOrbit{0%{opacity:0;transform:scale(.55) rotate(-80deg)}35%{opacity:1}100%{opacity:.75;transform:scale(1.12) rotate(260deg)}}
-@keyframes flavioTitleEnter{from{opacity:0;transform:translateY(14px);letter-spacing:8px}to{opacity:1;transform:translateY(0);letter-spacing:3px}}
-@media(max-width:480px){#flavio-splash .splash-orbit-blue{width:165px;height:165px}#flavio-splash .splash-orbit-orange{width:190px;height:190px}}
-@media(prefers-reduced-motion:reduce){#flavio-splash *,#flavio-splash *:before,#flavio-splash *:after{animation:none!important;transition:none!important}}
+#flavio-splash .splash-gif{display:block;width:min(92vw,508px);height:auto;max-height:72vh;object-fit:contain}
+#flavio-splash .splash-title{margin:0;font-size:clamp(25px,5vw,36px);font-weight:950;letter-spacing:4px;color:#f7fbff;text-shadow:0 0 18px #168cff99;animation:flavioTitleEnter .7s ease .45s both}
+#flavio-splash .splash-title b{color:#ff963d;text-shadow:0 0 18px #ff963d99}
+@keyframes flavioTitleEnter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#flavio-splash .splash-title{animation:none}}
 main > .hero,.home-feature-copy .eyebrow,#home-movies-message,footer{display:none!important}
 .home-feature-banner{position:relative;overflow:hidden;background:linear-gradient(135deg,#132847 0%,#0b111e 100%)!important;background-size:cover!important;background-position:center!important;border:1px solid #1e3a5f!important;border-radius:18px!important;padding:24px 20px!important;box-shadow:0 12px 30px rgba(0,0,0,.45)}
 .home-feature-banner::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0b111e 35%,rgba(11,17,30,.72) 100%);z-index:1;pointer-events:none}

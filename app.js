@@ -3338,18 +3338,21 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }else if(window.Hls&&Hls.isSupported()&&/\.m3u8($|[?#])/i.test(url)){
       hls=new Hls({
         enableWorker:true,
-        lowLatencyMode:true,
-        liveSyncDurationCount:3,
-        maxBufferLength:15,
-        maxMaxBufferLength:30,
-        backBufferLength:10,
+        // Prioriza estabilidade em redes variáveis, aceitando alguns segundos extras de latência.
+        lowLatencyMode:false,
+        liveSyncDurationCount:4,
+        liveMaxLatencyDurationCount:10,
+        maxBufferLength:30,
+        maxMaxBufferLength:60,
+        backBufferLength:30,
+        maxBufferHole:0.5,
         startLevel:-1,
-        manifestLoadingMaxRetry:5,
-        manifestLoadingRetryDelay:1500,
-        levelLoadingMaxRetry:5,
-        levelLoadingRetryDelay:1500,
-        fragLoadingMaxRetry:6,
-        fragLoadingRetryDelay:1500
+        manifestLoadingMaxRetry:6,
+        manifestLoadingRetryDelay:2000,
+        levelLoadingMaxRetry:6,
+        levelLoadingRetryDelay:2000,
+        fragLoadingMaxRetry:8,
+        fragLoadingRetryDelay:2000
       });
       let recoveredMediaError = false;
       let recoveredNetworkError = false;

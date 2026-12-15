@@ -2646,33 +2646,47 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       .replace(/\\+t/gi,"\t");
     const lines=normalized.split(/\r?\n/);
     const found=[];
-    let pendingName="",pendingGroup="";
+    let pendingName="",pendingGroup="",expectingMediaUrl=false;
     const urlPattern=/https?:\/\/[^\s"'<>]+/ig;
+    const addMedia=(candidate,name,group)=>{
+      const cleaned=String(candidate||"").replace(/[),.;]+$/,"").trim();
+      let parsed;
+      try { parsed=new URL(cleaned); } catch (_) { return; }
+      if (!["http:","https:"].includes(parsed.protocol) || isTesterImageUrl(cleaned)) return;
+      const mediaUrl=parsed.href;
+      const category=classifyTesterCategory(name,group);
+      found.push({name:name||"Link "+(found.length+1),url:mediaUrl,group:group||"",category,status:"pending",detail:"Aguardando"});
+    };
     for(const original of lines) {
       const line=original.trim();
-      if(!line || line.startsWith("#EXTM3U") || line.startsWith("#EXTVLCOPT") || line.startsWith("#EXTGRP")) continue;
+      if(!line) continue;
       if(line.startsWith("#EXTINF")) {
         const comma=line.lastIndexOf(",");
         pendingName=comma>=0?line.slice(comma+1).trim():(line.match(/tvg-name="([^"]+)"/i)?.[1]||"Sem nome");
         pendingGroup=line.match(/group-title="([^"]*)"/i)?.[1]||"";
         if(!pendingName || pendingName==="Sem nome") pendingName=line.match(/tvg-name="([^"]+)"/i)?.[1]||pendingName;
+        expectingMediaUrl=true;
         continue;
       }
-      if(line.startsWith("#")) continue;
+      // Metadados M3U (incluindo tvg-logo) nunca são endereços de transmissão.
+      if(line.startsWith("#") || /(?:tvg-logo|group-title|tvg-id|tvg-name)\s*=/i.test(line)) continue;
       const urls=line.match(urlPattern);
       if(!urls) {
         if(!/^https?:\/\//i.test(line)) pendingName=line.split(/[|,\t;]/)[0].trim()||pendingName;
         continue;
       }
+      const parts=line.split(/[|,\t;]/);
+      const explicitName=parts.length>1 && !/^https?:\/\//i.test(parts[0].trim()) ? parts[0].trim() : "";
       for(const rawUrl of urls) {
         const url=rawUrl.replace(/[),.;]+$/,"");
-        // Imagens permanecem no catálogo, mas não são testadas como vídeos.
-        if (isTesterImageUrl(url)) continue;
-        const parts=line.split(/[|,\t;]/);
-        const name=parts.length>1 && !/^https?:\/\//i.test(parts[0].trim())?parts[0].trim():(pendingName||"Link "+(found.length+1));
-        const category=classifyTesterCategory(name,pendingGroup);
-        found.push({name,url,group:pendingGroup,category,status:"pending",detail:"Aguardando"});
-        pendingName=""; pendingGroup="";
+        if(isTesterImageUrl(url)) continue;
+        // Em M3U, somente a linha imediatamente posterior ao EXTINF é a mídia.
+        // Em TXT/linhas simples, aceita o endereço quando não há metadados de logo.
+        if(expectingMediaUrl || explicitName || !/(?:tvg-logo|group-title)\s*=/i.test(line)) {
+          addMedia(url,explicitName||pendingName||"Link "+(found.length+1),pendingGroup);
+          expectingMediaUrl=false;
+          pendingName=""; pendingGroup="";
+        }
       }
     }
     const unique=new Map();

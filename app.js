@@ -2273,7 +2273,73 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       save();
       render();
     });
-    actions.append(summary, makeAction("Selecionar todas", true), makeAction("Desmarcar todas", false), apply);
+    const bulkUpdate = document.createElement("button");
+    bulkUpdate.type = "button";
+    bulkUpdate.className = "button button-primary";
+    bulkUpdate.textContent = "Atualizar catálogo SAIMO";
+    const bulkPicker = document.createElement("input");
+    bulkPicker.type = "file";
+    bulkPicker.accept = ".m3u,.m3u8,.txt";
+    bulkPicker.multiple = true;
+    bulkPicker.hidden = true;
+    bulkUpdate.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      bulkPicker.click();
+    });
+    bulkPicker.addEventListener("change", async () => {
+      const selectedFiles = Array.from(bulkPicker.files || []);
+      bulkPicker.value = "";
+      if (!selectedFiles.length) return;
+      const matched = [];
+      const unmatched = [];
+      for (const file of selectedFiles) {
+        const candidates = lists.filter(list => String(list.source || "") === file.name);
+        if (candidates.length !== 1) {
+          unmatched.push(file.name + (candidates.length > 1 ? " (nome duplicado nas listas)" : " (não corresponde ao nome de uma lista cadastrada)"));
+          continue;
+        }
+        const target = candidates[0];
+        if (file.size > 5 * 1024 * 1024) {
+          unmatched.push(file.name + " (maior que 5 MB)");
+          continue;
+        }
+        try {
+          const raw = await file.text();
+          const id = String(target.id);
+          let parsed = target.format === "saimo"
+            ? parseSaimoCatalog(raw, id, target.name)
+            : await parseM3UInChunks(raw, id, target.name);
+          if (!parsed.length) throw new Error("arquivo sem itens reconhecidos");
+          parsed = parsed.map(channel => ({
+            ...channel,
+            contentType: target.contentType || "live",
+            language: target.language || ""
+          }));
+          matched.push({file, target, parsed});
+        } catch (error) {
+          unmatched.push(file.name + " (" + (error.message || "não foi possível ler") + ")");
+        }
+      }
+      if (!matched.length) {
+        alert("Nenhuma lista foi atualizada.\n\n" + (unmatched.length ? unmatched.join("\n") : "Os arquivos selecionados não corresponderam às listas cadastradas."));
+        return;
+      }
+      const summaryText = matched.map(item => "• " + item.target.name + " — " + item.parsed.length + " itens").join("\n");
+      const warningText = unmatched.length ? "\n\nArquivos ignorados:\n" + unmatched.join("\n") : "";
+      if (!confirm("Serão substituídas somente estas listas, identificadas pelo mesmo nome de arquivo cadastrado:\n\n" + summaryText + warningText + "\n\nAs outras listas e os favoritos serão preservados. Continuar?")) return;
+      for (const item of matched) {
+        channels = window.FlavioLists.removeListSources(channels, item.target.id);
+        mergeChannels(item.parsed);
+        item.target.count = item.parsed.length;
+        item.target.updatedAt = new Date().toISOString();
+      }
+      save();
+      await writeStoredChannels(channels);
+      render();
+      alert("Atualização concluída.\n\n" + matched.map(item => item.target.name + ": " + item.parsed.length + " itens").join("\n") + (unmatched.length ? "\n\nNão atualizados:\n" + unmatched.join("\n") : ""));
+    });
+    actions.append(summary, bulkUpdate, bulkPicker, makeAction("Selecionar todas", true), makeAction("Desmarcar todas", false), apply);
     els.lists.append(actions);
     lists.forEach(list => {
       const item = document.createElement("div");

@@ -315,6 +315,8 @@
   let playbackAttempt = 0;
   let playbackFallbackTriggered = false;
   let playbackTimer = null;
+  let playbackTotalTimer = null;
+  let playbackSession = 0;
   let playbackStallTimer = null;
   let playbackStallAttempts = 0;
   let favoriteOnly = false;
@@ -3237,6 +3239,21 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   function playChannel(channel, sourceIndex = 0, isFallback = false, triedChannelIds = [], allowChannelFallback = false) {
     if (sourceIndex === 0 && !isFallback) {
+      playbackSession++;
+      if (playbackTotalTimer) clearTimeout(playbackTotalTimer);
+      const session = playbackSession;
+      playbackTotalTimer = setTimeout(() => {
+        if (session !== playbackSession || !currentChannelId) return;
+        playbackAttempt++;
+        if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
+        if (playbackStallTimer) { clearTimeout(playbackStallTimer); playbackStallTimer = null; }
+        playbackFallbackTriggered = true;
+        stopCurrentPlayback();
+        hidePlayerLoading();
+        els.status.textContent = "Tempo limite excedido";
+        els.message.textContent = "A transmissão não iniciou após 90 segundos. Verifique a fonte, a conexão e a autorização do provedor.";
+        playbackTotalTimer = null;
+      }, 90000);
       playCounts[channel.id]=(playCounts[channel.id]||0)+1;
       localStorage.setItem("flavio-tv-play-counts", JSON.stringify(playCounts));
     }
@@ -3307,6 +3324,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           els.message.textContent=channel.name+" não iniciou. Testando "+nextChannel.name+".";
           setTimeout(()=>{if(attempt===playbackAttempt)playChannel(nextChannel,0,true,[...tried]);},500);
         } else {
+          if (playbackTotalTimer) { clearTimeout(playbackTotalTimer); playbackTotalTimer = null; }
           hidePlayerLoading();
           els.status.textContent="Não foi possível iniciar";
           els.message.textContent=playbackDiagnostic + " Verifique a disponibilidade e a autorização da fonte.";
@@ -3339,6 +3357,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       clearStallTimer();
       playbackStallAttempts = 0;
       playbackStarted = true;
+      if (playbackTotalTimer) { clearTimeout(playbackTotalTimer); playbackTotalTimer = null; }
       hidePlayerLoading();
       els.status.textContent="Reproduzindo";
       els.message.textContent="Ao vivo · "+(source.listName||"Transmissão");

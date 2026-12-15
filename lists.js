@@ -33,6 +33,60 @@
     }
     return found;
   }
+  async function parseM3UFileInChunks(file, listId, listName = "Fonte", onProgress = () => {}) {
+    if (!file || typeof file.stream !== "function") {
+      const text = await file.text();
+      return parseM3UInChunks(text, listId, listName);
+    }
+    const found = [];
+    const decoder = new TextDecoder("utf-8");
+    const reader = file.stream().getReader();
+    let buffer = "";
+    let meta = null;
+    let processed = 0;
+    let bytesRead = 0;
+    const consumeLine = raw => {
+      const line = raw.trim();
+      if (!line) return;
+      if (line.startsWith("#EXTINF")) {
+        const comma = line.lastIndexOf(",");
+        const name = comma >= 0 ? line.slice(comma + 1).trim() : "Canal sem nome";
+        const attr = key => {
+          const match = line.match(new RegExp(key + '="([^"]*)"', "i"));
+          return match ? match[1] : "";
+        };
+        meta = {name:name || "Canal sem nome", logo:attr("tvg-logo"), tvgId:attr("tvg-id"), group:attr("group-title") || "Outros"};
+      } else if (!line.startsWith("#") && meta) {
+        found.push({id:listId+"-"+safeId(line+"|"+meta.name), listId, name:meta.name, logo:meta.logo, tvgId:meta.tvgId || "", group:meta.group, url:line, sources:[{url:line,listId,listName}]});
+        meta = null;
+      }
+    };
+    try {
+      while (true) {
+        const {value, done} = await reader.read();
+        if (done) break;
+        bytesRead += value.byteLength;
+        buffer += decoder.decode(value, {stream:true});
+        let newline;
+        while ((newline = buffer.indexOf("\n")) >= 0) {
+          let line = buffer.slice(0, newline);
+          buffer = buffer.slice(newline + 1);
+          if (processed === 0) line = line.replace(/^\uFEFF/, "");
+          consumeLine(line);
+          if (++processed % 1200 === 0) {
+            onProgress(bytesRead, file.size, found.length);
+            await new Promise(resolve => setTimeout(resolve, 0));
+          }
+        }
+        onProgress(bytesRead, file.size, found.length);
+      }
+      buffer += decoder.decode();
+      if (buffer) consumeLine(buffer.replace(/^\uFEFF/, ""));
+      return found;
+    } finally {
+      reader.releaseLock();
+    }
+  }
   function parseM3U(text, listId, listName = "Fonte") {
     const lines = text.replace(/^\uFEFF/,"").split(/\r?\n/);
     const found = [];
@@ -99,5 +153,5 @@
       .filter(channel => channel.sources.length)
       .map(channel => ({...channel, url:channel.sources[0].url, listId:channel.sources[0].listId}));
   }
-  window.FlavioLists = Object.freeze({safeId, parseM3UInChunks, parseM3U, parseSaimoCatalog, removeListSources});
+  window.FlavioLists = Object.freeze({safeId, parseM3UInChunks, parseM3UFileInChunks, parseM3U, parseSaimoCatalog, removeListSources});
 })();

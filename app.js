@@ -2464,10 +2464,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const normalized=String(raw||"")
       .replace(/^\uFEFF/,"")
       .replace(/\\uFEFF/gi,"")
-      .replace(/\\r\\n/g,"\n")
-      .replace(/\\n/g,"\n")
-      .replace(/\\r/g,"\n")
-      .replace(/\\t/g,"\t");
+      .replace(/\\+r\\+n/gi,"\n")
+      .replace(/\\+n/gi,"\n")
+      .replace(/\\+r/gi,"\n")
+      .replace(/\\+t/gi,"\t");
     const lines=normalized.split(/\r?\n/);
     const found=[];
     let pendingName="",pendingGroup="";

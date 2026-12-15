@@ -523,7 +523,21 @@
       if (!existing.logo && incoming.logo) existing.logo = incoming.logo;
     });
   }
-  function openDialog() { els.error.textContent=""; els.form.reset(); els.proxy.value=localStorage.getItem("flavio-tv-proxy") || ""; els.dialog.showModal(); requestAnimationFrame(() => { if (document.documentElement.classList.contains("flavio-tv-mode")) els.name.focus(); }); }
+  function openDialog() {
+    els.error.textContent = "";
+    els.form.reset();
+    delete els.form.dataset.updatingListId;
+    els.name.readOnly = false;
+    const heading = els.dialog.querySelector(".eyebrow");
+    const title = els.dialog.querySelector("h2");
+    if (heading) heading.textContent = "NOVA FONTE";
+    if (title) title.textContent = "Adicionar lista M3U";
+    const submit = els.form.querySelector('button[type="submit"]');
+    if (submit) submit.textContent = "Importar lista";
+    els.proxy.value = localStorage.getItem("flavio-tv-proxy") || "";
+    els.dialog.showModal();
+    requestAnimationFrame(() => { if (document.documentElement.classList.contains("flavio-tv-mode")) els.name.focus(); });
+  }
   // Importador de catálogo XML do Brazuca Play.
   // Mantém o catálogo separado das listas reproduzíveis: chresolver1 é um identificador
   // interno do Kodi, não uma URL de mídia e não deve ser enviado ao player HTML5.
@@ -788,6 +802,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const destination = $("list-destination").value;
     const adult = destination === "adult";
     const contentType = destination === "movie" || destination === "series" ? destination : "live";
+    const updatingListId = els.form.dataset.updatingListId || "";
     const language = contentType === "live" ? "" : $("list-language").value;
     if (!file && !url) { els.error.textContent="Informe uma URL, selecione um arquivo ou cole o conteúdo M3U/TXT."; return; }
     if (!file && proxyUrl) {
@@ -829,8 +844,24 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       setProgress("Organizando " + parsed.length + " canais...");
       await new Promise(resolve => setTimeout(resolve, 0));
       parsed = parsed.map(channel => ({...channel, contentType, language}));
-      lists.push({id,name,source:file ? file.name : url,count:parsed.length,adult,format,contentType,language});
-      mergeChannels(parsed);
+      if (updatingListId) {
+        const targetList = lists.find(item => String(item.id) === String(updatingListId));
+        if (!targetList) throw new Error("A lista selecionada não foi encontrada. Feche e tente novamente.");
+        channels = window.FlavioLists.removeListSources(channels, targetList.id);
+        parsed = parsed.map(channel => ({...channel, contentType, language}));
+        mergeChannels(parsed);
+        targetList.name = name;
+        targetList.source = file ? file.name : url;
+        targetList.count = parsed.length;
+        targetList.adult = adult;
+        targetList.format = format;
+        targetList.contentType = contentType;
+        targetList.language = language;
+        targetList.updatedAt = new Date().toISOString();
+      } else {
+        lists.push({id,name,source:file ? file.name : url,count:parsed.length,adult,format,contentType,language});
+        mergeChannels(parsed);
+      }
       setProgress("Gravando catálogo no armazenamento do aparelho...");
       save();
       await writeStoredChannels(channels);
@@ -843,6 +874,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         : (error.message || "Não foi possível importar a lista.");
     } finally {
       delete els.form.dataset.importing;
+      delete els.form.dataset.updatingListId;
+      $("list-name").readOnly = false;
+      $("list-dialog").querySelector(".eyebrow").textContent = "NOVA FONTE";
+      $("list-dialog").querySelector("h2").textContent = "Adicionar lista M3U";
       if (submitButton) { submitButton.disabled = false; submitButton.textContent = originalButtonText; }
     }
   });
@@ -2287,7 +2322,29 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         save();
         render();
       });
-      controls.append(activeControl, remove);
+      const update = document.createElement("button");
+      update.type = "button";
+      update.className = "button button-outline";
+      update.textContent = "Atualizar arquivo";
+      update.addEventListener("click", event => {
+        event.stopPropagation();
+        openDialog();
+        $("list-dialog").querySelector(".eyebrow").textContent = "ATUALIZAR FONTE";
+        $("list-dialog").querySelector("h2").textContent = "Atualizar " + list.name;
+        $("list-name").value = list.name;
+        $("list-name").readOnly = true;
+        $("list-format").value = list.format === "saimo" ? "saimo" : "m3u";
+        $("list-destination").value = list.adult ? "adult" : list.contentType === "movie" ? "movie" : list.contentType === "series" ? "series" : "tv";
+        $("list-language").value = list.language || "dub";
+        $("list-url").value = "";
+        $("list-raw-text").value = "";
+        $("list-file").value = "";
+        $("selected-list-file").textContent = "Selecione o novo arquivo para substituir o conteúdo desta lista.";
+        $("list-form").dataset.updatingListId = String(list.id);
+        const submit = $("list-form").querySelector('button[type="submit"]');
+        if (submit) submit.textContent = "Atualizar lista";
+      });
+      controls.append(activeControl, update, remove);
       item.append(info, controls);
       els.lists.append(item);
     });

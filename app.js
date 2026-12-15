@@ -3246,6 +3246,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const attempt = ++playbackAttempt;
     const tried = new Set([...triedChannelIds, channel.id]);
     let playbackStarted = false;
+    let playbackDiagnostic = "A origem não iniciou a reprodução.";
     playbackFallbackTriggered = false;
     stopCurrentPlayback();
     els.title.textContent=channel.name; currentChannelId=channel.id; localStorage.setItem("flavio-tv-last-channel-id", channel.id); currentSourceIndex=sourceIndex;
@@ -3266,12 +3267,18 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (mpegtsPlayer) { try { mpegtsPlayer.destroy(); } catch (_) {} mpegtsPlayer = null; }
       els.player.onerror = () => failOver();
       els.status.textContent = "Tentando transmissão TS original...";
-      els.message.textContent = "A versão HLS não iniciou. Voltando à fonte original.";
+      els.message.textContent = "A versão HLS não iniciou. Voltando à fonte original."; 
+      showPlayerLoading("Tentando fonte TS original...");
       if (playbackTimer) clearTimeout(playbackTimer);
       playbackTimer = setTimeout(() => { if (attempt === playbackAttempt && !playbackStarted) failOver(); }, 45000);
       if (window.mpegts && window.mpegts.isSupported()) {
         mpegtsPlayer = window.mpegts.createPlayer({type:"mpegts",url:originalTsUrl,isLive:true},{enableWorker:true,lazyLoad:false,liveBufferLatencyChasing:true,liveBufferLatencyMaxLatency:8,liveBufferLatencyMinRemain:2});
-        mpegtsPlayer.on(window.mpegts.Events.ERROR, () => { if (attempt === playbackAttempt) failOver(); });
+        mpegtsPlayer.on(window.mpegts.Events.ERROR, (errorType, errorDetail) => {
+          if (attempt === playbackAttempt) {
+            playbackDiagnostic = "Falha no fluxo TS (" + String(errorDetail || errorType || "erro desconhecido").slice(0, 90) + ").";
+            failOver();
+          }
+        });
         mpegtsPlayer.attachMediaElement(els.player);
         mpegtsPlayer.load();
         mpegtsPlayer.play().catch(() => { if (attempt === playbackAttempt) els.status.textContent = "Fluxo TS conectado; aguardando dados de vídeo..."; });
@@ -3301,8 +3308,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           setTimeout(()=>{if(attempt===playbackAttempt)playChannel(nextChannel,0,true,[...tried]);},500);
         } else {
           hidePlayerLoading();
-          els.status.textContent="Canal indisponível";
-          els.message.textContent="Nenhuma fonte respondeu. Escolha outro canal ou tente novamente mais tarde.";
+          els.status.textContent="Não foi possível iniciar";
+          els.message.textContent=playbackDiagnostic + " Verifique a disponibilidade e a autorização da fonte.";
+        
         }
       }
     };
@@ -3380,12 +3388,21 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           els.player.play().catch(() => { if (attempt === playbackAttempt) startOriginalTs(); });
         });
         hls.on(Hls.Events.ERROR, (_, data) => {
-          if (attempt === playbackAttempt && data.fatal && tryingTsAsHls) startOriginalTs();
+          if (attempt !== playbackAttempt || !tryingTsAsHls) return;
+          if (data.fatal) {
+            playbackDiagnostic = "Falha ao abrir HLS (" + String(data.details || data.type || "erro de rede").slice(0, 90) + ").";
+            startOriginalTs();
+          } else if (data.details) {
+            els.status.textContent = "Verificando HLS: " + String(data.details).slice(0, 70);
+          }
         });
         hls.loadSource(candidateUrl);
         hls.attachMedia(els.player);
         playbackTimer = setTimeout(() => {
-          if (attempt === playbackAttempt && tryingTsAsHls && !playbackStarted) startOriginalTs();
+          if (attempt === playbackAttempt && tryingTsAsHls && !playbackStarted) {
+            playbackDiagnostic = "A playlist HLS não respondeu dentro do prazo.";
+            startOriginalTs();
+          }
         }, 18000);
       } else {
         startOriginalTs();
@@ -3417,6 +3434,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       });
       hls.on(Hls.Events.ERROR,(_,data)=>{
         if (attempt !== playbackAttempt || !data.fatal) return;
+        playbackDiagnostic = "Erro HLS (" + String(data.details || data.type || "falha de reprodução").slice(0, 90) + ").";
         if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recoveredMediaError) {
           recoveredMediaError = true;
           els.status.textContent = "Recuperando erro de mídia...";

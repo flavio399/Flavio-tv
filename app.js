@@ -2236,6 +2236,43 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   const testerBody = $("m3u-tester-results");
   let testerResults = [];
   let testerCancelled = false;
+  let testerPreviewHls = null;
+  let testerPreviewDash = null;
+  const testerPreview = $("m3u-tester-preview");
+  const testerVideo = $("m3u-tester-video");
+  const testerPreviewTitle = $("m3u-tester-preview-title");
+  const testerPreviewStatus = $("m3u-tester-preview-status");
+  function stopTesterPreview() {
+    try { testerVideo.pause(); } catch (_) {}
+    if (testerPreviewHls) { try { testerPreviewHls.destroy(); } catch (_) {} testerPreviewHls=null; }
+    if (testerPreviewDash) { try { testerPreviewDash.reset(); } catch (_) {} testerPreviewDash=null; }
+    testerVideo.removeAttribute("src");
+    testerVideo.load();
+  }
+  async function previewTesterLink(item) {
+    if (!item || item.status !== "active") return;
+    stopTesterPreview();
+    testerPreview.hidden=false;
+    testerPreviewTitle.textContent=item.name || "Pré-visualização";
+    testerPreviewStatus.textContent="Abrindo transmissão...";
+    testerPreview.scrollIntoView({behavior:"smooth",block:"nearest"});
+    const url=item.url;
+    testerVideo.onerror=()=>{testerPreviewStatus.textContent="O navegador não conseguiu reproduzir este endereço. O teste de acesso não garante compatibilidade de vídeo.";};
+    try {
+      if (/\.mpd($|[?#])/i.test(url) && window.dashjs) {
+        testerPreviewDash=window.dashjs.MediaPlayer().create();
+        testerPreviewDash.initialize(testerVideo,url,true);
+      } else if (/\.m3u8($|[?#])/i.test(url) && window.Hls && Hls.isSupported()) {
+        testerPreviewHls=new Hls({enableWorker:true,lowLatencyMode:true});
+        testerPreviewHls.loadSource(url);
+        testerPreviewHls.attachMedia(testerVideo);
+        testerPreviewHls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal) testerPreviewStatus.textContent="Falha ao reproduzir. O link pode exigir permissões ou não ser compatível.";});
+      } else { testerVideo.src=url; }
+      try { await testerVideo.play(); testerPreviewStatus.textContent="Reprodução iniciada. Use os controles do vídeo."; }
+      catch (_) { testerPreviewStatus.textContent="Toque em Play no vídeo para iniciar. Alguns servidores bloqueiam reprodução incorporada."; }
+    } catch(error) { testerPreviewStatus.textContent="Não foi possível abrir o vídeo: "+(error.message||"erro de reprodução"); }
+  }
+  $("m3u-tester-preview-close")?.addEventListener("click",()=>{stopTesterPreview();testerPreview.hidden=true;testerPreviewStatus.textContent="Pré-visualização fechada.";});
   if (testerFile) testerFile.addEventListener("change", () => {
     const file = testerFile.files && testerFile.files[0];
     testerStart.disabled = !file;
@@ -2288,8 +2325,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const row=document.createElement("tr");
       const name=document.createElement("td"); name.textContent=item.name;
       const url=document.createElement("td"); url.className="tester-url"; url.textContent=item.url;
-      const status=document.createElement("td"); status.textContent=item.detail;
-      status.className="tester-status tester-"+item.status;
+      const status=document.createElement("td"); status.className="tester-status tester-"+item.status;
+      status.textContent=item.detail;
+      if(item.status==="active") {
+        const preview=document.createElement("button");
+        preview.type="button"; preview.className="button button-outline tester-preview-button";
+        preview.textContent="▶ Visualizar";
+        preview.addEventListener("click",()=>previewTesterLink(item));
+        status.append(document.createTextNode(" "),preview);
+      }
       row.append(name,url,status); testerBody.append(row);
     });
   }

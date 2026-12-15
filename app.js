@@ -2356,6 +2356,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     found.forEach(item=>{if(!unique.has(item.url)) unique.set(item.url,item);});
     return Array.from(unique.values());
   }
+  const testerCategoryLabels={esportes:"Esportes",infantil:"Infantil",filmes:"Filmes",series:"Séries","ao-vivo":"Canais ao vivo",outros:"Outros"};
   function renderTesterRows() {
     testerBody.replaceChildren();
     const selectedCategory=$("m3u-tester-category")?.value||"all";
@@ -2368,7 +2369,22 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
     visible.forEach(item=>{
       const row=document.createElement("tr");
-      const name=document.createElement("td"); name.textContent=item.name;
+      const name=document.createElement("td");
+      const title=document.createElement("div"); title.textContent=item.name; name.append(title);
+      const category=document.createElement("select");
+      category.className="tester-row-category";
+      Object.entries(testerCategoryLabels).forEach(([value,label])=>{
+        const option=document.createElement("option"); option.value=value; option.textContent=label;
+        option.selected=item.category===value; category.append(option);
+      });
+      category.setAttribute("aria-label","Categoria de "+item.name);
+      category.addEventListener("change",()=>{
+        item.category=category.value;
+        item.group=testerCategoryLabels[item.category];
+        updateTesterCategorySummary();
+        if(selectedCategory!=="all"&&selectedCategory!==item.category) renderTesterRows();
+      });
+      name.append(category);
       const url=document.createElement("td"); url.className="tester-url"; url.textContent=item.url;
       const status=document.createElement("td"); status.className="tester-status tester-"+item.status;
       status.textContent=item.detail;
@@ -2382,6 +2398,31 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       row.append(name,url,status); testerBody.append(row);
     });
     if(testerExport) testerExport.disabled=!testerResults.some(x=>x.status==="active"&&(selectedCategory==="all"||x.category===selectedCategory));
+    updateTesterCategorySummary();
+  }
+  function updateTesterCategorySummary() {
+    const summary=$("m3u-tester-category-summary");
+    if(!summary) return;
+    summary.textContent=Object.entries(testerCategoryLabels).map(([key,label])=>{
+      const count=testerResults.filter(x=>x.category===key&&x.status==="active").length;
+      return label+": "+count;
+    }).join(" • ");
+    document.querySelectorAll("[data-export-category]").forEach(button=>{
+      button.disabled=!testerResults.some(x=>x.category===button.dataset.exportCategory&&x.status==="active");
+    });
+  }
+  function exportTesterCategory(category) {
+    const valid=testerResults.filter(x=>x.status==="active"&&(category==="all"||x.category===category));
+    if(!valid.length) return;
+    const content="#EXTM3U\\n"+valid.map(x=>{
+      const group=testerCategoryLabels[x.category]||"Outros";
+      const safeName=String(x.name||"Canal").replace(/[\\r\\n,"]/g," ");
+      return '#EXTINF:-1 group-title="'+group+'",'+safeName+"\\n"+x.url;
+    }).join("\\n")+"\\n";
+    const blob=new Blob(["\\uFEFF",content],{type:"audio/x-mpegurl;charset=utf-8"});
+    const url=URL.createObjectURL(blob),link=document.createElement("a");
+    link.href=url; link.download="flavio-tv-"+(category==="all"?"validos":category)+".m3u";
+    document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   async function checkTesterUrl(url) {
     const controller = new AbortController();
@@ -2447,21 +2488,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   });
   if (testerCancel) testerCancel.addEventListener("click",()=>{testerCancelled=true;testerCancel.disabled=true;testerCancel.textContent="Cancelando...";});
   $("m3u-tester-category")?.addEventListener("change",renderTesterRows);
-  if (testerExport) testerExport.addEventListener("click",()=>{
-    const category=$("m3u-tester-category")?.value||"all";
-    const valid=testerResults.filter(x=>x.status==="active"&&(category==="all"||x.category===category));
-    if(!valid.length) return;
-    const content="#EXTM3U\\n"+valid.map(x=>{
-      const group=x.group||({esportes:"Esportes",infantil:"Infantil",filmes:"Filmes",series:"Séries","ao-vivo":"Canais ao Vivo",outros:"Outros"}[x.category]||"Outros");
-      const safeName=String(x.name||"Canal").replace(/[\\r\\n,"]/g," ");
-      const safeGroup=String(group).replace(/[\\r\\n"]/g," ");
-      return '#EXTINF:-1 group-title="'+safeGroup+'",'+safeName+"\\n"+x.url;
-    }).join("\\n")+"\\n";
-    const blob=new Blob(["\\uFEFF",content],{type:"audio/x-mpegurl;charset=utf-8"});
-    const url=URL.createObjectURL(blob),link=document.createElement("a");
-    link.href=url; link.download="flavio-tv-"+(category==="all"?"validos":category)+".m3u";
-    document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  });
+  if(testerExport) testerExport.addEventListener("click",()=>exportTesterCategory($("m3u-tester-category")?.value||"all"));
+  document.querySelectorAll("[data-export-category]").forEach(button=>button.addEventListener("click",()=>exportTesterCategory(button.dataset.exportCategory)));
   function renderLists() {
     els.lists.replaceChildren();
     if (!lists.length) {

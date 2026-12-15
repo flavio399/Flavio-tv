@@ -3254,7 +3254,35 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     registrarRecente(channel.name, source.url || channel.url);
     els.status.textContent=isFallback?"Tentando fonte alternativa...":"Conectando...";
     els.message.textContent="Fonte "+(sourceIndex+1)+" de "+sources.length+": "+(source.listName||"Transmissão");
+    const url=source.url;
+    let tryingTsAsHls = false;
+    let triedOriginalTs = false;
+    const originalTsUrl = url;
+    const startOriginalTs = () => {
+      if (attempt !== playbackAttempt || triedOriginalTs) return false;
+      triedOriginalTs = true;
+      tryingTsAsHls = false;
+      if (hls) { try { hls.destroy(); } catch (_) {} hls = null; }
+      if (mpegtsPlayer) { try { mpegtsPlayer.destroy(); } catch (_) {} mpegtsPlayer = null; }
+      els.player.onerror = () => failOver();
+      els.status.textContent = "Tentando transmissão TS original...";
+      els.message.textContent = "A versão HLS não iniciou. Voltando à fonte original.";
+      if (playbackTimer) clearTimeout(playbackTimer);
+      playbackTimer = setTimeout(() => { if (attempt === playbackAttempt && !playbackStarted) failOver(); }, 45000);
+      if (window.mpegts && window.mpegts.isSupported()) {
+        mpegtsPlayer = window.mpegts.createPlayer({type:"mpegts",url:originalTsUrl,isLive:true},{enableWorker:true,lazyLoad:false,liveBufferLatencyChasing:true,liveBufferLatencyMaxLatency:8,liveBufferLatencyMinRemain:2});
+        mpegtsPlayer.on(window.mpegts.Events.ERROR, () => { if (attempt === playbackAttempt) failOver(); });
+        mpegtsPlayer.attachMediaElement(els.player);
+        mpegtsPlayer.load();
+        mpegtsPlayer.play().catch(() => { if (attempt === playbackAttempt) els.status.textContent = "Fluxo TS conectado; aguardando dados de vídeo..."; });
+      } else {
+        els.player.src = originalTsUrl;
+        els.player.play().catch(() => { if (attempt === playbackAttempt) failOver(); });
+      }
+      return true;
+    };
     const failOver=()=>{
+      if (attempt === playbackAttempt && tryingTsAsHls && !triedOriginalTs) { startOriginalTs(); return; }
       if(attempt!==playbackAttempt || playbackFallbackTriggered)return;
       playbackFallbackTriggered = true;
       showPlayerLoading("Fonte sem sinal. Procurando alternativa...");
@@ -3278,7 +3306,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         }
       }
     };
-    const url=source.url;
     els.player.onerror=()=>failOver();
     const clearStallTimer = () => {
       if (playbackStallTimer) { clearTimeout(playbackStallTimer); playbackStallTimer = null; }
@@ -3329,12 +3356,40 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       });
       dash.on(dashjs.MediaPlayer.events.ERROR,()=>{if(attempt===playbackAttempt)failOver();});
       dash.initialize(els.player,url,true);
-    }else if(/\.ts($|[?#])/i.test(url)&&window.mpegts&&window.mpegts.isSupported()){
-      mpegtsPlayer=window.mpegts.createPlayer({type:"mpegts",url,isLive:true},{enableWorker:true,lazyLoad:false,liveBufferLatencyChasing:true,liveBufferLatencyMaxLatency:8,liveBufferLatencyMinRemain:2});
-      mpegtsPlayer.on(window.mpegts.Events.ERROR,()=>{if(attempt===playbackAttempt)failOver();});
-      mpegtsPlayer.attachMediaElement(els.player);
-      mpegtsPlayer.load();
-      mpegtsPlayer.play().catch(()=>{if(attempt===playbackAttempt)els.status.textContent="Fluxo TS conectado; aguardando dados de vídeo...";});
+    }else if(/\.ts($|[?#])/i.test(url)){
+      // Algumas origens oferecem HLS no mesmo caminho terminado em .m3u8.
+      // A tentativa usa o Worker configurado em modo stream para reescrever segmentos.
+      const hlsUrl = url.replace(/\.ts(?=($|[?#]))/i, ".m3u8");
+      const proxy = (els.proxy?.value || localStorage.getItem("flavio-tv-proxy") || "").trim().replace(/\/$/,"");
+      const candidateUrl = proxy
+        ? proxy + "?stream=1&url=" + encodeURIComponent(hlsUrl)
+        : hlsUrl;
+      if (window.Hls && Hls.isSupported()) {
+        tryingTsAsHls = true;
+        els.status.textContent = "Testando versão HLS...";
+        hls = new Hls({
+          enableWorker:true, lowLatencyMode:false, liveSyncDurationCount:4,
+          liveMaxLatencyDurationCount:10, maxBufferLength:30, maxMaxBufferLength:60,
+          backBufferLength:30, maxBufferHole:0.5, startLevel:-1,
+          manifestLoadingMaxRetry:3, manifestLoadingRetryDelay:1500,
+          levelLoadingMaxRetry:3, levelLoadingRetryDelay:1500,
+          fragLoadingMaxRetry:4, fragLoadingRetryDelay:1500
+        });
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          if (attempt !== playbackAttempt) return;
+          els.player.play().catch(() => { if (attempt === playbackAttempt) startOriginalTs(); });
+        });
+        hls.on(Hls.Events.ERROR, (_, data) => {
+          if (attempt === playbackAttempt && data.fatal && tryingTsAsHls) startOriginalTs();
+        });
+        hls.loadSource(candidateUrl);
+        hls.attachMedia(els.player);
+        playbackTimer = setTimeout(() => {
+          if (attempt === playbackAttempt && tryingTsAsHls && !playbackStarted) startOriginalTs();
+        }, 18000);
+      } else {
+        startOriginalTs();
+      }
     }else if(window.Hls&&Hls.isSupported()&&/\.m3u8($|[?#])/i.test(url)){
       hls=new Hls({
         enableWorker:true,

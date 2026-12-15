@@ -2827,107 +2827,99 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     testerBody.replaceChildren();
     testerSummary.hidden=true;
     testerCancel.hidden=false; testerCancel.disabled=false; testerCancel.textContent="Cancelar";
-    testerStatus.textContent="Preparando leitura em blocos...";
-    const BATCH_SIZE=500, batch=[];
-    const seen=new Set();
-    let pendingExtinf="", pendingName="", pendingGroup="";
-    let total=0, done=0, active=0, inactive=0, unknown=0;
+    testerStatus.textContent="Abrindo arquivo em modo econômico...";
+    const BATCH_SIZE=100, CONCURRENCY=4;
+    let pendingName="", pendingGroup="", expectingMedia=false;
+    let totalRead=0, tested=0, active=0, inactive=0, unknown=0;
+    let batch=[], batchUrls=new Set();
     const urlPattern=/https?:\/\/[^\s"'<>]+/ig;
-    const checkBatch=async(items)=>{
+    const processBatch=async()=>{
+      if(!batch.length || testerCancelled) return;
+      const current=batch;
+      batch=[]; batchUrls=new Set();
       let next=0;
-      const worker=async()=>{
+      const workers=Array.from({length:Math.min(CONCURRENCY,current.length)},async()=>{
         while(!testerCancelled) {
           const index=next++;
-          if(index>=items.length) return;
-          const item=items[index];
-          const result=await checkTesterUrl(item.url);
-          const checked={...item,...result};
-          if(checked.status==="active") { active++; testerResults.push(checked); }
-          else if(checked.status==="inactive") inactive++;
+          if(index>=current.length) return;
+          const result=await checkTesterUrl(current[index].url);
+          const item={...current[index],...result};
+          tested++;
+          if(item.status==="active") { active++; testerResults.push(item); }
+          else if(item.status==="inactive") inactive++;
           else unknown++;
-          done++;
-          items[index]=checked;
-          testerStatus.textContent="Verificando "+done+" de "+total+" links lidos • lote de até "+BATCH_SIZE+".";
         }
-      };
-      await Promise.all(Array.from({length:Math.min(8,items.length)},worker));
-      // Exibe somente o lote atual para manter a interface leve; links ativos ficam disponíveis para exportação.
-      const previousResults=testerResults;
-      testerResults=previousResults;
-      testerBody.replaceChildren();
-      const oldResults=testerResults;
-      testerResults=items;
+      });
+      await Promise.all(workers);
       renderTesterRows();
-      testerResults=oldResults;
-      updateTesterCategorySummary();
+      testerStatus.textContent="Lotes de 100 • lidos: "+totalRead+" • testados: "+tested+" • ativos: "+active+".";
+      testerSummary.hidden=false;
+      testerSummary.textContent="Até agora: "+active+" funcionando • "+inactive+" indisponíveis • "+unknown+" inconclusivos.";
+      testerExport.disabled=active===0;
       testerExportAll.disabled=active===0;
-      if(testerExport) testerExport.disabled=active===0;
     };
     const processLine=async(line)=>{
-      const trimmed=line.trim();
-      if(!trimmed) return;
-      if(trimmed.startsWith("#EXTINF")) {
-        pendingExtinf=trimmed;
-        const comma=trimmed.lastIndexOf(",");
-        pendingName=comma>=0?trimmed.slice(comma+1).trim():(trimmed.match(/tvg-name="([^"]+)"/i)?.[1]||"Sem nome");
-        pendingGroup=trimmed.match(/group-title="([^"]*)"/i)?.[1]||"";
+      const value=line.trim();
+      if(!value) return;
+      if(value.startsWith("#EXTINF")) {
+        const comma=value.lastIndexOf(",");
+        pendingName=comma>=0?value.slice(comma+1).trim():(value.match(/tvg-name="([^"]+)"/i)?.[1]||"Sem nome");
+        pendingGroup=value.match(/group-title="([^"]*)"/i)?.[1]||"";
+        expectingMedia=true;
         return;
       }
-      if(trimmed.startsWith("#")) return;
-      const urls=trimmed.match(urlPattern);
+      if(value.startsWith("#")) return;
+      const urls=value.match(urlPattern);
       if(!urls) return;
-      const explicitParts=trimmed.split(/[|,\t;]/);
-      const explicitName=explicitParts.length>1&&!/^https?:\/\//i.test(explicitParts[0].trim())?explicitParts[0].trim():"";
+      const parts=value.split(/[|,\t;]/);
+      const explicitName=parts.length>1&&!/^https?:\/\//i.test(parts[0].trim())?parts[0].trim():"";
       for(const rawUrl of urls) {
         const url=rawUrl.replace(/[),.;]+$/,"");
         if(isTesterImageUrl(url)) continue;
-        if(pendingExtinf || explicitName || !/(?:tvg-logo|group-title)\s*=/i.test(trimmed)) {
-          let parsed; try { parsed=new URL(url); } catch (_) { continue; }
-          if(!["http:","https:"].includes(parsed.protocol)) continue;
-          const normalizedUrl=parsed.href;
-          if(seen.has(normalizedUrl)) continue;
-          seen.add(normalizedUrl);
-          const name=explicitName||pendingName||"Link "+(total+1);
-          batch.push({name,url:normalizedUrl,group:pendingGroup,category:classifyTesterCategory(name,pendingGroup),status:"pending",detail:"Aguardando"});
-          total++;
-          pendingExtinf=""; pendingName=""; pendingGroup="";
-          if(batch.length>=BATCH_SIZE) {
-            const current=batch.splice(0,batch.length);
-            await checkBatch(current);
-          }
-        }
+        if(!expectingMedia && !explicitName && /(?:tvg-logo|group-title)\s*=/i.test(value)) continue;
+        let parsed; try { parsed=new URL(url); } catch (_) { continue; }
+        if(!["http:","https:"].includes(parsed.protocol)) continue;
+        const normalized=parsed.href;
+        if(batchUrls.has(normalized)) continue;
+        batchUrls.add(normalized);
+        const name=explicitName||pendingName||"Link "+(totalRead+1);
+        batch.push({name,url:normalized,group:pendingGroup,category:classifyTesterCategory(name,pendingGroup),status:"pending",detail:"Aguardando"});
+        totalRead++;
+        expectingMedia=false; pendingName=""; pendingGroup="";
+        if(batch.length>=BATCH_SIZE) await processBatch();
+        if(testerCancelled) return;
       }
     };
     try {
-      if(!file.stream || !file.stream().getReader) throw new Error("Este navegador não oferece leitura de arquivo em fluxo. Atualize o navegador.");
+      if(!file.stream || !file.stream().getReader) throw new Error("Seu navegador não oferece leitura em fluxo. Atualize o Chrome.");
       const reader=file.stream().getReader();
       const decoder=new TextDecoder();
       let carry="", bytesRead=0;
       while(!testerCancelled) {
-        const {value,done:finished}=await reader.read();
-        if(finished) break;
+        const {value,done}=await reader.read();
+        if(done) break;
         bytesRead+=value.byteLength;
-        const chunk=carry+decoder.decode(value,{stream:true});
-        const lines=chunk.split(/\r?\n/);
+        const textChunk=carry+decoder.decode(value,{stream:true});
+        const lines=textChunk.split(/\r?\n/);
         carry=lines.pop()||"";
         for(const line of lines) {
           await processLine(line);
           if(testerCancelled) break;
         }
-        testerStatus.textContent="Lendo arquivo e testando em lotes • "+(bytesRead/1024/1024).toFixed(1)+" de "+(file.size/1024/1024).toFixed(1)+" MB • "+done+" links testados.";
+        testerStatus.textContent="Leitura em fluxo: "+(bytesRead/1024/1024).toFixed(1)+" / "+(file.size/1024/1024).toFixed(1)+" MB • "+tested+" links testados.";
       }
       carry+=decoder.decode();
       if(carry.trim()&&!testerCancelled) await processLine(carry);
-      if(batch.length&&!testerCancelled) await checkBatch(batch.splice(0,batch.length));
+      if(batch.length&&!testerCancelled) await processBatch();
       testerSummary.hidden=false;
-      testerSummary.textContent="Concluído: "+done+" testados • Funcionando: "+active+" • Não disponíveis: "+inactive+" • Inconclusivos: "+unknown+". A exportação contém apenas links ativos.";
+      testerSummary.textContent="Resultado: "+tested+" testados • "+active+" funcionando • "+inactive+" indisponíveis • "+unknown+" inconclusivos. A tabela e a exportação mantêm somente links ativos.";
       testerStatus.textContent=testerCancelled
-        ?"Teste interrompido. Os links ativos já encontrados permanecem disponíveis para exportação."
-        :"Leitura e teste concluídos. Links ativos prontos para exportação.";
+        ?"Teste cancelado. Os links ativos encontrados permanecem disponíveis."
+        :"Processamento concluído. Foram testados "+tested+" links em lotes de 100.";
       testerExport.disabled=active===0;
       testerExportAll.disabled=active===0;
     } catch(error) {
-      testerStatus.textContent="Não foi possível testar o arquivo: "+(error.message||"erro desconhecido");
+      testerStatus.textContent="Falha ao ler/testar o arquivo: "+(error.message||"erro desconhecido");
     } finally {
       testerStart.disabled=false;
       testerCancel.hidden=true; testerCancel.disabled=false; testerCancel.textContent="Cancelar";

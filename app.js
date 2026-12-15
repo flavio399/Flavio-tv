@@ -2381,6 +2381,14 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     testerVideo.onplaying = () => {
       const seconds = ((performance.now() - startedAt) / 1000).toFixed(1);
       testerPreviewStatus.textContent = "Reproduzindo • iniciou em " + seconds + " s.";
+      if (testerCurrentItem) {
+        testerCurrentItem.status = "active";
+        testerCurrentItem.detail = "✓ Reprodução confirmada no player";
+        if (!testerResults.some(x => x.url === testerCurrentItem.url)) testerResults.push(testerCurrentItem);
+        renderTesterRows();
+        if (testerExport) testerExport.disabled = false;
+        if (testerExportAll) testerExportAll.disabled = false;
+      }
     };
     testerVideo.onwaiting = () => {
       testerPreviewStatus.textContent = "Carregando transmissão...";
@@ -2809,7 +2817,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if ([405,501].includes(response.status)) {
         response = await fetch(requestUrl,{method:"GET",headers:{Range:"bytes=0-0"},mode:"cors",cache:"no-store",credentials:"omit",signal:controller.signal});
       }
-      if (response.ok) return {status:"active",detail:"Acesso HTTP confirmado ("+response.status+")"};
+      if (response.ok) return {status:"unknown",detail:"HTTP "+response.status+" respondeu; reprodução ainda não confirmada"};
       if ([404,410].includes(response.status)) return {status:"inactive",detail:"Não encontrado / removido ("+response.status+")"};
       if ([401,403].includes(response.status)) return {status:"unknown",detail:"Acesso negado ou requer autorização ("+response.status+")"};
       if (response.status===429) return {status:"unknown",detail:"Limite de requisições (429); tente mais tarde"};

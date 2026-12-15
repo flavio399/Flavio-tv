@@ -2255,10 +2255,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     testerPreviewStatus.textContent=label || "Abrindo transmissão...";
     testerVideo.onerror=()=>{testerPreviewStatus.textContent="Falha ao carregar a transmissão. Pode haver bloqueio, autenticação ou incompatibilidade.";};
     try {
-      if (/\\.mpd($|[?#])/i.test(url) && window.dashjs) {
+      if (/\.mpd($|[?#])/i.test(url) && window.dashjs) {
         testerPreviewDash=window.dashjs.MediaPlayer().create();
         testerPreviewDash.initialize(testerVideo,url,true);
-      } else if (/\\.m3u8($|[?#])/i.test(url) && window.Hls && Hls.isSupported()) {
+      } else if (/\.m3u8($|[?#])/i.test(url) && window.Hls && Hls.isSupported()) {
         testerPreviewHls=new Hls({enableWorker:true,lowLatencyMode:true});
         testerPreviewHls.loadSource(url);
         testerPreviewHls.attachMedia(testerVideo);
@@ -2284,7 +2284,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   async function previewTesterViaProxy() {
     if (!testerCurrentItem) return;
     const original=testerCurrentItem.url;
-    if (!/\\.m3u8($|[?#])/i.test(original)) {
+    if (!/\.m3u8($|[?#])/i.test(original)) {
       testerPreviewStatus.textContent="O modo alternativo do Worker está preparado para HLS (.m3u8). Outros formatos continuam em reprodução direta.";
       return;
     }

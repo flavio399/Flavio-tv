@@ -280,6 +280,7 @@
   let adultUnlocked = false;
   let hls = null;
   let dash = null;
+  let mpegtsPlayer = null;
   let currentChannelId = null;
   let navigationChannels = [];
   let activeView = "home";
@@ -3214,6 +3215,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.player.onerror = null;
     if (hls) { try { hls.stopLoad(); hls.detachMedia(); hls.destroy(); } catch (_) {} hls=null; }
     if (dash) { try { dash.reset(); } catch (_) {} dash=null; }
+    if (mpegtsPlayer) { try { mpegtsPlayer.pause(); mpegtsPlayer.unload(); mpegtsPlayer.detachMediaElement(); mpegtsPlayer.destroy(); } catch (_) {} mpegtsPlayer=null; }
     try { els.player.srcObject = null; } catch (_) {}
     els.player.removeAttribute("src");
     els.player.load();
@@ -3327,6 +3329,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       });
       dash.on(dashjs.MediaPlayer.events.ERROR,()=>{if(attempt===playbackAttempt)failOver();});
       dash.initialize(els.player,url,true);
+    }else if(/\.ts($|[?#])/i.test(url)&&window.mpegts&&window.mpegts.isSupported()){
+      mpegtsPlayer=window.mpegts.createPlayer({type:"mpegts",url,isLive:true},{enableWorker:true,lazyLoad:false,liveBufferLatencyChasing:true,liveBufferLatencyMaxLatency:8,liveBufferLatencyMinRemain:2});
+      mpegtsPlayer.on(window.mpegts.Events.ERROR,()=>{if(attempt===playbackAttempt)failOver();});
+      mpegtsPlayer.attachMediaElement(els.player);
+      mpegtsPlayer.load();
+      mpegtsPlayer.play().catch(()=>{if(attempt===playbackAttempt)els.status.textContent="Fluxo TS conectado; aguardando dados de vídeo...";});
     }else if(window.Hls&&Hls.isSupported()&&/\.m3u8($|[?#])/i.test(url)){
       hls=new Hls({
         enableWorker:true,

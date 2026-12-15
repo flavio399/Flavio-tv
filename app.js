@@ -2434,7 +2434,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       testerPreviewStatus.textContent="O modo alternativo do Worker está preparado para HLS (.m3u8). Outros formatos continuam em reprodução direta.";
       return;
     }
-    const proxy=(localStorage.getItem("flavio-tv-proxy") || "https://yellow-band-f965.flaviolcm1.workers.dev").trim();
+    const proxy=(getTesterWorkerUrl() || localStorage.getItem("flavio-tv-proxy") || "https://yellow-band-f965.flaviolcm1.workers.dev").trim();
     try {
       const worker=new URL(proxy);
       if (worker.protocol!=="https:" || !worker.hostname.endsWith(".workers.dev")) throw new Error();
@@ -2447,6 +2447,22 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   $("m3u-tester-proxy")?.addEventListener("click",previewTesterViaProxy);
   $("m3u-tester-preview-close")?.addEventListener("click",()=>{stopTesterPreview();testerPreview.hidden=true;testerPreviewStatus.textContent="Pré-visualização fechada.";});
+  const testerWorkerUrl = $("m3u-tester-worker-url");
+  const testerUseWorker = $("m3u-tester-use-worker");
+  if (testerWorkerUrl) testerWorkerUrl.value = localStorage.getItem("flavio-tv-tester-worker") || localStorage.getItem("flavio-tv-proxy") || "https://yellow-band-f965.flaviolcm1.workers.dev";
+  function getTesterWorkerUrl() {
+    const value = (testerWorkerUrl?.value || "").trim();
+    if (testerWorkerUrl) localStorage.setItem("flavio-tv-tester-worker", value);
+    return value;
+  }
+  function testerRequestUrl(url, method = "GET") {
+    if (!testerUseWorker?.checked) return url;
+    const workerValue = getTesterWorkerUrl();
+    const worker = new URL(workerValue);
+    if (worker.protocol !== "https:" || !worker.hostname.endsWith(".workers.dev")) throw new Error("Informe um endereço HTTPS válido do seu Worker Cloudflare.");
+    worker.searchParams.set("url", url);
+    return worker.toString();
+  }
   const testerSingleUrl = $("m3u-tester-single-url");
   const testerSingleAuthorized = $("m3u-tester-authorized");
   const testerSingleStart = $("m3u-tester-single-start");
@@ -2464,7 +2480,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const isPlaylistFile = /\\.(?:m3u|txt)$/.test(filePath);
       if (isPlaylistFile) {
         testerStatus.textContent = "Lendo a playlist M3U/TXT (não é um vídeo)...";
-        const playlistText = await fetchText(url, 30000);
+        const playlistText = await fetchText(url, 30000, testerUseWorker?.checked ? getTesterWorkerUrl() : "");
         testerResults = parseTesterFile(playlistText).map(item => ({
           ...item,
           authorized: !!testerSingleAuthorized?.checked
@@ -2663,9 +2679,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
     try {
-      let response = await fetch(url,{method:"HEAD",mode:"cors",cache:"no-store",credentials:"omit",signal:controller.signal});
+      let response = await fetch(requestUrl,{method:"HEAD",mode:"cors",cache:"no-store",credentials:"omit",signal:controller.signal});
       if ([405,501].includes(response.status)) {
-        response = await fetch(url,{method:"GET",headers:{Range:"bytes=0-0"},mode:"cors",cache:"no-store",credentials:"omit",signal:controller.signal});
+        response = await fetch(requestUrl,{method:"GET",headers:{Range:"bytes=0-0"},mode:"cors",cache:"no-store",credentials:"omit",signal:controller.signal});
       }
       if (response.ok) return {status:"active",detail:"Acesso HTTP confirmado ("+response.status+")"};
       if ([404,410].includes(response.status)) return {status:"inactive",detail:"Não encontrado / removido ("+response.status+")"};

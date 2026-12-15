@@ -2343,24 +2343,59 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   let testerCurrentItem = null;
   async function loadTesterPreviewUrl(url, label) {
     stopTesterPreview();
-    testerPreviewStatus.textContent=label || "Abrindo transmissão...";
-    testerVideo.onerror=()=>{testerPreviewStatus.textContent="Falha ao carregar a transmissão. Pode haver bloqueio, autenticação ou incompatibilidade.";};
+    const startedAt = performance.now();
+    testerPreviewStatus.textContent = label || "Conectando à transmissão...";
+    testerVideo.preload = "auto";
+    testerVideo.onerror = () => {
+      testerPreviewStatus.textContent = "Falha ao carregar o vídeo. A origem pode bloquear a reprodução ou exigir outro formato.";
+    };
+    testerVideo.onplaying = () => {
+      const seconds = ((performance.now() - startedAt) / 1000).toFixed(1);
+      testerPreviewStatus.textContent = "Reproduzindo • iniciou em " + seconds + " s.";
+    };
+    testerVideo.onwaiting = () => {
+      testerPreviewStatus.textContent = "Carregando transmissão...";
+    };
+    testerVideo.oncanplay = () => {
+      if (testerVideo.paused) testerPreviewStatus.textContent = "Vídeo pronto. Iniciando reprodução...";
+    };
     try {
       if (/\.mpd($|[?#])/i.test(url) && window.dashjs) {
-        testerPreviewDash=window.dashjs.MediaPlayer().create();
-        testerPreviewDash.initialize(testerVideo,url,true);
+        testerPreviewDash = window.dashjs.MediaPlayer().create();
+        testerPreviewDash.initialize(testerVideo, url, true);
+        testerPreviewStatus.textContent = "Carregando manifesto DASH...";
       } else if (/\.m3u8($|[?#])/i.test(url) && window.Hls && Hls.isSupported()) {
-        testerPreviewHls=new Hls({enableWorker:true,lowLatencyMode:true});
+        testerPreviewHls = new Hls({
+          enableWorker: true,
+          lowLatencyMode: false,
+          startFragPrefetch: true,
+          capLevelToPlayerSize: true,
+          maxBufferLength: 12,
+          maxMaxBufferLength: 24,
+          backBufferLength: 12
+        });
+        testerPreviewHls.on(Hls.Events.MANIFEST_PARSED, () => {
+          testerPreviewStatus.textContent = "Lista recebida. Preparando vídeo...";
+          testerVideo.play().catch(() => {
+            testerPreviewStatus.textContent = "Vídeo pronto. Toque em Play para iniciar.";
+          });
+        });
+        testerPreviewHls.on(Hls.Events.ERROR, (_, data) => {
+          if (data.fatal) testerPreviewStatus.textContent = "Falha HLS (" + data.type + "). Verifique disponibilidade, autorização ou compatibilidade da origem.";
+        });
         testerPreviewHls.loadSource(url);
         testerPreviewHls.attachMedia(testerVideo);
-        testerPreviewHls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal) testerPreviewStatus.textContent="Falha HLS. A origem pode exigir autorização ou bloquear a reprodução.";});
       } else {
-        testerVideo.src=url;
+        testerVideo.src = url;
+        testerVideo.load();
       }
-      try { await testerVideo.play(); testerPreviewStatus.textContent="Reprodução iniciada. Use os controles do vídeo."; }
-      catch (_) { testerPreviewStatus.textContent="Toque em Play no vídeo para iniciar."; }
-    } catch(error) {
-      testerPreviewStatus.textContent="Não foi possível abrir o vídeo: "+(error.message||"erro de reprodução");
+      try {
+        await testerVideo.play();
+      } catch (_) {
+        testerPreviewStatus.textContent = "Aguardando dados do vídeo. Se não iniciar sozinho, toque em Play.";
+      }
+    } catch (error) {
+      testerPreviewStatus.textContent = "Não foi possível iniciar o player: " + (error.message || "erro de reprodução");
     }
   }
   async function previewTesterLink(item) {

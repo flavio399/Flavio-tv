@@ -92,6 +92,96 @@
     if (rawListText) rawListText.value = "";
     if (selectedListFile) selectedListFile.textContent = els.file.files?.[0]?.name || "Nenhum arquivo selecionado.";
   });
+  // Prévia da lista selecionada: analisa e permite testar itens sem gravar/importar nada.
+  const importPreview = $("import-preview");
+  const importPreviewItems = $("import-preview-items");
+  const importPreviewVideo = $("import-preview-video");
+  const importPreviewStatus = $("import-preview-status");
+  const importPreviewCount = $("import-preview-count");
+  let importPreviewHls = null;
+  let importPreviewData = [];
+  function stopImportPreview() {
+    if (importPreviewHls) { importPreviewHls.destroy(); importPreviewHls = null; }
+    if (importPreviewVideo) { importPreviewVideo.pause(); importPreviewVideo.removeAttribute("src"); importPreviewVideo.load(); }
+  }
+  function playImportPreview(item) {
+    stopImportPreview();
+    if (!item?.url) return;
+    importPreviewStatus.textContent = "Testando: " + item.name;
+    const url = item.url;
+    if (/\.m3u8($|[?#])/i.test(url) && window.Hls?.isSupported()) {
+      importPreviewHls = new Hls({enableWorker:true});
+      importPreviewHls.loadSource(url);
+      importPreviewHls.attachMedia(importPreviewVideo);
+      importPreviewHls.on(Hls.Events.ERROR, (_event, data) => {
+        if (data?.fatal) importPreviewStatus.textContent = "Não foi possível reproduzir esta fonte (HLS/CORS/restrição do servidor).";
+      });
+    } else {
+      importPreviewVideo.src = url;
+    }
+    importPreviewVideo.play().then(() => { importPreviewStatus.textContent = "Reproduzindo prévia: " + item.name; })
+      .catch(() => { importPreviewStatus.textContent = "A fonte foi selecionada. Pressione ▶ no vídeo; o servidor pode restringir a reprodução."; });
+  }
+  function renderImportPreview(parsed) {
+    importPreviewData = (parsed || []).filter(item => item && /^https?:\/\//i.test(item.url || ""));
+    importPreviewCount.textContent = importPreviewData.length + " itens";
+    importPreviewItems.replaceChildren();
+    if (!importPreviewData.length) {
+      importPreviewStatus.textContent = "Nenhum endereço de mídia HTTP/HTTPS reconhecido para pré-visualizar.";
+      importPreview.hidden = false;
+      return;
+    }
+    const fragment = document.createDocumentFragment();
+    importPreviewData.slice(0, 500).forEach((item, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "import-preview-item";
+      button.textContent = (index + 1) + ". " + (item.name || "Item sem nome");
+      button.addEventListener("click", () => playImportPreview(item));
+      fragment.append(button);
+    });
+    importPreviewItems.append(fragment);
+    importPreviewStatus.textContent = importPreviewData.length > 500
+      ? "Mostrando os primeiros 500 itens. A lista original permanece intacta."
+      : "Escolha um item para testar. Nada foi importado ainda.";
+    importPreview.hidden = false;
+  }
+  async function analyzeImportPreview() {
+    try {
+      const file = nativeSelectedFile || els.file.files?.[0];
+      const pasted = rawListText?.value?.trim() || "";
+      const sourceUrl = els.url.value.trim();
+      let body = "";
+      if (file) body = await file.text();
+      else if (pasted) body = pasted;
+      else if (sourceUrl) {
+        importPreviewStatus.textContent = "Lendo endereço para pré-visualização...";
+        body = await fetchText(sourceUrl, 30000, (els.proxy.value || localStorage.getItem("flavio-tv-proxy") || "").trim());
+      } else {
+        importPreview.hidden = true;
+        return;
+      }
+      const listName = els.name.value.trim() || file?.name || "Prévia da lista";
+      const parsed = $("list-format").value === "saimo"
+        ? parseSaimoCatalog(body, "preview-only", listName)
+        : await parseM3UInChunks(body, "preview-only", listName);
+      renderImportPreview(parsed);
+    } catch (error) {
+      importPreview.hidden = false;
+      importPreviewStatus.textContent = "Não foi possível analisar a prévia: " + (error.message || "erro de leitura/CORS").toString();
+    }
+  }
+  const previewButton = document.createElement("button");
+  previewButton.type = "button";
+  previewButton.className = "button button-outline";
+  previewButton.id = "analyze-import-preview";
+  previewButton.textContent = "▶ Analisar e visualizar antes de importar";
+  $("list-raw-text")?.parentElement?.insertBefore(previewButton, $("list-raw-text"));
+  previewButton.addEventListener("click", analyzeImportPreview);
+  els.file?.addEventListener("change", analyzeImportPreview);
+  rawListText?.addEventListener("change", analyzeImportPreview);
+  $("list-format")?.addEventListener("change", () => { if (!importPreview.hidden) analyzeImportPreview(); });
+  $("list-dialog")?.addEventListener("close", stopImportPreview);
   // No aplicativo instalado em telas pequenas, o player acompanha a rolagem
   // e fica no início do catálogo. No computador/TV e no navegador comum, mantém o layout.
   const playerActions = document.querySelector("#live-view .player-actions");

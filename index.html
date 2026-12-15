@@ -312,6 +312,19 @@
       <input id="backup-file" type="file" accept="application/json,.json" hidden>
       <p class="muted small">Para levar seus canais a outro celular, exporte o backup aqui e importe o arquivo no outro aparelho.</p>
       <div id="lists" class="list-grid"><div class="empty-state">Nenhuma lista adicionada.</div></div>
+      <section class="addon-settings" id="m3u-link-tester">
+        <div class="section-heading"><div><p class="eyebrow">DIAGNÓSTICO DE FONTES</p><h3>Testador de links M3U / TXT</h3></div><span class="count">Teste individual</span></div>
+        <p class="muted small">Selecione um arquivo M3U, M3U8 ou TXT. O teste consulta os endereços sem alterar suas listas importadas. Respostas bloqueadas ou sem CORS serão marcadas como inconclusivas.</p>
+        <div class="tester-controls">
+          <input id="m3u-tester-file" type="file" accept=".m3u,.m3u8,.txt,text/plain,application/vnd.apple.mpegurl">
+          <button id="m3u-tester-start" class="button button-primary" type="button" disabled>🔎 Testar links</button>
+          <button id="m3u-tester-cancel" class="button button-outline" type="button" hidden>Cancelar</button>
+          <button id="m3u-tester-export" class="button button-outline" type="button" disabled>↓ Exportar funcionando</button>
+        </div>
+        <p id="m3u-tester-status" class="muted small" role="status">Aguardando arquivo.</p>
+        <div class="tester-summary" id="m3u-tester-summary" hidden></div>
+        <div class="tester-results-wrap"><table class="tester-results"><thead><tr><th>Nome</th><th>Endereço</th><th>Resultado</th></tr></thead><tbody id="m3u-tester-results"><tr><td colspan="3" class="muted">Nenhum teste realizado.</td></tr></tbody></table></div>
+      </section>
     </section>
   </main>
   <footer>FLÁVIO TV <span>•</span> Aplicativo pessoal para listas autorizadas</footer>

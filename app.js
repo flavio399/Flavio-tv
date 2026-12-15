@@ -1349,8 +1349,14 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.channels.replaceChildren();updatePlayerWelcome(visible);
     if(!displayItems.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent=channels.length?(channelMode==="series"?"Nenhuma série com episódios T01E01 foi encontrada nesta lista.":"Nenhum canal corresponde aos filtros."):"Adicione uma lista M3U para carregar seus canais.";els.channels.append(empty);}
     else {
-      // Paginação real: mostra 30 itens e só cria o próximo lote quando necessário.
-      const batchSize = 30;
+      // Modo automático: adapta o tamanho dos lotes aos recursos informados pelo navegador.
+      // Valores ausentes não impedem o funcionamento; nesse caso usa um lote equilibrado.
+      const deviceMemory = Number(navigator.deviceMemory || 0);
+      const processorCores = Number(navigator.hardwareConcurrency || 0);
+      const isLowPowerDevice = (deviceMemory > 0 && deviceMemory <= 4) ||
+        (processorCores > 0 && processorCores <= 4);
+      const isHighPowerDevice = deviceMemory >= 8 && processorCores >= 8;
+      const batchSize = isLowPowerDevice ? 15 : isHighPowerDevice ? 40 : 25;
       let renderIndex = 0;
       let batchObserver = null;
       const loadMoreButton = document.createElement("button");

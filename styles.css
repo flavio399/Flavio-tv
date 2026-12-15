@@ -4196,3 +4196,27 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Testador de links — prévia compacta, sem alterar o player principal */
+#tester-preview,
+.tester-preview {
+  max-width: 100%;
+}
+.tester-preview video,
+#m3u-tester-preview video {
+  display: block;
+  width: 100%;
+  height: 300px;
+  max-height: 300px;
+  aspect-ratio: auto;
+  object-fit: contain;
+  background: #000;
+}
+@media (max-width: 600px) {
+  .tester-preview video,
+  #m3u-tester-preview video {
+    height: 190px;
+    max-height: 190px;
+  }
+}

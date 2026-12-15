@@ -1140,6 +1140,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       }
     }));
   }
+  function focusMainPlayer() {
+    const target = $("player-wrap") || document.querySelector("#live-view .player-section");
+    if (!target) return;
+    // Aguarda a troca de aba e o reposicionamento do player antes de rolar a página.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      target.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
+    }));
+  }
+
   async function openSaimoMovie(item) {
     const dialog = $("catalog-detail-dialog"), body = $("catalog-detail-body");
     if (!dialog || !body) return;
@@ -1170,6 +1179,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       status.textContent = "Iniciando " + (/leg/i.test(version) ? "versão legendada" : "versão dublada") + "...";
       setView("library-movies");
       dialog.close();
+      focusMainPlayer();
       playChannel(channel);
     } catch (error) {
       status.textContent = error.message || "Falha ao carregar o filme.";
@@ -1220,6 +1230,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
               sources: ep.urls.map(url => ({ url, sourceName: "SAIMO " + ep.version }))
             };
             setView("library-series");
+            focusMainPlayer();
             playChannel(channel);
           });
           row.append(label, play);
@@ -1879,6 +1890,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       dialog.close();
       // A reprodução de filmes permanece na biblioteca de filmes; não muda para Ao Vivo.
       setView("library-movies");
+      focusMainPlayer();
       playChannel(channel);    });    info.append(heading, facts, description, play);
     layout.append(artwork, info);
     body.append(layout);
@@ -1921,7 +1933,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const name=document.createElement("strong");name.textContent="E"+String(item.number).padStart(2,"0")+" · "+(item.channel.name||series.name);
       const sourceInfo=document.createElement("p");sourceInfo.className="detail-muted";sourceInfo.textContent=(item.channel.sources||[]).length+" fonte(s) disponível(is)";
       label.append(name,sourceInfo);const play=document.createElement("button");play.type="button";play.className="button button-primary";play.textContent="▶ Assistir";
-      play.addEventListener("click",()=>{dialog.close();setView("library-series");playChannel(item.channel);});row.append(label,play);episodeList.append(row);
+      play.addEventListener("click",()=>{dialog.close();setView("library-series");focusMainPlayer();playChannel(item.channel);});row.append(label,play);episodeList.append(row);
     });if(!episodeList.children.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Nenhum episódio encontrado nesta temporada.";episodeList.append(empty);}};
     select.addEventListener("change",renderEpisodes);section.append(title,select,episodeList);body.append(section);renderEpisodes();dialog.showModal();
   }

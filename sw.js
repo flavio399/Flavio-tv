@@ -1,11 +1,11 @@
-const CACHE = "flavio-tv-shell-v257";
+const CACHE = "flavio-tv-shell-v258";
 const FILES = ["./", "./index.html", "./styles.css", "./app.js", "./tv-remote.js", "./platform.js", "./storage.js", "./lists.js", "./manifest.webmanifest", "./icons/flavio-tv.svg", "./assets/banner-entretenimento.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE)
       .then(cache => cache.addAll(FILES))
-      .then(() => self.skipWaiting())
+      .then(() => undefined)
   );
 });
 
@@ -39,4 +39,8 @@ self.addEventListener("fetch", event => {
   }
 
   event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request)));
+});
+
+self.addEventListener("message", event => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });

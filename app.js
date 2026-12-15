@@ -2475,7 +2475,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     return Array.from(unique.values());
   }
   const testerCategoryLabels={esportes:"Esportes",infantil:"Infantil",filmes:"Filmes",series:"Séries","ao-vivo":"Canais ao vivo",outros:"Outros"};
+  const testerRowMap = new Map();
   function renderTesterRows() {
+    testerRowMap.clear();
     testerBody.replaceChildren();
     const selectedCategory=$("m3u-tester-category")?.value||"all";
     const visible=testerResults.filter(item=>selectedCategory==="all"||item.category===selectedCategory);
@@ -2520,9 +2522,29 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         status.append(document.createTextNode(" "),preview);
       }
       row.append(name,url,status); testerBody.append(row);
+      testerRowMap.set(item.url,row);
     });
     if(testerExport) testerExport.disabled=!testerResults.some(x=>x.status==="active"&&(selectedCategory==="all"||x.category===selectedCategory));
     updateTesterCategorySummary();
+  }
+  function updateTesterRow(item) {
+    const row=testerRowMap.get(item.url);
+    if(!row) return;
+    const status=row.cells[2];
+    if(!status) return;
+    status.className="tester-status tester-"+item.status;
+    status.replaceChildren(document.createTextNode(item.detail||"Resultado recebido"));
+    if(item.status==="active"||item.status==="unknown") {
+      const preview=document.createElement("button");
+      preview.type="button";
+      preview.className="button button-outline tester-preview-button";
+      preview.textContent=item.status==="active"?"▶ Abrir agora":"▶ Tentar abrir";
+      preview.addEventListener("click",()=>previewTesterLink(item));
+      status.append(document.createTextNode(" "),preview);
+    }
+    const selectedCategory=$("m3u-tester-category")?.value||"all";
+    if(testerExport) testerExport.disabled=!testerResults.some(x=>x.status==="active"&&(selectedCategory==="all"||x.category===selectedCategory));
+    if(testerExportAll) testerExportAll.disabled=!testerResults.some(x=>x.status==="active");
   }
   function updateTesterCategorySummary() {
     const summary=$("m3u-tester-category-summary");
@@ -2590,6 +2612,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           if (index>=testerResults.length) return;
           const result=await checkTesterUrl(testerResults[index].url);
           testerResults[index]={...testerResults[index],...result};
+          updateTesterRow(testerResults[index]);
           done++;
           testerStatus.textContent="Verificando "+done+" de "+testerResults.length+"...";
           // Atualiza a tabela em pequenos grupos para evitar reconstruir centenas

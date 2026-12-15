@@ -2226,6 +2226,142 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (cancelVerifyButton) { cancelVerifyButton.hidden = true; cancelVerifyButton.disabled = false; cancelVerifyButton.textContent = "Cancelar verificação"; }
     }
   }
+  // Testador independente de arquivos M3U/TXT: não altera canais nem listas salvas.
+  const testerFile = $("m3u-tester-file");
+  const testerStart = $("m3u-tester-start");
+  const testerCancel = $("m3u-tester-cancel");
+  const testerExport = $("m3u-tester-export");
+  const testerStatus = $("m3u-tester-status");
+  const testerSummary = $("m3u-tester-summary");
+  const testerBody = $("m3u-tester-results");
+  let testerResults = [];
+  let testerCancelled = false;
+  if (testerFile) testerFile.addEventListener("change", () => {
+    const file = testerFile.files && testerFile.files[0];
+    testerStart.disabled = !file;
+    testerStatus.textContent = file ? "Arquivo selecionado: " + file.name : "Aguardando arquivo.";
+    testerExport.disabled = true;
+    testerSummary.hidden = true;
+    testerBody.replaceChildren();
+    const row = document.createElement("tr"), cell = document.createElement("td");
+    cell.colSpan = 3; cell.className = "muted"; cell.textContent = "Pronto para testar.";
+    row.append(cell); testerBody.append(row);
+    testerResults = [];
+  });
+  function parseTesterFile(raw) {
+    const lines = String(raw || "").replace(/^\uFEFF/,"").split(/\r?\n/);
+    const found = [];
+    let pendingName = "";
+    const urlPattern = /https?:\/\/[^\s"'<>]+/ig;
+    for (const original of lines) {
+      const line = original.trim();
+      if (!line || line.startsWith("#EXTM3U") || line.startsWith("#EXTVLCOPT") || line.startsWith("#EXTGRP")) continue;
+      if (line.startsWith("#EXTINF")) {
+        const comma = line.lastIndexOf(",");
+        pendingName = comma >= 0 ? line.slice(comma+1).trim() : (line.match(/tvg-name="([^"]+)"/i)?.[1] || "Sem nome");
+        continue;
+      }
+      if (line.startsWith("#")) continue;
+      const urls = line.match(urlPattern);
+      if (!urls) { if (!/^https?:\/\//i.test(line)) pendingName = line.split(/[|,\t;]/)[0].trim() || pendingName; continue; }
+      for (const rawUrl of urls) {
+        const url = rawUrl.replace(/[),.;]+$/,"");
+        let name = pendingName || "Link " + (found.length+1);
+        const parts = line.split(/[|,\t;]/);
+        if (parts.length > 1 && !/^https?:\/\//i.test(parts[0].trim())) name = parts[0].trim();
+        found.push({name,url,status:"pending",detail:"Aguardando"});
+        pendingName = "";
+      }
+    }
+    const unique = new Map();
+    found.forEach(item => { if (!unique.has(item.url)) unique.set(item.url,item); });
+    return Array.from(unique.values());
+  }
+  function renderTesterRows() {
+    testerBody.replaceChildren();
+    if (!testerResults.length) {
+      const row=document.createElement("tr"), cell=document.createElement("td");
+      cell.colSpan=3; cell.className="muted"; cell.textContent="Nenhum link encontrado no arquivo.";
+      row.append(cell); testerBody.append(row); return;
+    }
+    testerResults.forEach(item => {
+      const row=document.createElement("tr");
+      const name=document.createElement("td"); name.textContent=item.name;
+      const url=document.createElement("td"); url.className="tester-url"; url.textContent=item.url;
+      const status=document.createElement("td"); status.textContent=item.detail;
+      status.className="tester-status tester-"+item.status;
+      row.append(name,url,status); testerBody.append(row);
+    });
+  }
+  async function checkTesterUrl(url) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    try {
+      let response = await fetch(url,{method:"HEAD",mode:"cors",cache:"no-store",credentials:"omit",signal:controller.signal});
+      if ([405,501].includes(response.status)) {
+        response = await fetch(url,{method:"GET",headers:{Range:"bytes=0-0"},mode:"cors",cache:"no-store",credentials:"omit",signal:controller.signal});
+      }
+      if (response.ok) return {status:"active",detail:"Funcionando ("+response.status+")"};
+      if ([404,410].includes(response.status)) return {status:"inactive",detail:"Não disponível ("+response.status+")"};
+      return {status:"unknown",detail:"Inconclusivo ("+response.status+")"};
+    } catch (error) {
+      return {status:"unknown",detail:error.name === "AbortError" ? "Tempo esgotado" : "CORS / bloqueio / conexão"};
+    } finally { clearTimeout(timeout); }
+  }
+  if (testerStart) testerStart.addEventListener("click", async () => {
+    const file = testerFile.files && testerFile.files[0];
+    if (!file) return;
+    if (file.size > 20*1024*1024) { testerStatus.textContent="O arquivo ultrapassa 20 MB. Divida-o em partes menores."; return; }
+    testerStart.disabled=true; testerCancelled=false; testerResults=[];
+    testerBody.replaceChildren();
+    testerSummary.hidden=true;
+    testerCancel.hidden=false; testerCancel.disabled=false;
+    testerStatus.textContent="Lendo arquivo...";
+    try {
+      const raw=await file.text();
+      testerResults=parseTesterFile(raw);
+      if (!testerResults.length) { testerStatus.textContent="Não encontrei endereços HTTP/HTTPS neste arquivo."; return; }
+      renderTesterRows();
+      if (!confirm("Foram encontrados "+testerResults.length+" links únicos. Testar em lotes de 4? Nenhum link será removido ou alterado.")) {
+        testerStatus.textContent="Teste cancelado. Nenhuma lista foi modificada."; return;
+      }
+      let next=0, done=0;
+      const worker=async()=>{
+        while (!testerCancelled) {
+          const index=next++;
+          if (index>=testerResults.length) return;
+          const result=await checkTesterUrl(testerResults[index].url);
+          testerResults[index]={...testerResults[index],...result};
+          done++;
+          testerStatus.textContent="Verificando "+done+" de "+testerResults.length+"...";
+          renderTesterRows();
+        }
+      };
+      await Promise.all(Array.from({length:Math.min(4,testerResults.length)},worker));
+      const active=testerResults.filter(x=>x.status==="active").length;
+      const inactive=testerResults.filter(x=>x.status==="inactive").length;
+      const unknown=testerResults.filter(x=>x.status==="unknown" || x.status==="pending").length;
+      testerSummary.hidden=false;
+      testerSummary.textContent="Funcionando: "+active+" • Não disponíveis: "+inactive+" • Inconclusivos: "+unknown;
+      testerStatus.textContent=testerCancelled ? "Teste interrompido. Os resultados já obtidos foram mantidos." : "Verificação concluída.";
+      testerExport.disabled=active===0;
+    } catch(error) {
+      testerStatus.textContent="Não foi possível ler o arquivo: "+(error.message||"erro desconhecido");
+    } finally {
+      testerStart.disabled=false;
+      testerCancel.hidden=true; testerCancel.disabled=false;
+    }
+  });
+  if (testerCancel) testerCancel.addEventListener("click",()=>{testerCancelled=true;testerCancel.disabled=true;testerCancel.textContent="Cancelando...";});
+  if (testerExport) testerExport.addEventListener("click",()=>{
+    const valid=testerResults.filter(x=>x.status==="active");
+    if (!valid.length) return;
+    const content="#EXTM3U\n"+valid.map(x=>'#EXTINF:-1,'+String(x.name||"Canal").replace(/[\r\n,]/g," ")+"\n"+x.url).join("\n")+"\n";
+    const blob=new Blob(["\uFEFF",content],{type:"audio/x-mpegurl;charset=utf-8"});
+    const url=URL.createObjectURL(blob), link=document.createElement("a");
+    link.href=url; link.download="links-testados-funcionando.m3u"; document.body.append(link); link.click(); link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
   function renderLists() {
     els.lists.replaceChildren();
     if (!lists.length) {

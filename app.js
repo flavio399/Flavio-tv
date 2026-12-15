@@ -1345,11 +1345,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.count.textContent=channelMode==="series"?displayItems.length+" séries":channelMode==="movie"?displayItems.length+" filmes":visible.length+" canais";
     const sectionTitle=$("channel-section-title");
     if(sectionTitle)sectionTitle.textContent=channelMode==="radio"?"Estações de rádio":channelMode==="events"?"Eventos e esportes":channelMode==="movie"?"Filmes":channelMode==="series"?"Séries":favoriteOnly?"Meus Favoritos":"Canais";
+    const renderToken = ++channelRenderToken;
     els.channels.replaceChildren();updatePlayerWelcome(visible);
     if(!displayItems.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent=channels.length?(channelMode==="series"?"Nenhuma série com episódios T01E01 foi encontrada nesta lista.":"Nenhum canal corresponde aos filtros."):"Adicione uma lista M3U para carregar seus canais.";els.channels.append(empty);}
     else {
       // Renderização progressiva para evitar congelamentos em catálogos grandes.
-      const renderToken = ++channelRenderToken;
       const batchSize = 60;
       let renderIndex = 0;
       const appendBatch = () => {

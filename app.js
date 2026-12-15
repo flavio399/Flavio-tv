@@ -3466,7 +3466,14 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           failOver();
         }
       });
-      hls.loadSource(url);
+      // Em páginas HTTPS, fontes HLS HTTP precisam passar pelo Worker autorizado
+      // para evitar bloqueio de conteúdo misto; o Worker reescreve segmentos e playlists.
+      const liveProxy = (els.proxy?.value || localStorage.getItem("flavio-tv-proxy") || "").trim().replace(/\/$/,"");
+      let hlsPlaybackUrl = url;
+      if (/^http:\/\//i.test(url) && liveProxy) {
+        hlsPlaybackUrl = liveProxy + "?stream=1&url=" + encodeURIComponent(url);
+      }
+      hls.loadSource(hlsPlaybackUrl);
       hls.attachMedia(els.player);
     }else{
       els.player.src=url;

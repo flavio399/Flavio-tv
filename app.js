@@ -805,6 +805,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const updatingListId = els.form.dataset.updatingListId || "";
     const language = contentType === "live" ? "" : $("list-language").value;
     if (!file && !url) { els.error.textContent="Informe uma URL, selecione um arquivo ou cole o conteúdo M3U/TXT."; return; }
+    if (updatingListId && !confirm("Substituir somente o conteúdo da lista \"" + name + "\"? As outras listas e seus favoritos serão mantidos.")) return;
     if (!file && proxyUrl) {
       try {
         const workerUrl = new URL(proxyUrl);
@@ -822,7 +823,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (file && file.size > 5 * 1024 * 1024) throw new Error("Este arquivo tem mais de 5 MB. Divida a lista em partes menores para evitar travamento no celular.");
       const text = file ? await file.text() : await fetchText(url, 30000, proxyUrl);
       setProgress("Lendo catálogo em blocos...");
-      const id = "list-"+Date.now();
+      const id = updatingListId || "list-"+Date.now();
       let parsed = format === "saimo" ? parseSaimoCatalog(text,id,name) : await parseM3UInChunks(text,id,name);
       if (format === "saimo" && !file && /catalogo\.txt(?:[?#]|$)/i.test(url)) {
         const extrasUrl = url.replace(/catalogo\.txt(?=[?#]|$)/i,"canais.txt");
@@ -2325,7 +2326,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const update = document.createElement("button");
       update.type = "button";
       update.className = "button button-outline";
-      update.textContent = "Atualizar arquivo";
+      update.textContent = "Substituir arquivo";
       update.addEventListener("click", event => {
         event.stopPropagation();
         openDialog();

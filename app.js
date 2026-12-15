@@ -2460,16 +2460,37 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     testerSingleStart.textContent = "Testando...";
     testerStatus.textContent = "Consultando o endereço individual...";
     try {
-      const result = await checkTesterUrl(url);
-      const item = {name:decodeURIComponent(parsed.pathname.split("/").filter(Boolean).pop() || "Link individual"),url,group:"Teste individual",category:"outros",authorized:!!testerSingleAuthorized?.checked,...result};
-      testerResults = [item];
-      renderTesterRows();
-      testerSummary.hidden = false;
-      testerSummary.textContent = "Resultado: " + result.detail + ". A resposta HTTP não garante que o vídeo reproduza.";
-      testerStatus.textContent = "Teste individual concluído.";
-      if (item.status === "active" || item.status === "unknown") await previewTesterLink(item);
+      const filePath = parsed.pathname.toLowerCase();
+      const isPlaylistFile = /\\.(?:m3u|txt)$/.test(filePath);
+      if (isPlaylistFile) {
+        testerStatus.textContent = "Lendo a playlist M3U/TXT (não é um vídeo)...";
+        const playlistText = await fetchText(url, 30000);
+        testerResults = parseTesterFile(playlistText).map(item => ({
+          ...item,
+          authorized: !!testerSingleAuthorized?.checked
+        }));
+        if (!testerResults.length) {
+          testerSummary.hidden = false;
+          testerSummary.textContent = "O endereço respondeu, mas não foram encontrados links de mídia no conteúdo. Confira se o arquivo é uma playlist M3U válida.";
+          testerStatus.textContent = "Playlist lida; nenhum endereço de mídia reconhecido.";
+        } else {
+          renderTesterRows();
+          testerSummary.hidden = false;
+          testerSummary.textContent = "Playlist lida: " + testerResults.length + " links encontrados. O arquivo M3U não deve ser aberto no player como vídeo. Selecione um arquivo para testar os endereços individualmente.";
+          testerStatus.textContent = "Playlist carregada para análise. Nenhuma transmissão foi reproduzida.";
+        }
+      } else {
+        const result = await checkTesterUrl(url);
+        const item = {name:decodeURIComponent(parsed.pathname.split("/").filter(Boolean).pop() || "Link individual"),url,group:"Teste individual",category:"outros",authorized:!!testerSingleAuthorized?.checked,...result};
+        testerResults = [item];
+        renderTesterRows();
+        testerSummary.hidden = false;
+        testerSummary.textContent = "Resultado: " + result.detail + ". A resposta HTTP não garante que o vídeo reproduza.";
+        testerStatus.textContent = "Teste individual concluído.";
+        if (item.status === "active" || item.status === "unknown") await previewTesterLink(item);
+      }
     } catch (error) {
-      testerStatus.textContent = "Falha no teste: " + (error.message || "erro desconhecido");
+      testerStatus.textContent = "Falha ao ler/testar: " + (error.message || "erro desconhecido") + ". Se for CORS, configure o Worker próprio nas opções de importação.";
     } finally {
       testerSingleStart.disabled = false;
       testerSingleStart.textContent = "Testar este link";

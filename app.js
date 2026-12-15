@@ -2953,15 +2953,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       playbackStallTimer = setTimeout(() => {
         if (attempt !== playbackAttempt || playbackFallbackTriggered || !playbackStarted) return;
         if (els.player.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA && !els.player.paused) return;
-        if (playbackStallAttempts < 2 && hls && !hls.destroyed) {
+        if (playbackStallAttempts < 3 && hls && !hls.destroyed) {
           playbackStallAttempts++;
-          els.status.textContent = "Recuperando transmissão (" + playbackStallAttempts + "/2)...";
+          els.status.textContent = "Recuperando transmissão (" + playbackStallAttempts + "/3)...";
           try { hls.startLoad(-1); } catch (_) {}
           scheduleStallRecovery();
         } else {
           failOver();
         }
-      }, 12000);
+      }, 25000);
     };
     els.player.onplaying=()=>{
       if(attempt!==playbackAttempt)return;
@@ -2985,7 +2985,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     // Evita deixar o player preso indefinidamente numa fonte que não inicia.
     playbackTimer=setTimeout(()=>{
       if(attempt===playbackAttempt && !playbackStarted) failOver();
-    },20000);
+    },45000);
     if(/\.mpd($|[?#])/i.test(url)&&window.dashjs){
       dash=dashjs.MediaPlayer().create();
       dash.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED,()=>{
@@ -3003,12 +3003,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         maxMaxBufferLength:30,
         backBufferLength:10,
         startLevel:-1,
-        manifestLoadingMaxRetry:3,
-        manifestLoadingRetryDelay:1000,
-        levelLoadingMaxRetry:3,
-        levelLoadingRetryDelay:1000,
-        fragLoadingMaxRetry:4,
-        fragLoadingRetryDelay:1000
+        manifestLoadingMaxRetry:5,
+        manifestLoadingRetryDelay:1500,
+        levelLoadingMaxRetry:5,
+        levelLoadingRetryDelay:1500,
+        fragLoadingMaxRetry:6,
+        fragLoadingRetryDelay:1500
       });
       let recoveredMediaError = false;
       let recoveredNetworkError = false;

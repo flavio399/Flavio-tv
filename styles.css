@@ -3983,3 +3983,44 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     flex: 0 0 auto !important;
   }
 }
+
+/* Desempenho: botão de paginação e modo leve para Smart TVs. */
+.channel-load-more {
+  display: block;
+  width: min(100%, 360px);
+  min-height: 48px;
+  margin: 14px auto 22px;
+  padding: 10px 18px;
+  border: 1px solid rgba(255,255,255,.42);
+  border-radius: 10px;
+  background: #17243a;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.channel-load-more:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+@media (min-width: 900px) and (hover: none) {
+  .channel-card,
+  .saimo-vod-card,
+  .brazuca-catalog-card {
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    transition: none !important;
+  }
+  .channel-card:focus,
+  .channel-card:focus-within,
+  .saimo-vod-card:focus,
+  .saimo-vod-card:focus-within,
+  .brazuca-catalog-card:focus,
+  .brazuca-catalog-card:focus-within {
+    outline: 2px solid #fff !important;
+    outline-offset: 2px;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+}

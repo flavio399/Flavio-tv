@@ -2650,7 +2650,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           }
         }
       };
-      await Promise.all(Array.from({length:Math.min(4,testerResults.length)},worker));
+      await Promise.all(Array.from({length:Math.min(8,testerResults.length)},worker));
       const active=testerResults.filter(x=>x.status==="active").length;
       const inactive=testerResults.filter(x=>x.status==="inactive").length;
       const unknown=testerResults.filter(x=>x.status==="unknown" || x.status==="pending").length;

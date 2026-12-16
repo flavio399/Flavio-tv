@@ -14,10 +14,38 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icons/flavio-tv.svg">
   <link rel="apple-touch-icon" href="./icons/flavio-tv.svg">
-  <link rel="stylesheet" href="./styles.css?v=20261215-floating-tester-v2">
+  <link rel="stylesheet" href="./styles.css?v=20261216-splash-opening-v1">
   <title>FLÁVIO TV</title>
 </head>
 <body>
+  <div id="app-splash" class="app-splash" role="status" aria-label="FLÁVIO TV iniciando">
+    <div class="splash-ambient splash-ambient-one" aria-hidden="true"></div>
+    <div class="splash-ambient splash-ambient-two" aria-hidden="true"></div>
+    <div class="splash-content">
+      <div class="splash-emblem" aria-hidden="true"><span>▶</span></div>
+      <div class="splash-wordmark">FLÁVIO <b>TV</b></div>
+      <div class="splash-rule"><span></span></div>
+      <p class="splash-tagline">SUA DIVERSÃO COMEÇA AQUI</p>
+      <div class="splash-loading"><span></span><span></span><span></span></div>
+    </div>
+    <button id="splash-skip" class="splash-skip" type="button">Entrar agora</button>
+  </div>
+  <script>
+    (() => {
+      const splash = document.getElementById("app-splash");
+      if (!splash) return;
+      const close = () => {
+        if (splash.classList.contains("is-leaving")) return;
+        splash.classList.add("is-leaving");
+        window.setTimeout(() => splash.remove(), 650);
+      };
+      document.getElementById("splash-skip")?.addEventListener("click", close);
+      window.setTimeout(close, 3200);
+      window.addEventListener("pageshow", event => {
+        if (event.persisted) close();
+      }, { once: true });
+    })();
+  </script>
   <header class="topbar">
     <a class="brand" href="#" aria-label="FLÁVIO TV início"><span class="brand-mark">▶</span><span>FLÁVIO <b>TV</b></span></a>
     <nav class="main-nav" aria-label="Menu principal">

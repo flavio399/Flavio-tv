@@ -4467,3 +4467,56 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     display: none !important;
   }
 }
+
+
+/* Barra de controles sobreposta do player ao vivo — layout SAIMO-inspired */
+#player-wrap { position: relative; }
+#player-wrap > video { display: block; }
+#player-wrap > video[controls] { /* controles nativos preservados como alternativa acessível */ }
+.live-player-controls {
+  position: absolute;
+  z-index: 8;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 34px 16px 13px;
+  color: #fff;
+  background: linear-gradient(180deg, transparent 0%, rgba(3,10,20,.78) 48%, rgba(3,10,20,.94) 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease;
+}
+#player-wrap:hover .live-player-controls,
+#player-wrap:focus-within .live-player-controls,
+#player-wrap:active .live-player-controls,
+#player-wrap.controls-hidden .live-player-controls { opacity: 1; pointer-events: auto; }
+.live-player-channel { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.live-player-channel strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.live-player-channel span { color: #c5d2e2; font-size: 11px; }
+.live-player-buttons { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+.live-player-buttons button {
+  min-width: 34px; height: 34px; padding: 0 9px;
+  border: 1px solid rgba(255,255,255,.22); border-radius: 9px;
+  color: #fff; background: rgba(14,31,52,.86); cursor: pointer;
+  font: inherit; font-size: 15px;
+}
+.live-player-buttons button:hover:not(:disabled) { background: #f58220; border-color: #f58220; }
+.live-player-buttons button:disabled { opacity: .35; cursor: not-allowed; }
+.live-player-buttons button[hidden] { display: none; }
+#overlay-volume { width: 76px; accent-color: #f58220; cursor: pointer; }
+@media (hover: none) {
+  .live-player-controls { opacity: 1; pointer-events: auto; padding: 28px 9px 9px; gap: 6px; }
+  .live-player-buttons { gap: 4px; }
+  .live-player-buttons button { min-width: 31px; height: 32px; padding: 0 7px; }
+  #overlay-volume { width: 54px; }
+  .live-player-channel strong { max-width: 115px; font-size: 12px; }
+}
+@media (max-width: 520px) {
+  .live-player-controls { flex-wrap: wrap; }
+  .live-player-channel { flex: 1 1 100%; }
+  .live-player-buttons { width: 100%; justify-content: space-between; }
+}

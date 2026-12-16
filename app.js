@@ -3332,7 +3332,14 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         let tsLastStallEventAt = 0;
         const tsRecentStalls = [];
         const recoverTsPlayback = (reason) => {
-          if (attempt !== playbackAttempt || !mpegtsPlayer || els.player.paused || tsRecoveryAttempts >= 3) return;
+          if (attempt !== playbackAttempt || !mpegtsPlayer || els.player.paused || els.player.ended) return;
+          // Depois de três tentativas de recuperar a mesma URL, tenta outra
+          // fonte cadastrada no MESMO canal (por exemplo, HD/SD/FHD).
+          if (tsRecoveryAttempts >= 3) {
+            console.info("[FLÁVIO TV] Recuperações TS esgotadas; tentando outra qualidade/fonte do mesmo canal.");
+            failOver();
+            return;
+          }
           tsRecoveryAttempts++;
           if (tsWaitingTimer) { clearTimeout(tsWaitingTimer); tsWaitingTimer = null; }
           if (tsLongStallTimer) { clearTimeout(tsLongStallTimer); tsLongStallTimer = null; }
@@ -3412,9 +3419,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
             return;
           }
           if (Date.now() - lastTsProgressAt < 12000) return;
-          if (tsRecoveryAttempts >= 2) {
+          if (tsRecoveryAttempts >= 3) {
             clearInterval(playbackProgressTimer);
             playbackProgressTimer = null;
+            recoverTsPlayback("limite de recuperação da fonte atual atingido");
             return;
           }
           recoverTsPlayback("12 segundos sem avanço do vídeo");

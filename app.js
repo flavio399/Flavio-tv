@@ -3328,14 +3328,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         let lastTsProgressAt = Date.now();
         let tsRecoveryAttempts = 0;
         let tsWaitingTimer = null;
+        let tsLongStallTimer = null;
         let tsLastStallEventAt = 0;
         const tsRecentStalls = [];
         const recoverTsPlayback = (reason) => {
-          if (attempt !== playbackAttempt || !mpegtsPlayer || els.player.paused || tsRecoveryAttempts >= 2) return;
+          if (attempt !== playbackAttempt || !mpegtsPlayer || els.player.paused || tsRecoveryAttempts >= 3) return;
           tsRecoveryAttempts++;
+          if (tsWaitingTimer) { clearTimeout(tsWaitingTimer); tsWaitingTimer = null; }
+          if (tsLongStallTimer) { clearTimeout(tsLongStallTimer); tsLongStallTimer = null; }
           lastTsProgressAt = Date.now();
           lastTsTime = Number(els.player.currentTime) || lastTsTime;
-          els.status.textContent = "Recuperando transmissão TS (" + tsRecoveryAttempts + "/2)...";
+          els.status.textContent = "Recuperando transmissão TS (" + tsRecoveryAttempts + "/3)...";
           console.info("[FLÁVIO TV] Recuperação MPEG-TS:", reason);
           try {
             mpegtsPlayer.unload();
@@ -3353,8 +3356,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           // waiting e stalled podem ser emitidos juntos para a mesma pausa.
           if (now - tsLastStallEventAt < 1800) return;
           tsLastStallEventAt = now;
-          if (tsWaitingTimer) clearTimeout(tsWaitingTimer);
           const timeAtStall = Number(els.player.currentTime) || 0;
+          if (tsWaitingTimer) clearTimeout(tsWaitingTimer);
           tsWaitingTimer = setTimeout(() => {
             tsWaitingTimer = null;
             if (attempt !== playbackAttempt || !mpegtsPlayer || els.player.paused || els.player.ended) return;
@@ -3363,25 +3366,40 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
             const checkAt = Date.now();
             tsRecentStalls.push(checkAt);
             while (tsRecentStalls.length && checkAt - tsRecentStalls[0] > 45000) tsRecentStalls.shift();
-            // Só recupera após três pausas curtas em sequência, evitando reinícios por oscilação isolada.
+            // Mantém a contagem de pausas curtas como proteção adicional.
             if (tsRecentStalls.length >= 3) {
               tsRecentStalls.length = 0;
               recoverTsPlayback("três pausas curtas de buffer");
             }
           }, 700);
+          // Uma pausa que persiste por 3,2 s recebe recuperação própria;
+          // não precisa esperar por três eventos separados.
+          if (!tsLongStallTimer) {
+            tsLongStallTimer = setTimeout(() => {
+              tsLongStallTimer = null;
+              if (attempt !== playbackAttempt || !mpegtsPlayer || els.player.paused || els.player.ended) return;
+              const currentTime = Number(els.player.currentTime) || 0;
+              if (currentTime <= timeAtStall + 0.08 && els.player.readyState < 3) {
+                recoverTsPlayback("pausa contínua de buffer por mais de 3,2 segundos");
+              }
+            }, 3200);
+          }
         };
         const onTsPlaying = () => {
           if (tsWaitingTimer) { clearTimeout(tsWaitingTimer); tsWaitingTimer = null; }
+          if (tsLongStallTimer) { clearTimeout(tsLongStallTimer); tsLongStallTimer = null; }
         };
         els.player.addEventListener("waiting", onTsShortStall);
         els.player.addEventListener("stalled", onTsShortStall);
         els.player.addEventListener("playing", onTsPlaying);
         tsStallCleanup = () => {
           if (tsWaitingTimer) clearTimeout(tsWaitingTimer);
+          if (tsLongStallTimer) clearTimeout(tsLongStallTimer);
           els.player.removeEventListener("waiting", onTsShortStall);
           els.player.removeEventListener("stalled", onTsShortStall);
           els.player.removeEventListener("playing", onTsPlaying);
           tsWaitingTimer = null;
+          tsLongStallTimer = null;
         };
         mpegtsPlayer.play().catch(error => { if (!handlePlaybackStartError(error) && attempt === playbackAttempt) els.status.textContent = "Fluxo TS conectado; aguardando dados de vídeo..."; });
         if (playbackProgressTimer) clearInterval(playbackProgressTimer);

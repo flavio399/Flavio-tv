@@ -4339,3 +4339,131 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     max-height: 112px !important;
   }
 }
+
+
+/* FLÁVIO TV — player Live limpo, inspirado no layout de referência SAIMO.
+   CSS isolado: não altera lógica de reprodução, listas ou armazenamento. */
+@media (min-width: 901px) {
+  #live-view.watch-layout:not([hidden]) {
+    display: grid !important;
+    grid-template-columns: minmax(300px, 25vw) minmax(0, 1fr) !important;
+    grid-template-areas: "channels player" !important;
+    gap: 18px !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    margin: 14px 0 24px !important;
+  }
+  #live-view.watch-layout > .channels-section {
+    grid-area: channels !important;
+    min-width: 0 !important;
+    max-height: calc(100vh - 28px) !important;
+    overflow: hidden auto !important;
+    padding: 14px !important;
+    border: 1px solid rgba(255,255,255,.10) !important;
+    border-radius: 18px !important;
+    background: #090b12 !important;
+  }
+  #live-view.watch-layout > .player-section {
+    grid-area: player !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+  #live-view.watch-layout .player-section > .section-heading {
+    margin: 0 !important;
+    padding: 2px 4px !important;
+  }
+  #live-view.watch-layout .player-wrap {
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    aspect-ratio: 16 / 9 !important;
+    border: 0 !important;
+    border-radius: 16px !important;
+    background: #000 !important;
+  }
+  #live-view.watch-layout .player-wrap video {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+  }
+  #live-view.watch-layout .channels-section > .public-playlists-panel,
+  #live-view.watch-layout .channels-section > .category-actions,
+  #live-view.watch-layout .channels-section > #export-m3u-status,
+  #live-view.watch-layout .player-promo-banner,
+  #live-view.watch-layout .channel-navigation,
+  #live-view.watch-layout .player-actions,
+  #live-view.watch-layout .live-dashboard,
+  #live-view.watch-layout #player-message {
+    display: none !important;
+  }
+  #live-view.watch-layout .channels-section > .section-heading {
+    margin: 0 0 10px !important;
+  }
+  #live-view.watch-layout .channels-section .toolbar {
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) !important;
+    gap: 8px !important;
+    margin-bottom: 12px !important;
+  }
+  #live-view.watch-layout .channels-section .toolbar input,
+  #live-view.watch-layout .channels-section .toolbar select {
+    grid-column: auto !important;
+    min-height: 38px !important;
+    padding: 9px 11px !important;
+    font-size: 13px !important;
+  }
+  #live-view.watch-layout #channels.channel-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    gap: 7px !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 2px 10px 0 !important;
+  }
+  #live-view.watch-layout #channels > .channel-card {
+    flex: 0 0 auto !important;
+    min-height: 58px !important;
+    padding: 9px 10px !important;
+    border-radius: 11px !important;
+    background: #11131c !important;
+  }
+  #live-view.watch-layout #channels > .channel-card.active {
+    border: 1px solid #54d8c8 !important;
+    background: #252832 !important;
+    box-shadow: inset 3px 0 #54d8c8 !important;
+  }
+}
+@media (max-width: 900px) {
+  #live-view.watch-layout:not([hidden]) {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    margin: 10px 0 20px !important;
+  }
+  #live-view.watch-layout > .player-section { order: 0 !important; margin: 0 !important; }
+  #live-view.watch-layout > .channels-section { order: 1 !important; min-width: 0 !important; }
+  #live-view.watch-layout .player-wrap {
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    aspect-ratio: 16 / 9 !important;
+    border-radius: 12px !important;
+  }
+  #live-view.watch-layout .player-wrap video {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+  }
+  #live-view.watch-layout .channels-section > .public-playlists-panel,
+  #live-view.watch-layout .channels-section > .category-actions,
+  #live-view.watch-layout .channels-section > #export-m3u-status,
+  #live-view.watch-layout .player-promo-banner,
+  #live-view.watch-layout .live-dashboard {
+    display: none !important;
+  }
+}

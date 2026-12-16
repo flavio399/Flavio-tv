@@ -3264,6 +3264,19 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const tried = new Set([...triedChannelIds, channel.id]);
     let playbackStarted = false;
     let playbackDiagnostic = "A origem não iniciou a reprodução.";
+    const handlePlaybackStartError = error => {
+      if (attempt !== playbackAttempt) return true;
+      const blocked = error?.name === "NotAllowedError" ||
+        /user gesture|user interaction|autoplay|not allowed/i.test(String(error?.message || ""));
+      if (!blocked) return false;
+      if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
+      if (playbackTotalTimer) { clearTimeout(playbackTotalTimer); playbackTotalTimer = null; }
+      hidePlayerLoading();
+      els.status.textContent = "Toque em Play para iniciar";
+      els.message.textContent = "O navegador bloqueou a reprodução automática. A transmissão foi mantida; pressione ▶ no vídeo.";
+      console.info("[FLÁVIO TV] Reprodução aguardando interação do usuário:", error?.name || "NotAllowedError");
+      return true;
+    };
     playbackFallbackTriggered = false;
     stopCurrentPlayback();
     els.title.textContent=channel.name; currentChannelId=channel.id; localStorage.setItem("flavio-tv-last-channel-id", channel.id); currentSourceIndex=sourceIndex;
@@ -3302,10 +3315,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         });
         mpegtsPlayer.attachMediaElement(els.player);
         mpegtsPlayer.load();
-        mpegtsPlayer.play().catch(() => { if (attempt === playbackAttempt) els.status.textContent = "Fluxo TS conectado; aguardando dados de vídeo..."; });
+        mpegtsPlayer.play().catch(error => { if (!handlePlaybackStartError(error) && attempt === playbackAttempt) els.status.textContent = "Fluxo TS conectado; aguardando dados de vídeo..."; });
       } else {
         els.player.src = tsPlaybackUrl;
-        els.player.play().catch(() => { if (attempt === playbackAttempt) failOver(); });
+        els.player.play().catch(error => { if (!handlePlaybackStartError(error) && attempt === playbackAttempt) failOver(); });
       }
       return true;
     };
@@ -3383,7 +3396,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       dash=dashjs.MediaPlayer().create();
       dash.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED,()=>{
         if(attempt!==playbackAttempt)return;
-        els.player.play().catch(()=>{if(attempt===playbackAttempt)failOver();});
+        els.player.play().catch(error=>{if(!handlePlaybackStartError(error)&&attempt===playbackAttempt)failOver();});
       });
       dash.on(dashjs.MediaPlayer.events.ERROR,()=>{if(attempt===playbackAttempt)failOver();});
       dash.initialize(els.player,url,true);
@@ -3416,10 +3429,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       let recoveredNetworkError = false;
       hls.on(Hls.Events.MANIFEST_PARSED,()=>{
         if(attempt!==playbackAttempt)return;
-        els.player.play().catch(()=>{if(attempt===playbackAttempt)failOver();});
+        els.player.play().catch(error=>{if(!handlePlaybackStartError(error)&&attempt===playbackAttempt)failOver();});
       });
       hls.on(Hls.Events.ERROR,(_,data)=>{
         if (attempt !== playbackAttempt || playbackFallbackTriggered) return;
+        console.warn("[FLÁVIO TV] Diagnóstico HLS ao vivo:", { type: data.type, details: data.details, fatal: data.fatal, error: data.error?.message || null, reason: data.reason || null, fragType: data.frag?.type || null, level: data.level ?? null, videoReadyState: els.player.readyState, videoNetworkState: els.player.networkState, mediaError: els.player.error?.code || null });
         const detail = String(data.details || data.type || "falha de reprodução");
         playbackDiagnostic = "Erro HLS (" + detail.slice(0, 90) + ").";
 

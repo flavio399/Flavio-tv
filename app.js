@@ -3398,9 +3398,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         lowLatencyMode:false,
         liveSyncDurationCount:4,
         liveMaxLatencyDurationCount:10,
-        maxBufferLength:30,
-        maxMaxBufferLength:60,
-        backBufferLength:30,
+        // Mantém o buffer mais enxuto para reduzir erros de SourceBuffer em transmissões ao vivo.
+        maxBufferLength:20,
+        maxMaxBufferLength:40,
+        backBufferLength:15,
+        appendErrorMaxRetry:8,
         maxBufferHole:0.5,
         startLevel:-1,
         manifestLoadingMaxRetry:6,
@@ -3412,7 +3414,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       });
       let recoveredMediaError = false;
       let recoveredNetworkError = false;
-      let bufferAppendRecoveries = 0;
       hls.on(Hls.Events.MANIFEST_PARSED,()=>{
         if(attempt!==playbackAttempt)return;
         els.player.play().catch(()=>{if(attempt===playbackAttempt)failOver();});
@@ -3422,25 +3423,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         const detail = String(data.details || data.type || "falha de reprodução");
         playbackDiagnostic = "Erro HLS (" + detail.slice(0, 90) + ").";
 
-        // bufferAppendError pode ser não fatal: não ignorar, pois o vídeo pode congelar
-        // enquanto o áudio continua. Tentar recuperar a mídia no máximo uma vez.
-        if (detail.toLowerCase().includes("bufferappenderror")) {
-          if (bufferAppendRecoveries < 1 && hls && !hls.destroyed) {
-            bufferAppendRecoveries++;
-            recoveredMediaError = true;
-            els.status.textContent = "Recuperando imagem da transmissão...";
-            try {
-              hls.recoverMediaError();
-              return;
-            } catch (_) {
-              failOver();
-              return;
-            }
-          }
-          failOver();
-          return;
-        }
-
+        // Deixe o HLS.js executar as tentativas internas de appendBuffer.
+        // Só agir quando o erro se tornar fatal, evitando interromper a recuperação interna.
         if (!data.fatal) return;
         if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recoveredMediaError) {
           recoveredMediaError = true;

@@ -3429,7 +3429,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       let recoveredNetworkError = false;
       hls.on(Hls.Events.MANIFEST_PARSED,()=>{
         if(attempt!==playbackAttempt)return;
-        els.player.play().catch(()=>{if(attempt===playbackAttempt)failOver();});
+        els.player.play().catch(error=>{if(!handlePlaybackStartError(error)&&attempt===playbackAttempt)failOver();});
       });
       hls.on(Hls.Events.ERROR,(_,data)=>{
         if (attempt !== playbackAttempt || playbackFallbackTriggered) return;

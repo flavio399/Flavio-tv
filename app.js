@@ -4622,7 +4622,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         return rect.width > 0 && rect.height > 0 && getComputedStyle(element).visibility !== "hidden";
       });
   }
-  // Controles explícitos de rolagem para controles de Smart TV.  const channelScrollControls = document.createElement("div");
+  // Controles explícitos de rolagem para controles de Smart TV.
+  const channelScrollControls = document.createElement("div");
   channelScrollControls.className = "channel-scroll-controls";
   channelScrollControls.innerHTML = '<button type="button" class="button button-outline" id="channels-scroll-up">▲ Canais anteriores</button><button type="button" class="button button-primary" id="channels-scroll-down">▼ Mais canais</button>';
   $("channels").before(channelScrollControls);

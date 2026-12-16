@@ -3412,13 +3412,36 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       });
       let recoveredMediaError = false;
       let recoveredNetworkError = false;
+      let bufferAppendRecoveries = 0;
       hls.on(Hls.Events.MANIFEST_PARSED,()=>{
         if(attempt!==playbackAttempt)return;
         els.player.play().catch(()=>{if(attempt===playbackAttempt)failOver();});
       });
       hls.on(Hls.Events.ERROR,(_,data)=>{
-        if (attempt !== playbackAttempt || !data.fatal) return;
-        playbackDiagnostic = "Erro HLS (" + String(data.details || data.type || "falha de reprodução").slice(0, 90) + ").";
+        if (attempt !== playbackAttempt || playbackFallbackTriggered) return;
+        const detail = String(data.details || data.type || "falha de reprodução");
+        playbackDiagnostic = "Erro HLS (" + detail.slice(0, 90) + ").";
+
+        // bufferAppendError pode ser não fatal: não ignorar, pois o vídeo pode congelar
+        // enquanto o áudio continua. Tentar recuperar a mídia no máximo uma vez.
+        if (detail.toLowerCase().includes("bufferappenderror")) {
+          if (bufferAppendRecoveries < 1 && hls && !hls.destroyed) {
+            bufferAppendRecoveries++;
+            recoveredMediaError = true;
+            els.status.textContent = "Recuperando imagem da transmissão...";
+            try {
+              hls.recoverMediaError();
+              return;
+            } catch (_) {
+              failOver();
+              return;
+            }
+          }
+          failOver();
+          return;
+        }
+
+        if (!data.fatal) return;
         if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recoveredMediaError) {
           recoveredMediaError = true;
           els.status.textContent = "Recuperando erro de mídia...";

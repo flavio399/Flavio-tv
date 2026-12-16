@@ -4492,7 +4492,7 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
 }
 #player-wrap:hover .live-player-controls,
 #player-wrap:focus-within .live-player-controls,
-#player-wrap:active .live-player-controls,
+#player-wrap:active .live-player-controls { opacity: 1; pointer-events: auto; }
 #player-wrap.controls-hidden .live-player-controls { opacity: 0; pointer-events: none; }
 #player-wrap.vod-mode .live-player-controls { display: none; }
 .live-player-channel { min-width: 0; display: flex; flex-direction: column; gap: 3px; }

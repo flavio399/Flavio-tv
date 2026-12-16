@@ -272,7 +272,7 @@
   let favorites = new Set(load("flavio-tv-favorites", []));
   let catalogSort = load("flavio-tv-catalog-sort", "newest");
   const sortControl = $("catalog-sort");
-  if (sortControl) { sortControl.value = catalogSort; sortControl.addEventListener("change",()=>{catalogSort=sortControl.value;save();render();}); }
+  if (sortControl) { sortControl.value = catalogSort; sortControl.addEventListener("change",()=>{catalogSort=sortControl.value;save();render({deferSecondary:true});}); }
   let channelOrder = load("flavio-tv-channel-order", []);
   let playCounts = load("flavio-tv-play-counts", {});
   let categoryNames = load("flavio-tv-category-names", {});
@@ -3635,7 +3635,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   let searchRenderTimer = null;
   $("search").addEventListener("input", () => {
     clearTimeout(searchRenderTimer);
-    searchRenderTimer = setTimeout(render, 180);
+    searchRenderTimer = setTimeout(() => render({deferSecondary:true}), 220);
   });
   $("list-format").addEventListener("change", () => {
     if ($("list-format").value === "saimo") {
@@ -3646,8 +3646,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (els.name.value.trim() === "Saimo TV") els.name.value = "";
     }
   });
-  $("category").addEventListener("change", render);
-  $("language-filter")?.addEventListener("change", render);
+  $("category").addEventListener("change", () => render({deferSecondary:true}));
+  $("language-filter")?.addEventListener("change", () => render({deferSecondary:true}));
   $("verify-channels").addEventListener("click", verifyChannels);
   $("export-live-m3u").addEventListener("click", exportLiveM3U);
   $("adult-mode").addEventListener("click", async () => {

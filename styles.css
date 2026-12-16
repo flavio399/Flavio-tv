@@ -4520,3 +4520,30 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
   .live-player-channel { flex: 1 1 100%; }
   .live-player-buttons { width: 100%; justify-content: space-between; }
 }
+
+
+/* Banners fixos de filmes e séries: imagens decorativas, sem carrossel ou clique. */
+body.library-view-active .vod-featured-shelf { display:block!important; width:100%!important; }
+body.library-view-active .vod-featured-cards {
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:12px!important;
+  overflow:visible!important;
+}
+body.library-view-active .vod-featured-banner {
+  min-width:0!important;
+  overflow:hidden!important;
+  border:1px solid rgba(120,160,205,.22)!important;
+  border-radius:12px!important;
+  background:#081426!important;
+  pointer-events:none!important;
+}
+body.library-view-active .vod-featured-banner img {
+  display:block!important;
+  width:100%!important;
+  aspect-ratio:16/9!important;
+  object-fit:cover!important;
+}
+@media(max-width:560px) {
+  body.library-view-active .vod-featured-cards { grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:8px!important; }
+}

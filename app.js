@@ -3393,8 +3393,28 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         if (els.player.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA && !els.player.paused) return;
         if (playbackStallAttempts < 3 && hls && !hls.destroyed) {
           playbackStallAttempts++;
-          els.status.textContent = "Recuperando transmissão (" + playbackStallAttempts + "/3)...";
-          try { hls.startLoad(-1); } catch (_) {}
+          const livePosition = Number(hls.liveSyncPosition);
+          const currentPosition = Number(els.player.currentTime);
+          const canSeekToLive = Number.isFinite(livePosition) &&
+            Number.isFinite(currentPosition) && livePosition > currentPosition + 2;
+          els.status.textContent = canSeekToLive
+            ? "Transmissão atrasada; avançando para o ao vivo (" + playbackStallAttempts + "/3)..."
+            : "Recuperando transmissão (" + playbackStallAttempts + "/3)...";
+          // Se o playhead ficou para trás, tenta sair do trecho repetido e alcançar
+          // a posição ao vivo calculada pelo HLS.js antes de reiniciar o carregamento.
+          if (canSeekToLive) {
+            try {
+              els.player.currentTime = Math.max(0, livePosition - 1);
+              console.warn("[FLÁVIO TV] Recuperação HLS: avançando para a posição ao vivo.", {
+                from: currentPosition, to: els.player.currentTime, liveSyncPosition: livePosition
+              });
+            } catch (error) {
+              console.warn("[FLÁVIO TV] Não foi possível reposicionar o player no ao vivo:", error?.message || error);
+            }
+          }
+          try { hls.startLoad(-1); } catch (error) {
+            console.warn("[FLÁVIO TV] Falha ao reiniciar carregamento HLS:", error?.message || error);
+          }
           scheduleStallRecovery();
         } else {
           failOver();

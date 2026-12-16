@@ -3311,9 +3311,16 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       showPlayerLoading("Tentando fonte TS original...");
       if (playbackTimer) clearTimeout(playbackTimer);
       playbackTimer = setTimeout(() => { if (attempt === playbackAttempt && !playbackStarted) failOver(); }, 45000);
-      // Reproduzir a fonte TS original diretamente; o proxy é opcional e
-      // não deve interceptar automaticamente canais que já funcionavam. 
-      const tsPlaybackUrl = originalTsUrl;
+      // Usa o Worker configurado para encaminhar o fluxo TS quando disponível.
+      // O endereço fica salvo por instalação; o padrão é o Worker já utilizado no projeto.
+      const tsWorkerBase = (els.proxy?.value || localStorage.getItem("flavio-tv-proxy") || "https://yellow-band-f965.flaviolcm1.workers.dev").trim().replace(/\/$/,"");
+      let tsPlaybackUrl = originalTsUrl;
+      if (/^https?:\/\//i.test(originalTsUrl) && tsWorkerBase) {
+        const workerUrl = new URL(tsWorkerBase);
+        workerUrl.searchParams.set("stream","1");
+        workerUrl.searchParams.set("url",originalTsUrl);
+        tsPlaybackUrl = workerUrl.toString();
+      }
       if (window.mpegts && window.mpegts.isSupported()) {
         mpegtsPlayer = window.mpegts.createPlayer({type:"mpegts",url:tsPlaybackUrl,isLive:true},{enableWorker:true,lazyLoad:false,liveBufferLatencyChasing:true,liveBufferLatencyMaxLatency:8,liveBufferLatencyMinRemain:2});
         mpegtsPlayer.on(window.mpegts.Events.ERROR, (errorType, errorDetail) => {
@@ -3507,9 +3514,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           failOver();
         }
       });
-      // Preserva o comportamento anterior: HLS é carregado diretamente da origem.
-      // O Worker não deve interceptar automaticamente todos os canais ao vivo.
-      hls.loadSource(url);
+      // Encaminha HLS pelo Worker Cloudflare do projeto para evitar bloqueios
+      // de CORS e problemas de reprodução em páginas HTTPS.
+      const hlsWorkerBase = (els.proxy?.value || localStorage.getItem("flavio-tv-proxy") || "https://yellow-band-f965.flaviolcm1.workers.dev").trim().replace(/\/$/,"");
+      let hlsPlaybackUrl = url;
+      if (/^https?:\/\//i.test(url) && hlsWorkerBase && !url.startsWith(hlsWorkerBase + "?stream=1")) {
+        const workerUrl = new URL(hlsWorkerBase);
+        workerUrl.searchParams.set("stream","1");
+        workerUrl.searchParams.set("url",url);
+        hlsPlaybackUrl = workerUrl.toString();
+      }
+      hls.loadSource(hlsPlaybackUrl);
       hls.attachMedia(els.player);
     }else{
       els.player.src=url;

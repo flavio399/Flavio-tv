@@ -3319,7 +3319,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       // não deve interceptar automaticamente canais que já funcionavam. 
       const tsPlaybackUrl = originalTsUrl;
       if (window.mpegts && window.mpegts.isSupported()) {
-        mpegtsPlayer = window.mpegts.createPlayer({type:"mpegts",url:tsPlaybackUrl,isLive:true},{enableWorker:true,enableStashBuffer:true,stashInitialSize:1024*1024,lazyLoad:false,liveBufferLatencyChasing:true,liveBufferLatencyMaxLatency:15,liveBufferLatencyMinRemain:5,autoCleanupSourceBuffer:true,autoCleanupMaxBackwardDuration:60,autoCleanupMinBackwardDuration:30});
+        mpegtsPlayer = window.mpegts.createPlayer({type:"mpegts",url:tsPlaybackUrl,isLive:true},{enableWorker:true,enableStashBuffer:true,stashInitialSize:4*1024*1024,lazyLoad:false,liveBufferLatencyChasing:true,liveBufferLatencyMaxLatency:20,liveBufferLatencyMinRemain:8,autoCleanupSourceBuffer:true,autoCleanupMaxBackwardDuration:60,autoCleanupMinBackwardDuration:30});
         mpegtsPlayer.on(window.mpegts.Events.ERROR, (errorType, errorDetail) => {
           if (attempt === playbackAttempt) {
             playbackDiagnostic = "Falha no fluxo TS (" + String(errorDetail || errorType || "erro desconhecido").slice(0, 90) + ").";
@@ -3500,12 +3500,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         enableWorker:true,
         // Prioriza estabilidade em redes variáveis, aceitando alguns segundos extras de latência.
         lowLatencyMode:false,
-        liveSyncDurationCount:4,
-        liveMaxLatencyDurationCount:10,
-        // Mantém o buffer mais enxuto para reduzir erros de SourceBuffer em transmissões ao vivo.
-        maxBufferLength:20,
-        maxMaxBufferLength:40,
-        backBufferLength:15,
+        liveSyncDurationCount:6,
+        liveMaxLatencyDurationCount:14,
+        // Reserva mais buffer para absorver oscilações, seguindo o teste de alta latência no VLC.
+        maxBufferLength:30,
+        maxMaxBufferLength:60,
+        backBufferLength:20,
         appendErrorMaxRetry:8,
         maxBufferHole:0.5,
         startLevel:-1,

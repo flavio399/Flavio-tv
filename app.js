@@ -3315,7 +3315,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       // não deve interceptar automaticamente canais que já funcionavam. 
       const tsPlaybackUrl = originalTsUrl;
       if (window.mpegts && window.mpegts.isSupported()) {
-        mpegtsPlayer = window.mpegts.createPlayer({type:"mpegts",url:tsPlaybackUrl,isLive:true},{enableWorker:true,lazyLoad:false,liveBufferLatencyChasing:true,liveBufferLatencyMaxLatency:8,liveBufferLatencyMinRemain:2});
+        mpegtsPlayer = window.mpegts.createPlayer({type:"mpegts",url:tsPlaybackUrl,isLive:true},{enableWorker:true,enableStashBuffer:true,stashInitialSize:1024*1024,lazyLoad:false,liveBufferLatencyChasing:true,liveBufferLatencyMaxLatency:15,liveBufferLatencyMinRemain:5,autoCleanupSourceBuffer:true,autoCleanupMaxBackwardDuration:60,autoCleanupMinBackwardDuration:30});
         mpegtsPlayer.on(window.mpegts.Events.ERROR, (errorType, errorDetail) => {
           if (attempt === playbackAttempt) {
             playbackDiagnostic = "Falha no fluxo TS (" + String(errorDetail || errorType || "erro desconhecido").slice(0, 90) + ").";
@@ -3324,7 +3324,83 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         });
         mpegtsPlayer.attachMediaElement(els.player);
         mpegtsPlayer.load();
+        let lastTsTime = Number(els.player.currentTime) || 0;
+        let lastTsProgressAt = Date.now();
+        let tsRecoveryAttempts = 0;
+        let tsWaitingTimer = null;
+        let tsLastStallEventAt = 0;
+        const tsRecentStalls = [];
+        const recoverTsPlayback = (reason) => {
+          if (attempt !== playbackAttempt || !mpegtsPlayer || els.player.paused || tsRecoveryAttempts >= 2) return;
+          tsRecoveryAttempts++;
+          lastTsProgressAt = Date.now();
+          lastTsTime = Number(els.player.currentTime) || lastTsTime;
+          els.status.textContent = "Recuperando transmissão TS (" + tsRecoveryAttempts + "/2)...";
+          console.info("[FLÁVIO TV] Recuperação MPEG-TS:", reason);
+          try {
+            mpegtsPlayer.unload();
+            mpegtsPlayer.load();
+            mpegtsPlayer.play().catch(error => {
+              if (attempt === playbackAttempt) console.warn("[FLÁVIO TV] Recuperação MPEG-TS aguardando reprodução:", error);
+            });
+          } catch (error) {
+            console.warn("[FLÁVIO TV] Falha na recuperação MPEG-TS:", error);
+          }
+        };
+        const onTsShortStall = () => {
+          if (attempt !== playbackAttempt || !mpegtsPlayer || els.player.paused || els.player.ended) return;
+          const now = Date.now();
+          // waiting e stalled podem ser emitidos juntos para a mesma pausa.
+          if (now - tsLastStallEventAt < 1800) return;
+          tsLastStallEventAt = now;
+          if (tsWaitingTimer) clearTimeout(tsWaitingTimer);
+          const timeAtStall = Number(els.player.currentTime) || 0;
+          tsWaitingTimer = setTimeout(() => {
+            tsWaitingTimer = null;
+            if (attempt !== playbackAttempt || !mpegtsPlayer || els.player.paused || els.player.ended) return;
+            const currentTime = Number(els.player.currentTime) || 0;
+            if (currentTime > timeAtStall + 0.08 || els.player.readyState >= 3) return;
+            const checkAt = Date.now();
+            tsRecentStalls.push(checkAt);
+            while (tsRecentStalls.length && checkAt - tsRecentStalls[0] > 45000) tsRecentStalls.shift();
+            // Só recupera após três pausas curtas em sequência, evitando reinícios por oscilação isolada.
+            if (tsRecentStalls.length >= 3) {
+              tsRecentStalls.length = 0;
+              recoverTsPlayback("três pausas curtas de buffer");
+            }
+          }, 700);
+        };
+        const onTsPlaying = () => {
+          if (tsWaitingTimer) { clearTimeout(tsWaitingTimer); tsWaitingTimer = null; }
+        };
+        els.player.addEventListener("waiting", onTsShortStall);
+        els.player.addEventListener("stalled", onTsShortStall);
+        els.player.addEventListener("playing", onTsPlaying);
+        tsStallCleanup = () => {
+          if (tsWaitingTimer) clearTimeout(tsWaitingTimer);
+          els.player.removeEventListener("waiting", onTsShortStall);
+          els.player.removeEventListener("stalled", onTsShortStall);
+          els.player.removeEventListener("playing", onTsPlaying);
+          tsWaitingTimer = null;
+        };
         mpegtsPlayer.play().catch(error => { if (!handlePlaybackStartError(error) && attempt === playbackAttempt) els.status.textContent = "Fluxo TS conectado; aguardando dados de vídeo..."; });
+        if (playbackProgressTimer) clearInterval(playbackProgressTimer);
+        playbackProgressTimer = setInterval(() => {
+          if (attempt !== playbackAttempt || !mpegtsPlayer || els.player.paused || els.player.ended) return;
+          const currentTime = Number(els.player.currentTime) || 0;
+          if (currentTime > lastTsTime + 0.15) {
+            lastTsTime = currentTime;
+            lastTsProgressAt = Date.now();
+            return;
+          }
+          if (Date.now() - lastTsProgressAt < 12000) return;
+          if (tsRecoveryAttempts >= 2) {
+            clearInterval(playbackProgressTimer);
+            playbackProgressTimer = null;
+            return;
+          }
+          recoverTsPlayback("12 segundos sem avanço do vídeo");
+        }, 3000);
       } else {
         els.player.src = tsPlaybackUrl;
         els.player.play().catch(error => { if (!handlePlaybackStartError(error) && attempt === playbackAttempt) failOver(); });

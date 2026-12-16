@@ -4547,3 +4547,51 @@ body.library-view-active .vod-featured-banner img {
 @media(max-width:560px) {
   body.library-view-active .vod-featured-cards { grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:8px!important; }
 }
+
+
+/* Abertura animada FLÁVIO TV */
+.app-splash {
+  position:fixed; inset:0; z-index:100000;
+  display:grid; place-items:center; overflow:hidden;
+  background:radial-gradient(ellipse at 50% 48%,#102c50 0%,#071426 42%,#030812 100%);
+  color:#f5f8ff; isolation:isolate;
+  animation:splash-background-in .7s ease both;
+}
+.app-splash::before {
+  content:""; position:absolute; inset:0; z-index:-1; opacity:.22;
+  background-image:linear-gradient(rgba(104,165,230,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(104,165,230,.12) 1px,transparent 1px);
+  background-size:48px 48px;
+  mask-image:radial-gradient(ellipse at center,#000 0%,transparent 72%);
+}
+.splash-content { position:relative; display:flex; flex-direction:column; align-items:center; gap:17px; padding:24px; text-align:center; animation:splash-content-in 1s cubic-bezier(.2,.8,.2,1) both; }
+.splash-emblem {
+  width:88px; height:88px; display:grid; place-items:center; border-radius:26px;
+  background:linear-gradient(145deg,#1677d2,#073d78 70%);
+  border:1px solid rgba(160,210,255,.65);
+  box-shadow:0 0 34px rgba(24,137,255,.4),inset 0 1px 0 rgba(255,255,255,.35);
+  transform:rotate(-7deg); animation:splash-emblem-in .9s .15s cubic-bezier(.2,.8,.2,1) both,splash-emblem-glow 2.2s 1s ease-in-out infinite;
+}
+.splash-emblem span { font-size:37px; color:#fff; transform:rotate(7deg) translateX(2px); text-shadow:0 2px 14px rgba(255,255,255,.45); }
+.splash-wordmark { font-size:clamp(35px,7vw,58px); font-weight:850; letter-spacing:.075em; line-height:1; text-shadow:0 5px 30px rgba(0,0,0,.35); }
+.splash-wordmark b { color:#ff922e; }
+.splash-rule { width:min(270px,65vw); height:2px; overflow:hidden; background:rgba(140,184,230,.18); }
+.splash-rule span { display:block; width:42%; height:100%; background:linear-gradient(90deg,transparent,#ff922e,#48aaff,transparent); animation:splash-line 1.7s .4s ease-in-out infinite; }
+.splash-tagline { margin:0; color:#a9c4e2; font-size:11px; font-weight:700; letter-spacing:.28em; animation:splash-tag-in .8s .55s both; }
+.splash-loading { display:flex; gap:7px; margin-top:10px; }
+.splash-loading span { width:6px; height:6px; border-radius:50%; background:#56aaff; animation:splash-dot 1s ease-in-out infinite; }
+.splash-loading span:nth-child(2) { animation-delay:.15s; background:#ff922e; }
+.splash-loading span:nth-child(3) { animation-delay:.3s; }
+.splash-skip { position:absolute; right:22px; bottom:22px; border:1px solid rgba(176,207,239,.3); border-radius:999px; padding:9px 15px; color:#c9d9eb; background:rgba(8,23,42,.55); font:inherit; font-size:12px; cursor:pointer; }
+.splash-skip:hover,.splash-skip:focus-visible { background:rgba(30,93,153,.65); outline:2px solid #69b8ff; outline-offset:3px; }
+.app-splash.is-leaving { pointer-events:none; animation:splash-out .62s ease forwards; }
+@keyframes splash-background-in { from {opacity:0} to {opacity:1} }
+@keyframes splash-content-in { from {opacity:0;transform:translateY(22px) scale(.96)} to {opacity:1;transform:translateY(0) scale(1)} }
+@keyframes splash-emblem-in { from {opacity:0;transform:rotate(-22deg) scale(.55)} to {opacity:1;transform:rotate(-7deg) scale(1)} }
+@keyframes splash-emblem-glow { 0%,100% {box-shadow:0 0 25px rgba(24,137,255,.3),inset 0 1px 0 rgba(255,255,255,.35)} 50% {box-shadow:0 0 48px rgba(24,137,255,.65),0 0 70px rgba(255,146,46,.12),inset 0 1px 0 rgba(255,255,255,.45)} }
+@keyframes splash-line { 0% {transform:translateX(-130%)} 100% {transform:translateX(250%)} }
+@keyframes splash-tag-in { from {opacity:0;letter-spacing:.5em} to {opacity:1;letter-spacing:.28em} }
+@keyframes splash-dot { 0%,80%,100% {opacity:.3;transform:translateY(0)} 40% {opacity:1;transform:translateY(-5px)} }
+@keyframes splash-out { to {opacity:0;visibility:hidden} }
+@media(prefers-reduced-motion:reduce) {
+  .app-splash,.splash-content,.splash-emblem,.splash-tagline,.splash-rule span,.splash-loading span {animation:none!important}
+}

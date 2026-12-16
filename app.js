@@ -1651,7 +1651,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       {re:/can[cç][aã]o nova/i}
     ];
     const selected = new Array(preferred.length).fill(null);
+    let scanned = 0;
     for (const channel of channels) {
+      if (++scanned > 5000) break;
       if ((channel.contentType || "live") !== "live" || isAdultChannel(channel)) continue;
       const art = channel.logo || channel.posterUrl || "";
       if (!/^https?:\/\//i.test(art)) continue;
@@ -1693,7 +1695,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     // de registros para depois descartar quase todos.
     const type = kind === "movie" ? "movie" : "series";
     const items = [];
+    let scanned = 0;
     for (const channel of channels) {
+      if (++scanned > 5000) break;
       if (channel.contentType !== type || isAdultChannel(channel)) continue;
       items.push(channel);
       if (items.length >= 12) break;
@@ -2001,7 +2005,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (!target) return;
     target.replaceChildren();
     const featured = [];
+    let scanned = 0;
     for (const channel of channels) {
+      if (++scanned > 5000) break;
       if (isAdultChannel(channel)) continue;
       featured.push(channel);
       if (featured.length >= 12) break;

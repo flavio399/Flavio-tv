@@ -4173,6 +4173,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   });
   // Teste manual de um único endereço MP4; não altera nem persiste listas.
   const mp4TestUrl=$("mp4-test-url"), mp4TestPlayer=$("mp4-test-player"), mp4TestStatus=$("mp4-test-status"), mp4TestOpen=$("mp4-test-open");
+  const mp4TestPlay=$("mp4-test-play");
   const mp4TestStop=$("mp4-test-stop");
   let mp4TestVideo=null, mp4TestLastUrl="";
   function stopMp4Test(clear=true){
@@ -4189,7 +4190,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     mp4TestLastUrl="";
     if(mp4TestStatus) mp4TestStatus.textContent="Teste parado. Nenhum canal ou lista foi alterado.";
   });
-  $("mp4-test-play").addEventListener("click",async()=>{
+  mp4TestPlay?.addEventListener("click",async()=>{
     const raw=(mp4TestUrl.value||"").trim();
     let parsed;
     try{parsed=new URL(raw);}catch(_){mp4TestStatus.textContent="Cole um endereço válido começando com http:// ou https://.";mp4TestUrl.focus();return;}

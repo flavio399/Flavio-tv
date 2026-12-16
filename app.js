@@ -3538,15 +3538,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const channel = channels.find(item => String(item.id) === String(currentChannelId));
     const sources = channel?.sources?.length ? channel.sources : (channel?.url ? [{ url: channel.url }] : []);
     const source = sources[currentSourceIndex] || sources[0];
-    if (!source?.url || !/^https?:\\/\\//i.test(source.url)) {
+    if (!source?.url || !/^https?:\/\//i.test(source.url)) {
       els.message.textContent = "Não há um endereço HTTP/HTTPS válido para exportar.";
       return;
     }
     const cleanName = String(channel.name || "canal")
-      .normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
+      .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
       .replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60) || "canal";
-    const m3u = "#EXTM3U\\n#EXTINF:-1," + String(channel.name || "Canal").replace(/[\\r\\n,]/g, " ") + "\\n" + source.url + "\\n";
-    const blob = new Blob(["\\uFEFF", m3u], { type: "audio/x-mpegurl;charset=utf-8" });
+    const m3u = "#EXTM3U\n#EXTINF:-1," + String(channel.name || "Canal").replace(/[\r\n,]/g, " ") + "\n" + source.url + "\n";
+    const blob = new Blob(["\uFEFF", m3u], { type: "audio/x-mpegurl;charset=utf-8" });
     const objectUrl = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = objectUrl;

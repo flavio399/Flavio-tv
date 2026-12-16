@@ -1406,6 +1406,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
 
   let channelRenderToken = 0;
   function render(options = {}) {
+    // Na tela inicial, a grade principal de 580 mil itens fica oculta.
+    // Não filtra, ordena nem cria cartões para esse catálogo até o usuário
+    // abrir uma seção que realmente precise dele.
+    if (activeView === "home") {
+      renderHomeFavorites();
+      renderHomeChannels();
+      renderHomeLocalChannels();
+      renderHomeLocalCatalog("movie");
+      renderHomeLocalCatalog("series");
+      return;
+    }
     const term = els.search.value.trim().toLocaleLowerCase("pt-BR");
     const category = els.category.value;
     const selectedListIds = [...els.listFilter.selectedOptions].map(option => String(option.value)).filter(Boolean)

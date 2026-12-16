@@ -3427,6 +3427,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       });
       let recoveredMediaError = false;
       let recoveredNetworkError = false;
+      let retriedFreshMediaSource = false;
+      hls.on(Hls.Events.BUFFER_CREATED,(_,data)=>{
+        if (attempt !== playbackAttempt || !hls) return;
+        const tracks = data?.tracks || {};
+        console.info("[FLÁVIO TV] Faixas HLS criadas:", Object.fromEntries(Object.entries(tracks).map(([name,track])=>[name,{codec:track?.codec || null,container:track?.container || null,levelCodec:track?.levelCodec || null}])));
+      });
       hls.on(Hls.Events.MANIFEST_PARSED,()=>{
         if(attempt!==playbackAttempt)return;
         els.player.play().catch(error=>{if(!handlePlaybackStartError(error)&&attempt===playbackAttempt)failOver();});
@@ -3440,10 +3446,21 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         // Deixe o HLS.js executar as tentativas internas de appendBuffer.
         // Só agir quando o erro se tornar fatal, evitando interromper a recuperação interna.
         if (!data.fatal) return;
-        if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recoveredMediaError) {
+        if (data.type === Hls.ErrorTypes.MEDIA_ERROR && els.player.error && !recoveredMediaError) {
           recoveredMediaError = true;
-          els.status.textContent = "Recuperando erro de mídia...";
+          els.status.textContent = "Recuperando erro de decodificação...";
           try { hls.recoverMediaError(); } catch (_) { failOver(); }
+        } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR &&
+                   data.details === Hls.ErrorDetails.BUFFER_APPEND_ERROR &&
+                   !els.player.error && !retriedFreshMediaSource && !isFallback) {
+          // SourceBuffer ausente sem erro nativo do elemento: não chamar recoverMediaError().
+          // Destruir a instância antiga e tentar uma única vez com MediaSource novo.
+          retriedFreshMediaSource = true;
+          els.status.textContent = "Recriando buffer de áudio e vídeo...";
+          console.warn("[FLÁVIO TV] Tentando uma nova instância HLS após falha de SourceBuffer.");
+          setTimeout(()=>{
+            if (attempt === playbackAttempt) playChannel(channel,sourceIndex,true,[...tried],allowChannelFallback);
+          },250);
         } else if (data.type === Hls.ErrorTypes.NETWORK_ERROR && !recoveredNetworkError) {
           recoveredNetworkError = true;
           els.status.textContent = "Reconectando à transmissão...";

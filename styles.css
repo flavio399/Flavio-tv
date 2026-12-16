@@ -4614,9 +4614,9 @@ body.library-view-active .vod-featured-banner img {
   background:radial-gradient(circle,rgba(22,115,213,.28),rgba(11,61,116,.13) 38%,transparent 70%);
   filter:blur(20px); animation:nebula-breathe 4s ease-in-out infinite alternate;
 }
-.splash-content { position:relative; width:min(78vw,520px); aspect-ratio:1.6; display:grid; place-items:center; animation:splash-arrive 1.25s cubic-bezier(.16,.8,.2,1) both; }
+.splash-content { position:relative; width:min(88vw,680px); aspect-ratio:1.6; display:grid; place-items:center; animation:splash-arrive 1.25s cubic-bezier(.16,.8,.2,1) both; }
 .splash-logo {
-  position:relative; z-index:2; display:block; width:min(70%,390px); max-height:190px; object-fit:contain;
+  position:relative; z-index:2; display:block; width:min(84%,560px); max-height:230px; object-fit:contain;
   filter:drop-shadow(0 0 16px rgba(52,157,255,.55)) drop-shadow(0 0 34px rgba(255,139,39,.2));
   animation:logo-float 3.2s ease-in-out infinite,logo-glow 2.8s ease-in-out infinite alternate;
 }
@@ -4640,8 +4640,8 @@ body.library-view-active .vod-featured-banner img {
 @keyframes nebula-breathe { from {transform:scale(.88);opacity:.65} to {transform:scale(1.12);opacity:1} }
 @keyframes splash-cinematic-out { to {opacity:0;visibility:hidden;transform:scale(1.04);filter:blur(8px)} }
 @media(max-width:560px) {
-  .splash-content { width:82vw; }
-  .splash-logo { width:72%; }
+  .splash-content { width:92vw; }
+  .splash-logo { width:88%; max-height:190px; }
   .ring-1 { width:104%; height:42%; }
   .ring-2 { width:118%; height:54%; }
 }

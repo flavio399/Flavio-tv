@@ -2069,7 +2069,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     dialog.showModal();
   }
   function parseImportedEpisode(channel) {
-    const match=String(channel.name||"").trim().match(/^(.*?)\s*[-–—:]\s*(?:T|S)(\d{1,2})\s*E(\d{1,3})\b/i);
+    const match=String(channel.name||"").trim().match(/^(.*?)\s*(?:[-–—:]\s*|\s+)(?:T|S)(\d{1,2})\s*E(\d{1,3})\b/i);
     return match && match[1].trim() ? {seriesName:match[1].trim(),season:Number(match[2]),episode:Number(match[3])} : null;
   }
   function buildImportedSeriesGroups(items) {

@@ -3544,6 +3544,36 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   });
   els.player.addEventListener("enterpictureinpicture", () => { pipButton.textContent = "⧉ Voltar do flutuante"; });
   els.player.addEventListener("leavepictureinpicture", () => { pipButton.textContent = "⧉ Tela flutuante"; });
+  function syncLivePlayerOverlay() {
+    const channel = channels.find(item => item.id === currentChannelId);
+    const name = $("overlay-channel-name");
+    const status = $("overlay-channel-status");
+    const play = $("overlay-play");
+    const mute = $("overlay-mute");
+    const source = $("overlay-source");
+    if (name) name.textContent = channel?.name || els.title.textContent || "Selecione um canal";
+    if (status) status.textContent = els.status.textContent || "Ao vivo";
+    if (play) {
+      const paused = els.player.paused;
+      play.textContent = paused ? "▶" : "Ⅱ";
+      play.setAttribute("aria-label", paused ? "Reproduzir" : "Pausar");
+      play.title = paused ? "Reproduzir" : "Pausar";
+    }
+    if (mute) {
+      mute.textContent = (els.player.muted || els.player.volume === 0) ? "🔇" : "🔊";
+      mute.setAttribute("aria-label", (els.player.muted || els.player.volume === 0) ? "Ativar som" : "Silenciar");
+    }
+    if (source) {
+      const total = channel?.sources?.length || 1;
+      source.hidden = total < 2;
+      source.textContent = total > 1 ? "Fonte " + (currentSourceIndex + 1) + "/" + total : "Fonte";
+    }
+    const volume = $("overlay-volume");
+    if (volume && document.activeElement !== volume) volume.value = String(els.player.muted ? 0 : els.player.volume);
+    const previous = $("overlay-previous"), next = $("overlay-next");
+    if (previous) previous.disabled = $("previous-channel").disabled;
+    if (next) next.disabled = $("next-channel").disabled;
+  }
   function updateChannelNavigation() {
     // Navegação anterior/próximo e guia de canais pertencem somente ao Ao Vivo.
     const vodMode = channelMode === "movie" || channelMode === "series";
@@ -3557,6 +3587,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     next.disabled = index < 0 || index >= list.length - 1;
     position.textContent = index < 0 ? "Nenhum canal selecionado" : (index + 1) + " de " + list.length;
     updateSourceButton();
+    syncLivePlayerOverlay();
   }
   $("previous-channel").addEventListener("click", () => {
     const list = navigationChannels.length ? navigationChannels : channels;
@@ -3568,6 +3599,28 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const index = list.findIndex(channel => channel.id === currentChannelId);
     if (index >= 0 && index < list.length - 1) playChannel(list[index + 1]);
   });
+  // Controles sobrepostos do player: reutilizam os comandos já existentes.
+  $("overlay-previous").addEventListener("click", () => $("previous-channel").click());
+  $("overlay-next").addEventListener("click", () => $("next-channel").click());
+  $("overlay-source").addEventListener("click", () => $("switch-source").click());
+  $("overlay-fullscreen").addEventListener("click", () => $("fullscreen-open").click());
+  $("overlay-play").addEventListener("click", () => {
+    if (els.player.paused) els.player.play().catch(() => { els.message.textContent = "Não foi possível iniciar a reprodução deste canal."; });
+    else els.player.pause();
+  });
+  $("overlay-mute").addEventListener("click", () => {
+    els.player.muted = !els.player.muted;
+    syncLivePlayerOverlay();
+  });
+  $("overlay-volume").addEventListener("input", event => {
+    els.player.volume = Number(event.target.value);
+    els.player.muted = els.player.volume === 0;
+    syncLivePlayerOverlay();
+  });
+  ["play","pause","volumechange","playing","waiting","loadedmetadata","ended"].forEach(eventName => {
+    els.player.addEventListener(eventName, syncLivePlayerOverlay);
+  });
+  syncLivePlayerOverlay();
   let fullscreenControlsTimer = null;
   const isPlayerFullscreen = () => document.fullscreenElement === playerWrap || playerWrap.matches(":fullscreen") || playerWrap.matches(":-webkit-full-screen");
   const showFullscreenControls = () => {

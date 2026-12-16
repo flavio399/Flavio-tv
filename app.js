@@ -3524,6 +3524,39 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const channel=channels.find(item=>item.id===currentChannelId);
     if(channel?.sources?.length>1)playChannel(channel,(currentSourceIndex+1)%channel.sources.length);
   });
+  // Exporta somente o canal selecionado em uma playlist M3U compatível com VLC.
+  // O navegador não pode iniciar programas Windows diretamente; o usuário abre o arquivo baixado no VLC.
+  const vlcExportButton = document.createElement("button");
+  vlcExportButton.type = "button";
+  vlcExportButton.id = "vlc-export-button";
+  vlcExportButton.className = "button button-outline";
+  vlcExportButton.textContent = "↓ Abrir no VLC";
+  vlcExportButton.title = "Baixar uma playlist M3U deste canal para abrir no VLC";
+  const playerActionsForVlc = document.querySelector("#live-view .player-actions");
+  if (playerActionsForVlc) playerActionsForVlc.append(vlcExportButton);
+  vlcExportButton.addEventListener("click", () => {
+    const channel = channels.find(item => String(item.id) === String(currentChannelId));
+    const sources = channel?.sources?.length ? channel.sources : (channel?.url ? [{ url: channel.url }] : []);
+    const source = sources[currentSourceIndex] || sources[0];
+    if (!source?.url || !/^https?:\\/\\//i.test(source.url)) {
+      els.message.textContent = "Não há um endereço HTTP/HTTPS válido para exportar.";
+      return;
+    }
+    const cleanName = String(channel.name || "canal")
+      .normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
+      .replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60) || "canal";
+    const m3u = "#EXTM3U\\n#EXTINF:-1," + String(channel.name || "Canal").replace(/[\\r\\n,]/g, " ") + "\\n" + source.url + "\\n";
+    const blob = new Blob(["\\uFEFF", m3u], { type: "audio/x-mpegurl;charset=utf-8" });
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = cleanName + ".m3u";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 15000);
+    els.message.textContent = "Playlist do canal baixada. Abra o arquivo .m3u baixado com o VLC (botão direito → Abrir com → VLC).";
+  });
   const pipButton = $("player-pip-toggle");
   const supportsPiP = () => Boolean(document.pictureInPictureEnabled && els.player?.requestPictureInPicture);
   pipButton.hidden = !supportsPiP() && !("webkitSupportsPresentationMode" in (els.player || {}));

@@ -3311,10 +3311,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       showPlayerLoading("Tentando fonte TS original...");
       if (playbackTimer) clearTimeout(playbackTimer);
       playbackTimer = setTimeout(() => { if (attempt === playbackAttempt && !playbackStarted) failOver(); }, 45000);
-      const configuredProxy = (els.proxy?.value || localStorage.getItem("flavio-tv-proxy") || "").trim().replace(/\/$/,"");
-      const tsPlaybackUrl = /^http:\/\//i.test(originalTsUrl) && configuredProxy
-        ? configuredProxy + "?stream=1&url=" + encodeURIComponent(originalTsUrl)
-        : originalTsUrl;
+      // Reproduzir a fonte TS original diretamente; o proxy é opcional e
+      // não deve interceptar automaticamente canais que já funcionavam. 
+      const tsPlaybackUrl = originalTsUrl;
       if (window.mpegts && window.mpegts.isSupported()) {
         mpegtsPlayer = window.mpegts.createPlayer({type:"mpegts",url:tsPlaybackUrl,isLive:true},{enableWorker:true,lazyLoad:false,liveBufferLatencyChasing:true,liveBufferLatencyMaxLatency:8,liveBufferLatencyMinRemain:2});
         mpegtsPlayer.on(window.mpegts.Events.ERROR, (errorType, errorDetail) => {
@@ -3508,16 +3507,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           failOver();
         }
       });
-      // Encaminha playlists HLS HTTP e HTTPS pelo Worker configurado.
-      // O Worker valida o hostname na allowlist e reescreve playlists, segmentos e chaves URI.
-      // URLs já encaminhadas pelo Worker não devem ser encapsuladas novamente.
-      const liveProxy = (els.proxy?.value || localStorage.getItem("flavio-tv-proxy") || "").trim().replace(/\/$/,"");
-      let hlsPlaybackUrl = url;
-      const isWorkerStreamUrl = liveProxy && url.startsWith(liveProxy + "?stream=1");
-      if (/^https?:\/\//i.test(url) && liveProxy && !isWorkerStreamUrl) {
-        hlsPlaybackUrl = liveProxy + "?stream=1&url=" + encodeURIComponent(url);
-      }
-      hls.loadSource(hlsPlaybackUrl);
+      // Preserva o comportamento anterior: HLS é carregado diretamente da origem.
+      // O Worker não deve interceptar automaticamente todos os canais ao vivo.
+      hls.loadSource(url);
       hls.attachMedia(els.player);
     }else{
       els.player.src=url;

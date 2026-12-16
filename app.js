@@ -1622,39 +1622,43 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
 
   function renderHomeLocalChannels(target = $("home-featured-live")) {
     if (!target) return;
-    const live = channels.filter(channel =>
-      (channel.contentType || "live") === "live" && !isAdultChannel(channel)
-    );
-    // Somente emissoras abertas nacionais/regionais mais conhecidas, nessa ordem.
+    // Busca as emissoras em uma única passagem. Evita filtrar a lista inteira
+    // repetidamente quando o usuário possui catálogos muito grandes.
     const preferred = [
-      {label:"Globo", re:/\bglobo\b|rede globo/i},
-      {label:"SBT", re:/\bsbt\b|sistema brasileiro de televisao/i},
-      {label:"Record", re:/\brecord\b/i},
-      {label:"Band", re:/\bband\b|bandeirantes/i},
-      {label:"RedeTV!", re:/rede\s?tv|redetv/i},
-      {label:"TV Brasil", re:/tv brasil/i},
-      {label:"TV Cultura", re:/tv cultura|cultura/i},
-      {label:"TV Gazeta", re:/tv gazeta|gazeta/i},
-      {label:"TV Aparecida", re:/tv aparecida|aparecida/i},
-      {label:"Canção Nova", re:/can[cç][aã]o nova/i}
+      {re:/\bglobo\b|rede globo/i},
+      {re:/\bsbt\b|sistema brasileiro de televisao/i},
+      {re:/\brecord\b/i},
+      {re:/\bband\b|bandeirantes/i},
+      {re:/rede\s?tv|redetv/i},
+      {re:/tv brasil/i},
+      {re:/tv cultura|cultura/i},
+      {re:/tv gazeta|gazeta/i},
+      {re:/tv aparecida|aparecida/i},
+      {re:/can[cç][aã]o nova/i}
     ];
-    const selected = [];
-    const used = new Set();
-    preferred.forEach(entry => {
-      const match = live.find(channel =>
-        !used.has(channel.id) && entry.re.test(channel.name || "") &&
-        /^https?:\/\//i.test(channel.logo || channel.posterUrl || "")
-      );
-      if (match) { selected.push(match); used.add(match.id); }
-    });
+    const selected = new Array(preferred.length).fill(null);
+    for (const channel of channels) {
+      if ((channel.contentType || "live") !== "live" || isAdultChannel(channel)) continue;
+      const art = channel.logo || channel.posterUrl || "";
+      if (!/^https?:\/\//i.test(art)) continue;
+      const name = channel.name || "";
+      for (let i = 0; i < preferred.length; i++) {
+        if (!selected[i] && preferred[i].re.test(name)) {
+          selected[i] = channel;
+          break;
+        }
+      }
+      if (selected.every(Boolean)) break;
+    }
+    const matches = selected.filter(Boolean);
     target.replaceChildren();
-    selected.forEach(channel => {
+    matches.forEach(channel => {
       const tile = document.createElement("div");
       tile.className = "home-channel-image";
       const image = document.createElement("img");
       image.src = channel.logo || channel.posterUrl;
       image.alt = channel.name || "";
-      image.loading = "eager";
+      image.loading = "lazy";
       image.decoding = "async";
       image.onerror = () => { image.remove(); tile.classList.add("no-channel-logo"); tile.textContent = (channel.name || "TV").slice(0,2).toUpperCase(); };
       tile.append(image);
@@ -1671,9 +1675,16 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   function renderHomeLocalCatalog(kind) {
     const target = $(kind === "movie" ? "home-movie-posters" : "home-series-posters");
     if (!target) return;
-    const items = channels.filter(channel => channel.contentType === (kind === "movie" ? "movie" : "series") && !isAdultChannel(channel));
-    const sorted = orderedChannels(items);
-    appendHomePosterCards(target, sorted, kind);
+    // A página inicial precisa de poucas capas; não ordena centenas de milhares
+    // de registros para depois descartar quase todos.
+    const type = kind === "movie" ? "movie" : "series";
+    const items = [];
+    for (const channel of channels) {
+      if (channel.contentType !== type || isAdultChannel(channel)) continue;
+      items.push(channel);
+      if (items.length >= 12) break;
+    }
+    appendHomePosterCards(target, items, kind);
   }
 
   let homeMoviesLoaded = false;
@@ -1805,13 +1816,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       card.addEventListener("click", () => { setView("live"); playChannel(channel); });
       target.append(card);
     });
-  }
-  const flavioSplash = document.getElementById("flavio-splash");
-  if (flavioSplash) {
-    const hideFlavioSplash = () => window.setTimeout(() => flavioSplash.classList.add("oculto"), 3900);
-    if (document.readyState === "complete") hideFlavioSplash();
-    else window.addEventListener("load", hideFlavioSplash, { once: true });
-    window.setTimeout(() => flavioSplash.classList.add("oculto"), 5400);
   }
   function updateHomeFeature() {
     const title = $("home-feature-title");
@@ -1973,7 +1977,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const target = $("home-channels");
     if (!target) return;
     target.replaceChildren();
-    const featured = orderedChannels(channels.filter(channel => !isAdultChannel(channel))).slice(0, 12);
+    const featured = [];
+    for (const channel of channels) {
+      if (isAdultChannel(channel)) continue;
+      featured.push(channel);
+      if (featured.length >= 12) break;
+    }
     if (!featured.length) {
       const empty = document.createElement("div"); empty.className = "empty-state home-empty-state";
       const message = document.createElement("p");
@@ -4553,7 +4562,22 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     $("language-filter").hidden = !(channelMode === "movie" || channelMode === "series");
     $("language-filter").value = "";
     $("home-view").hidden = view !== "home";
-    if (view === "home") { loadHomeFeaturedLive(); loadHomeMoviePosters(); loadHomeSeriesPosters(); renderHomeFavorites(); renderHomeChannels(); updateHomeFeature(); startHomeArtworkCarousel(); }
+    if (view === "home") {
+      loadHomeFeaturedLive();
+      renderHomeLocalCatalog("movie");
+      renderHomeLocalCatalog("series");
+      renderHomeFavorites();
+      renderHomeChannels();
+      updateHomeFeature();
+      startHomeArtworkCarousel();
+      // Consultas externas ficam para depois da primeira pintura da página.
+      window.setTimeout(() => {
+        if (activeView === "home") {
+          loadHomeMoviePosters();
+          loadHomeSeriesPosters();
+        }
+      }, 1800);
+    }
     $("live-view").hidden = !live;
     $("catalog-view").hidden = !catalog;
     $("play-extra-view").hidden = !playExtra;

@@ -3438,6 +3438,27 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       });
       hls.on(Hls.Events.MANIFEST_PARSED,()=>{
         if(attempt!==playbackAttempt)return;
+        // Algumas playlists master anunciam primeiro uma variante somente de áudio
+        // (CODECS=mp4a.40.2, sem RESOLUTION) antes das variantes com vídeo.
+        // Evita iniciar automaticamente nessa variante quando há níveis de vídeo disponíveis.
+        const levels = Array.isArray(hls.levels) ? hls.levels : [];
+        const firstVideoLevel = levels.findIndex(level =>
+          Number(level?.width) > 0 || Number(level?.height) > 0 || Boolean(level?.videoCodec)
+        );
+        const leadingAudioOnlyLevel = firstVideoLevel > 0 &&
+          levels.slice(0, firstVideoLevel).some(level =>
+            !(Number(level?.width) > 0 || Number(level?.height) > 0 || level?.videoCodec) &&
+            Boolean(level?.audioCodec)
+          );
+        console.info("[FLÁVIO TV] Níveis HLS detectados:", levels.map((level,index)=>({
+          index, width:level?.width || null, height:level?.height || null,
+          audioCodec:level?.audioCodec || null, videoCodec:level?.videoCodec || null
+        })));
+        if (leadingAudioOnlyLevel) {
+          hls.startLevel = firstVideoLevel;
+          hls.loadLevel = firstVideoLevel;
+          console.warn("[FLÁVIO TV] Variante somente de áudio ignorada no início; selecionando primeiro nível com vídeo:", firstVideoLevel);
+        }
         els.player.play().catch(error=>{if(!handlePlaybackStartError(error)&&attempt===playbackAttempt)failOver();});
       });
       hls.on(Hls.Events.ERROR,(_,data)=>{

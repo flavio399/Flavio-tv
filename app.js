@@ -1138,35 +1138,33 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       shelf = document.createElement("section");
       shelf.id = "vod-featured-shelf";
       shelf.className = "vod-featured-shelf";
-      shelf.innerHTML = '<div class="vod-featured-heading"><h3></h3><span>Ver todos ↓</span></div><div id="vod-featured-cards" class="vod-featured-cards"></div>';
+      shelf.innerHTML = '<div class="vod-featured-heading"><h3></h3></div><div id="vod-featured-cards" class="vod-featured-cards"></div>';
     }
     playerWrap.insertAdjacentElement("afterend", shelf);
     const heading = shelf.querySelector("h3");
-    if (heading) heading.textContent = kind === "series" ? "Séries importadas" : "Filmes importados";
+    if (heading) heading.textContent = kind === "series" ? "Destaques de séries" : "Destaques de filmes";
     const target = $("vod-featured-cards");
     if (!target) return;
     target.replaceChildren();
-    (items || []).slice(0, 8).forEach(item => {
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = "vod-featured-card";
-      card.title = item.title;
-      const poster = document.createElement("img");
-      poster.alt = "Capa de " + item.title;
-      poster.loading = "lazy";
-      poster.decoding = "async";
-      poster.src = item.posterUrl || "";
-      poster.onerror = () => { poster.removeAttribute("src"); poster.classList.add("poster-missing"); };
-      const caption = document.createElement("span");
-      caption.textContent = item.title + (item.year ? " (" + item.year + ")" : "");
-      card.append(poster, caption);
-      card.addEventListener("click", () => kind === "series" ? openSaimoSeries(item) : openSaimoMovie(item));
-      target.append(card);
+    const featured = (items || []).filter(item => item.posterUrl).slice(0, 6);
+    featured.forEach(item => {
+      const banner = document.createElement("div");
+      banner.className = "vod-featured-banner";
+      const image = document.createElement("img");
+      image.alt = "";
+      image.loading = "lazy";
+      image.decoding = "async";
+      image.src = item.posterUrl;
+      image.onerror = () => banner.remove();
+      banner.append(image);
+      target.append(banner);
     });
-    if (!(items || []).length) {
+    if (!featured.length) {
       const empty = document.createElement("p");
       empty.className = "muted small";
-      empty.textContent = "As capas dos filmes importados aparecerão aqui.";
+      empty.textContent = kind === "series"
+        ? "Os banners das séries aparecerão aqui quando houver capas disponíveis."
+        : "Os banners dos filmes aparecerão aqui quando houver capas disponíveis.";
       target.append(empty);
     }
   }

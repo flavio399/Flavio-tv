@@ -3439,8 +3439,26 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       playbackFallbackTriggered = true;
       showPlayerLoading("Fonte sem sinal. Procurando alternativa...");
       if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
-      const nextSourceIndex = Array.from({length:sources.length},(_,offset)=>(sourceIndex+offset+1)%sources.length)
-        .find(index=>!attemptedSourceIndexes.has(index));
+      // Para fluxos TS com várias qualidades cadastradas no mesmo canal,
+      // prioriza uma fonte de menor resolução após falhas. Nunca escolhe outro canal.
+      const isTsPlayback = Boolean(mpegtsPlayer) || /\\.ts(?:$|[?#])/i.test(String(url || ""));
+      const qualityRank = source => {
+        const label = [source?.sourceName, source?.listName, source?.quality, source?.name, source?.url]
+          .filter(Boolean).join(" ").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+        if (/\\b(sd|480p|360p|240p)\\b/.test(label)) return 0;
+        if (/\\b(720p|hd)\\b/.test(label)) return 1;
+        if (/\\b(1080p|fhd|full[ -]?hd)\\b/.test(label)) return 2;
+        if (/\\b(2160p|4k|uhd)\\b/.test(label)) return 3;
+        return 1;
+      };
+      const availableSourceIndexes = Array.from({length:sources.length},(_,index)=>index)
+        .filter(index=>!attemptedSourceIndexes.has(index));
+      const lowerQualitySources = isTsPlayback
+        ? availableSourceIndexes.filter(index=>qualityRank(sources[index]) < qualityRank(source))
+        : [];
+      const nextSourceIndex = (lowerQualitySources.length
+        ? lowerQualitySources.sort((a,b)=>qualityRank(sources[a])-qualityRank(sources[b]))[0]
+        : availableSourceIndexes.sort((a,b)=>qualityRank(sources[a])-qualityRank(sources[b]))[0]);
       if(nextSourceIndex !== undefined){
         els.status.textContent="Fonte indisponível; tentando alternativa...";
         els.message.textContent="A fonte "+(sourceIndex+1)+" falhou. Testando a fonte "+(nextSourceIndex+1)+" de "+sources.length+".";

@@ -3476,11 +3476,14 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         const detail = String(data.details || data.type || "falha de reprodução");
         playbackDiagnostic = "Erro HLS (" + detail.slice(0, 90) + ").";
 
-        // Deixe o HLS.js executar tentativas internas para erros não fatais.
-        if (!data.fatal) return;
         const errorText = String(data.error?.message || data.reason || "");
         const missingSourceBuffer = data.details === Hls.ErrorDetails.BUFFER_APPEND_ERROR &&
           /(?:audio|video) SourceBuffer.*does not exist/i.test(errorText);
+
+        // O HLS.js pode emitir BUFFER_APPEND_ERROR não fatal mesmo quando o
+        // SourceBuffer já desapareceu. Tratar esse caso antes do retorno genérico
+        // evita deixar o player preso em "Carregando canal...".
+        if (!data.fatal && !missingSourceBuffer) return;
         if (missingSourceBuffer) {
           // SourceBuffer removido: não usar recoverMediaError(), que desmonta o MediaSource.
           // Tentar uma única instância limpa; se repetir, avançar para outra fonte.

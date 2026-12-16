@@ -359,6 +359,18 @@
 
       <div class="section-heading"><div><p class="eyebrow">GERENCIAMENTO</p><h2>Minhas listas</h2></div><div class="hero-actions"><button id="export-backup" class="button button-outline" type="button">Exportar backup</button><button id="import-backup" class="button button-outline" type="button">Importar backup</button><button id="add-list-bottom" class="button button-outline">＋ Nova lista</button></div></div>
 
+      <section class="addon-settings hls-buffer-settings" aria-labelledby="hls-buffer-title">
+        <div class="section-heading"><div><p class="eyebrow">ESTABILIDADE DO PLAYER</p><h3 id="hls-buffer-title">Buffer de transmissões HLS</h3></div><span class="count">Ao Vivo</span></div>
+        <p class="muted small">Escolha quanto vídeo o player tenta manter carregado. A configuração é salva neste dispositivo e passa a valer na próxima reprodução de um canal HLS.</p>
+        <label for="hls-buffer-profile">Tamanho do buffer</label>
+        <select id="hls-buffer-profile">
+          <option value="low">Baixo — menor uso de memória</option>
+          <option value="medium">Médio — recomendado</option>
+          <option value="high">Grande — maior tolerância a oscilações</option>
+        </select>
+        <p id="hls-buffer-help" class="muted small" role="status">Médio: até 40 segundos de buffer futuro, com 15 segundos anteriores.</p>
+      </section>
+
       <section class="sync-panel">
         <div class="section-heading"><div><p class="eyebrow">SEUS DISPOSITIVOS</p><h2>Sincronização PC ↔ TV</h2></div><span class="count">Manual e criptografada</span></div>
         <p class="muted small">Use a mesma conta no computador e na TV. Envie um backup no primeiro aparelho e baixe no outro quando desejar. As listas, favoritos, add-ons e chaves de API são criptografados antes do envio.</p>

@@ -3560,6 +3560,103 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   function updateSourceButton(){    const button=$("switch-source"), channel=channels.find(item=>item.id===currentChannelId), total=channel?.sources?.length||1;
     button.hidden=total<2; button.textContent="Fonte "+(currentSourceIndex+1)+"/"+total+" · Trocar"; $("fs-source").hidden=total<2; $("fs-source").textContent="Fonte "+(currentSourceIndex+1)+"/"+total+" · Trocar";  }
+
+  // Teste comparativo de fontes ao vivo: mede início de reprodução sem alterar as listas.
+  const sourceTestButton = document.createElement("button");
+  sourceTestButton.type = "button";
+  sourceTestButton.id = "test-live-sources";
+  sourceTestButton.className = "button button-outline";
+  sourceTestButton.textContent = "⚡ Testar opções";
+  sourceTestButton.style.marginInlineStart = "8px";
+  $("switch-source")?.insertAdjacentElement("afterend", sourceTestButton);
+  const sourceTestResults = load("flavio-tv-live-source-tests", {});
+  let sourceTestRunning = false;
+  function sourceTestKey(channel) {
+    return String(channel.id || channel.name || "canal");
+  }
+  function probeLiveSource(source, timeoutMs = 9000) {
+    return new Promise(resolve => {
+      const video = document.createElement("video");
+      video.muted = true;
+      video.playsInline = true;
+      video.preload = "auto";
+      video.setAttribute("aria-hidden", "true");
+      Object.assign(video.style, {position:"fixed",width:"2px",height:"2px",opacity:"0",left:"-10px",top:"-10px",pointerEvents:"none"});
+      document.body.append(video);
+      let probeHls = null, probeDash = null, probeTs = null, finished = false;
+      const startedAt = performance.now();
+      const finish = (ok, reason) => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        try { probeHls?.destroy(); } catch (_) {}
+        try { probeDash?.reset(); } catch (_) {}
+        try { probeTs?.destroy(); } catch (_) {}
+        video.pause(); video.removeAttribute("src"); video.load(); video.remove();
+        resolve({ok, ms:ok ? Math.round(performance.now()-startedAt) : null, reason:reason || (ok ? "Reprodução iniciada" : "Não iniciou")});
+      };
+      const timer = setTimeout(() => finish(false, "Tempo de teste esgotado"), timeoutMs);
+      video.addEventListener("playing", () => finish(true, "Reprodução iniciada"), {once:true});
+      video.addEventListener("error", () => finish(false, "Erro de mídia ou acesso à fonte"), {once:true});
+      const url = String(source?.url || "");
+      try {
+        if (/\.m3u8($|[?#])/i.test(url) && window.Hls?.isSupported()) {
+          probeHls = new Hls({enableWorker:true,lowLatencyMode:false});
+          probeHls.on(Hls.Events.ERROR, (_event,data) => { if (data?.fatal) finish(false, "Falha HLS ("+(data.details || "erro")+")"); });
+          probeHls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => finish(false, "Navegador não iniciou a prévia")));
+          probeHls.loadSource(url); probeHls.attachMedia(video);
+        } else if (/\.mpd($|[?#])/i.test(url) && window.dashjs) {
+          probeDash = dashjs.MediaPlayer().create();
+          probeDash.on(dashjs.MediaPlayer.events.ERROR, () => finish(false, "Falha DASH"));
+          probeDash.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED, () => video.play().catch(() => finish(false, "Não iniciou")));
+          probeDash.initialize(video,url,true);
+        } else {
+          video.src = url;
+          video.play().catch(() => {});
+        }
+      } catch (_) { finish(false, "Não foi possível testar esta fonte"); }
+    });
+  }
+  async function testCurrentChannelSources() {
+    const channel = channels.find(item => String(item.id) === String(currentChannelId));
+    const sources = channel?.sources?.length ? channel.sources : (channel?.url ? [{url:channel.url,listName:"Fonte principal"}] : []);
+    if (!channel || sources.length < 2 || sourceTestRunning) return;
+    sourceTestRunning = true;
+    sourceTestButton.disabled = true;
+    const originalText = sourceTestButton.textContent;
+    const results = [];
+    const limit = Math.min(sources.length, 10);
+    els.status.textContent = "Testando alternativas...";
+    els.message.textContent = "Comparando até "+limit+" fontes. As listas originais serão preservadas.";
+    try {
+      for (let index=0; index<limit; index++) {
+        sourceTestButton.textContent = "Testando "+(index+1)+"/"+limit;
+        const result = await probeLiveSource(sources[index]);
+        results.push({...result,index,listName:sources[index].listName || ("Fonte "+(index+1))});
+      }
+      const ranked = results.filter(item=>item.ok).sort((a,b)=>a.ms-b.ms);
+      const key = sourceTestKey(channel);
+      sourceTestResults[key] = {testedAt:new Date().toISOString(),results};
+      try { localStorage.setItem("flavio-tv-live-source-tests",JSON.stringify(sourceTestResults)); } catch (_) {}
+      if (ranked.length) {
+        const best = ranked[0];
+        els.status.textContent = "Melhor opção identificada";
+        els.message.textContent = best.listName+" iniciou em "+(best.ms/1000).toFixed(1)+" s. Resultado preliminar; estabilidade prolongada ainda precisa ser observada.";
+        if (best.index !== currentSourceIndex) {
+          playChannel(channel,best.index);
+        }
+      } else {
+        els.status.textContent = "Nenhuma opção iniciou no teste";
+        els.message.textContent = "As fontes foram preservadas. Falha de teste não prova que o endereço esteja permanentemente indisponível.";
+      }
+      updateSourceButton();
+    } finally {
+      sourceTestButton.disabled = false;
+      sourceTestButton.textContent = originalText;
+      sourceTestRunning = false;
+    }
+  }
+  sourceTestButton.addEventListener("click",testCurrentChannelSources);
   $("switch-source").addEventListener("click",()=>{
     const channel=channels.find(item=>item.id===currentChannelId);
     if(channel?.sources?.length>1)playChannel(channel,(currentSourceIndex+1)%channel.sources.length);

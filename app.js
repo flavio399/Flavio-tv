@@ -3574,7 +3574,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   function sourceTestKey(channel) {
     return String(channel.id || channel.name || "canal");
   }
-  function probeLiveSource(source, timeoutMs = 9000) {
+  function probeLiveSource(source, timeoutMs = 7000) {
     return new Promise(resolve => {
       const video = document.createElement("video");
       video.muted = true;
@@ -3610,6 +3610,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           probeDash.on(dashjs.MediaPlayer.events.ERROR, () => finish(false, "Falha DASH"));
           probeDash.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED, () => video.play().catch(() => finish(false, "Não iniciou")));
           probeDash.initialize(video,url,true);
+        } else if (/\.ts($|[?#])/i.test(url) && window.mpegts?.isSupported?.()) {
+          probeTs = window.mpegts.createPlayer({type:"mpegts",url,isLive:true},{enableWorker:true,lazyLoad:false});
+          probeTs.on(window.mpegts.Events.ERROR, () => finish(false, "Falha MPEG-TS"));
+          probeTs.attachMediaElement(video); probeTs.load(); probeTs.play().catch(() => {});
         } else {
           video.src = url;
           video.play().catch(() => {});
@@ -3625,7 +3629,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     sourceTestButton.disabled = true;
     const originalText = sourceTestButton.textContent;
     const results = [];
-    const limit = Math.min(sources.length, 10);
+    const limit = Math.min(sources.length, 8);
     els.status.textContent = "Testando alternativas...";
     els.message.textContent = "Comparando até "+limit+" fontes. As listas originais serão preservadas.";
     try {

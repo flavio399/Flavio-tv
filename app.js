@@ -1436,9 +1436,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (adultUnlocked ? !isAdultChannel(c) : isAdultChannel(c)) return false;
       const searchable = (c.name || "") + " " + (c.group || "");
       const isLive = !c.contentType || c.contentType === "live";
+      const importedSeriesEpisode = isImportedSeriesEpisode(c);
       const typeMatch = channelMode === "movie" ? c.contentType === "movie"
-        : channelMode === "series" ? c.contentType === "series"
-        : channelMode === "live" || channelMode === "radio" || channelMode === "events" ? isLive : true;
+        : channelMode === "series" ? c.contentType === "series" || importedSeriesEpisode
+        : channelMode === "live" || channelMode === "radio" || channelMode === "events" ? isLive && !importedSeriesEpisode : true;
       const modeMatch = channelMode === "radio" ? radioPattern.test(searchable)
         : channelMode === "events" ? eventPattern.test(searchable) : true;
       return typeMatch && modeMatch && (!languageFilter || c.language === languageFilter) &&
@@ -2069,8 +2070,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     dialog.showModal();
   }
   function parseImportedEpisode(channel) {
-    const match=String(channel.name||"").trim().match(/^(.*?)\s*(?:[-–—:]\s*|\s+)(?:T|S)(\d{1,2})\s*E(\d{1,3})\b/i);
-    return match && match[1].trim() ? {seriesName:match[1].trim(),season:Number(match[2]),episode:Number(match[3])} : null;
+    // Algumas listas repetem o título em tvg-name; outras só o colocam após a vírgula.
+    // Testa os dois campos para não perder episódios quando o título visível vier vazio ou diferente.
+    const candidates = [channel?.name, channel?.tvgName].filter(value => typeof value === "string" && value.trim());
+    for (const value of candidates) {
+      const match = value.trim().match(/^(.*?)\s*(?:[-–—:]\s*|\s+)(?:T|S)(\d{1,2})\s*E(\d{1,3})\b/i);
+      if (match && match[1].trim()) return {seriesName:match[1].trim(),season:Number(match[2]),episode:Number(match[3])};
+    }
+    return null;
+  }
+  function isImportedSeriesEpisode(channel) {
+    return channel?.contentType !== "movie" && !!parseImportedEpisode(channel);
   }
   function buildImportedSeriesGroups(items) {
     const groups=new Map();

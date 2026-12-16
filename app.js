@@ -3431,11 +3431,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           failOver();
         }
       });
-      // Em páginas HTTPS, fontes HLS HTTP precisam passar pelo Worker autorizado
-      // para evitar bloqueio de conteúdo misto; o Worker reescreve segmentos e playlists.
+      // Encaminha playlists HLS HTTP e HTTPS pelo Worker configurado.
+      // O Worker valida o hostname na allowlist e reescreve playlists, segmentos e chaves URI.
+      // URLs já encaminhadas pelo Worker não devem ser encapsuladas novamente.
       const liveProxy = (els.proxy?.value || localStorage.getItem("flavio-tv-proxy") || "").trim().replace(/\/$/,"");
       let hlsPlaybackUrl = url;
-      if (/^http:\/\//i.test(url) && liveProxy) {
+      const isWorkerStreamUrl = liveProxy && url.startsWith(liveProxy + "?stream=1");
+      if (/^https?:\/\//i.test(url) && liveProxy && !isWorkerStreamUrl) {
         hlsPlaybackUrl = liveProxy + "?stream=1&url=" + encodeURIComponent(url);
       }
       hls.loadSource(hlsPlaybackUrl);

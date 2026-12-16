@@ -4173,20 +4173,21 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   });
   // Teste manual de um único endereço MP4; não altera nem persiste listas.
   const mp4TestUrl=$("mp4-test-url"), mp4TestPlayer=$("mp4-test-player"), mp4TestStatus=$("mp4-test-status"), mp4TestOpen=$("mp4-test-open");
+  const mp4TestStop=$("mp4-test-stop");
   let mp4TestVideo=null, mp4TestLastUrl="";
   function stopMp4Test(clear=true){
     if(mp4TestVideo){mp4TestVideo.pause();mp4TestVideo.removeAttribute("src");mp4TestVideo.load();mp4TestVideo=null;}
-    if(clear) mp4TestPlayer.replaceChildren();
+    if(clear && mp4TestPlayer) mp4TestPlayer.replaceChildren();
   }
-  mp4TestOpen.addEventListener("click",()=>{
+  mp4TestOpen?.addEventListener("click",()=>{
     if(!mp4TestLastUrl) return;
     window.open(mp4TestLastUrl,"_blank","noopener");
   });
-  $("mp4-test-stop").addEventListener("click",()=>{
+  mp4TestStop?.addEventListener("click",()=>{
     stopMp4Test(true);
-    mp4TestOpen.hidden=true;
+    if(mp4TestOpen) mp4TestOpen.hidden=true;
     mp4TestLastUrl="";
-    mp4TestStatus.textContent="Teste parado. Nenhum canal ou lista foi alterado.";
+    if(mp4TestStatus) mp4TestStatus.textContent="Teste parado. Nenhum canal ou lista foi alterado.";
   });
   $("mp4-test-play").addEventListener("click",async()=>{
     const raw=(mp4TestUrl.value||"").trim();

@@ -3237,7 +3237,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     });
     localStorage.setItem("flaviotv_recentes", JSON.stringify(recentes.slice(0, 6)));
   }
-  function playChannel(channel, sourceIndex = 0, isFallback = false, triedChannelIds = [], allowChannelFallback = false) {
+  function playChannel(channel, sourceIndex = 0, isFallback = false, triedChannelIds = [], allowChannelFallback = false, triedSourceIndexes = []) {
     if (sourceIndex === 0 && !isFallback) {
       playbackSession++;
       if (playbackTotalTimer) clearTimeout(playbackTotalTimer);
@@ -3259,6 +3259,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
     const sources = channel.sources?.length ? channel.sources : [{url:channel.url,listName:"Fonte principal"}];
     if (sourceIndex >= sources.length) { els.status.textContent="Todas as fontes falharam"; return; }
+    const attemptedSourceIndexes = new Set([...triedSourceIndexes, sourceIndex]);
     try { localStorage.setItem("flaviotv_ultimo_visto", JSON.stringify({id:String(channel.id),nome:channel.name||"Conteúdo",url:(sources[sourceIndex]?.url||channel.url||""),capa:channel.posterUrl||channel.logo||""})); } catch (_) {}
     const attempt = ++playbackAttempt;
     const tried = new Set([...triedChannelIds, channel.id]);
@@ -3328,10 +3329,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       playbackFallbackTriggered = true;
       showPlayerLoading("Fonte sem sinal. Procurando alternativa...");
       if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
-      if(sourceIndex+1<sources.length){
+      const nextSourceIndex = Array.from({length:sources.length},(_,offset)=>(sourceIndex+offset+1)%sources.length)
+        .find(index=>!attemptedSourceIndexes.has(index));
+      if(nextSourceIndex !== undefined){
         els.status.textContent="Fonte indisponível; tentando alternativa...";
-        els.message.textContent="A fonte "+(sourceIndex+1)+" não respondeu. Testando a próxima fonte.";
-        setTimeout(()=>{if(attempt===playbackAttempt)playChannel(channel,sourceIndex+1,true,[...tried]);},500);
+        els.message.textContent="A fonte "+(sourceIndex+1)+" falhou. Testando a fonte "+(nextSourceIndex+1)+" de "+sources.length+".";
+        setTimeout(()=>{if(attempt===playbackAttempt)playChannel(channel,nextSourceIndex,true,[...tried],allowChannelFallback,[...attemptedSourceIndexes]);},500);
       } else {
         const candidates = allowChannelFallback ? channels.filter(item => !isAdultChannel(item) && !tried.has(item.id)) : [];
         if (candidates.length) {
@@ -3427,6 +3430,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       });
       let recoveredMediaError = false;
       let recoveredNetworkError = false;
+      let retriedFreshMediaSource = false;
+      hls.on(Hls.Events.BUFFER_CREATED,(_,data)=>{
+        if (attempt !== playbackAttempt || !hls) return;
+        const tracks = data?.tracks || {};
+        console.info("[FLÁVIO TV] Faixas HLS criadas:", Object.fromEntries(Object.entries(tracks).map(([name,track])=>[name,{codec:track?.codec || null,container:track?.container || null,levelCodec:track?.levelCodec || null}])));
+      });
       hls.on(Hls.Events.MANIFEST_PARSED,()=>{
         if(attempt!==playbackAttempt)return;
         els.player.play().catch(error=>{if(!handlePlaybackStartError(error)&&attempt===playbackAttempt)failOver();});
@@ -3437,12 +3446,29 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         const detail = String(data.details || data.type || "falha de reprodução");
         playbackDiagnostic = "Erro HLS (" + detail.slice(0, 90) + ").";
 
-        // Deixe o HLS.js executar as tentativas internas de appendBuffer.
-        // Só agir quando o erro se tornar fatal, evitando interromper a recuperação interna.
+        // Deixe o HLS.js executar tentativas internas para erros não fatais.
         if (!data.fatal) return;
-        if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recoveredMediaError) {
+        const errorText = String(data.error?.message || data.reason || "");
+        const missingSourceBuffer = data.details === Hls.ErrorDetails.BUFFER_APPEND_ERROR &&
+          /(?:audio|video) SourceBuffer.*does not exist/i.test(errorText);
+        if (missingSourceBuffer) {
+          // SourceBuffer removido: não usar recoverMediaError(), que desmonta o MediaSource.
+          // Tentar uma única instância limpa; se repetir, avançar para outra fonte.
+          if (!isFallback && !retriedFreshMediaSource) {
+            retriedFreshMediaSource = true;
+            els.status.textContent = "Reconstruindo buffers de áudio e vídeo...";
+            console.warn("[FLÁVIO TV] SourceBuffer ausente; reconstruindo uma vez a instância HLS.", {
+              missingTrack: /audio SourceBuffer/i.test(errorText) ? "audio" : "video"
+            });
+            setTimeout(()=>{
+              if (attempt === playbackAttempt) playChannel(channel,sourceIndex,true,[...tried],allowChannelFallback,[...attemptedSourceIndexes].filter(index=>index!==sourceIndex));
+            },250);
+          } else {
+            failOver();
+          }
+        } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && els.player.error && !recoveredMediaError) {
           recoveredMediaError = true;
-          els.status.textContent = "Recuperando erro de mídia...";
+          els.status.textContent = "Recuperando erro de decodificação...";
           try { hls.recoverMediaError(); } catch (_) { failOver(); }
         } else if (data.type === Hls.ErrorTypes.NETWORK_ERROR && !recoveredNetworkError) {
           recoveredNetworkError = true;

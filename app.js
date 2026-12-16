@@ -4889,7 +4889,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       return;
     }
     const editing = active && (active.matches("input,textarea,select") || active.isContentEditable);
-    if (editing && key !== "Escape" && key !== "Backspace") return;
+    if (editing && key !== "Escape") return; // Backspace deve editar o campo, nunca acionar voltar página.
     if (key === "ArrowUp" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowRight") {
       if (active?.tagName === "VIDEO") return;
       event.preventDefault();

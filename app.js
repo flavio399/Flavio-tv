@@ -3254,6 +3254,20 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     });
     localStorage.setItem("flaviotv_recentes", JSON.stringify(recentes.slice(0, 6)));
   }
+  function getHlsBufferConfig() {
+    const profiles = {
+      low: { maxBufferLength: 10, maxMaxBufferLength: 20, backBufferLength: 8 },
+      medium: { maxBufferLength: 20, maxMaxBufferLength: 40, backBufferLength: 15 },
+      high: { maxBufferLength: 30, maxMaxBufferLength: 60, backBufferLength: 10 }
+    };
+    let selected = "medium";
+    try {
+      const saved = localStorage.getItem("flavio-tv-hls-buffer");
+      if (saved && Object.prototype.hasOwnProperty.call(profiles, saved)) selected = saved;
+    } catch (_) {}
+    return profiles[selected];
+  }
+
   function playChannel(channel, sourceIndex = 0, isFallback = false, triedChannelIds = [], allowChannelFallback = false, triedSourceIndexes = []) {
     if (sourceIndex === 0 && !isFallback) {
       playbackSession++;
@@ -3430,10 +3444,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         lowLatencyMode:false,
         liveSyncDurationCount:4,
         liveMaxLatencyDurationCount:10,
-        // Mantém o buffer mais enxuto para reduzir erros de SourceBuffer em transmissões ao vivo.
-        maxBufferLength:20,
-        maxMaxBufferLength:40,
-        backBufferLength:15,
+        // Perfil escolhido em Administração. A alteração vale a partir da próxima reprodução.
+        ...getHlsBufferConfig(),
         appendErrorMaxRetry:8,
         maxBufferHole:0.5,
         startLevel:-1,
@@ -4924,6 +4936,28 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (homeButton) homeButton.focus();
     }
   });
+
+  const hlsBufferProfile = $("hls-buffer-profile");
+  const hlsBufferHelp = $("hls-buffer-help");
+  const hlsBufferDescriptions = {
+    low: "Baixo: até 20 segundos de buffer futuro, com 8 segundos anteriores. Prioriza menor uso de memória.",
+    medium: "Médio: até 40 segundos de buffer futuro, com 15 segundos anteriores. Recomendado para começar.",
+    high: "Grande: até 60 segundos de buffer futuro, com 10 segundos anteriores. Pode consumir mais memória."
+  };
+  if (hlsBufferProfile) {
+    let savedBuffer = "medium";
+    try {
+      const storedBuffer = localStorage.getItem("flavio-tv-hls-buffer");
+      if (storedBuffer && Object.prototype.hasOwnProperty.call(hlsBufferDescriptions, storedBuffer)) savedBuffer = storedBuffer;
+    } catch (_) {}
+    hlsBufferProfile.value = savedBuffer;
+    if (hlsBufferHelp) hlsBufferHelp.textContent = hlsBufferDescriptions[savedBuffer];
+    hlsBufferProfile.addEventListener("change", () => {
+      const selected = Object.prototype.hasOwnProperty.call(hlsBufferDescriptions, hlsBufferProfile.value) ? hlsBufferProfile.value : "medium";
+      try { localStorage.setItem("flavio-tv-hls-buffer", selected); } catch (_) {}
+      if (hlsBufferHelp) hlsBufferHelp.textContent = hlsBufferDescriptions[selected] + " A mudança será aplicada ao próximo canal iniciado.";
+    });
+  }
 
   $("save-tmdb-key").addEventListener("click",()=>{
     const key=tmdbKey.value.trim();

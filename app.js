@@ -3588,31 +3588,14 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           scheduleTsStallRecovery();
           return;
         }
-        if (playbackTsStallAttempts >= 0) {
-          playbackDiagnostic = "A transmissão MPEG-TS ficou sem avançar; abandonando esta fonte.";
-          console.warn("[FLÁVIO TV] MPEG-TS sem progresso; avançando para a próxima fonte.", { channel: channel.name, sourceIndex: sourceIndex + 1 });
-          failOver();
-          return;
-        }
-        playbackTsStallAttempts++;
-        els.status.textContent = "Recuperando transmissão TS (" + playbackTsStallAttempts + "/3)...";
-        console.warn("[FLÁVIO TV] Tentativa de recuperação MPEG-TS por falta de progresso.", {
-          attempt: playbackTsStallAttempts, channel: channel.name, currentTime
+        // O relógio do vídeo ficou sem avançar durante a janela de tolerância.
+        // Não reiniciar a mesma URL: a versão 91 já alterna corretamente para outra afiliada/cidade.
+        playbackDiagnostic = "A transmissão MPEG-TS ficou sem avançar por aproximadamente 3,5 segundos; abandonando esta fonte.";
+        console.warn("[FLÁVIO TV] MPEG-TS sem progresso por 3,5 s; avançando para a próxima fonte.", {
+          channel: channel.name, sourceIndex: sourceIndex + 1, currentTime
         });
-        try {
-          mpegtsPlayer.unload();
-          mpegtsPlayer.load();
-          mpegtsPlayer.play().catch(error => {
-            if (attempt === playbackAttempt && !playbackFallbackTriggered) {
-              console.warn("[FLÁVIO TV] Reprodução TS não retomou após recuperação:", error?.message || error);
-            }
-          });
-        } catch (error) {
-          console.warn("[FLÁVIO TV] Falha ao reiniciar fluxo MPEG-TS:", error?.message || error);
-        }
-        playbackTsLastTime = Number(els.player.currentTime) || currentTime;
-        scheduleTsStallRecovery();
-      }, 7000);
+        failOver();
+      }, 3500);
     };
     els.player.ontimeupdate = () => {
       if (attempt !== playbackAttempt || playbackFallbackTriggered) return;

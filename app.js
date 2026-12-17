@@ -3336,14 +3336,43 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       // Reproduzir a fonte TS original diretamente; o proxy é opcional e
       // não deve interceptar automaticamente canais que já funcionavam. 
       const tsPlaybackUrl = originalTsUrl;
+      let tsCompletionHandled = false;
+      // Em transmissões ao vivo, o fim do carregamento ou do elemento de mídia
+      // é inesperado: registrar o motivo e avançar para outra fonte uma única vez.
+      const handleTsCompletion = (reason) => {
+        if (attempt !== playbackAttempt || playbackFallbackTriggered || tsCompletionHandled) return;
+        tsCompletionHandled = true;
+        playbackDiagnostic = "A transmissão MPEG-TS foi encerrada (" + reason + ").";
+        console.warn("[FLÁVIO TV] Fluxo MPEG-TS encerrado; tentando recuperação/fonte alternativa.", {
+          reason, channel: channel.name, sourceIndex: sourceIndex + 1
+        });
+        failOver();
+      };
+      els.player.onended = () => handleTsCompletion("evento ended do vídeo");
       if (window.mpegts && window.mpegts.isSupported()) {
         mpegtsPlayer = window.mpegts.createPlayer({type:"mpegts",url:tsPlaybackUrl,isLive:true},{enableWorker:true,lazyLoad:false,liveBufferLatencyChasing:true,liveBufferLatencyMaxLatency:8,liveBufferLatencyMinRemain:2});
         mpegtsPlayer.on(window.mpegts.Events.ERROR, (errorType, errorDetail) => {
           if (attempt === playbackAttempt) {
             playbackDiagnostic = "Falha no fluxo TS (" + String(errorDetail || errorType || "erro desconhecido").slice(0, 90) + ").";
+            console.error("[FLÁVIO TV] Erro MPEG-TS:", { errorType, errorDetail });
             failOver();
           }
         });
+        if (window.mpegts.Events.LOADING_COMPLETE) {
+          mpegtsPlayer.on(window.mpegts.Events.LOADING_COMPLETE, () => {
+            handleTsCompletion("LOADING_COMPLETE do mpegts.js");
+          });
+        }
+        if (window.mpegts.Events.MEDIA_INFO) {
+          mpegtsPlayer.on(window.mpegts.Events.MEDIA_INFO, (mediaInfo) => {
+            if (attempt !== playbackAttempt) return;
+            console.info("[FLÁVIO TV] Informações do fluxo MPEG-TS:", {
+              videoCodec: mediaInfo?.videoCodec || null,
+              audioCodec: mediaInfo?.audioCodec || null,
+              duration: mediaInfo?.duration ?? null
+            });
+          });
+        }
         mpegtsPlayer.attachMediaElement(els.player);
         mpegtsPlayer.load();
         mpegtsPlayer.play().catch(error => { if (!handlePlaybackStartError(error) && attempt === playbackAttempt) els.status.textContent = "Fluxo TS conectado; aguardando dados de vídeo..."; });

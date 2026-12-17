@@ -3486,6 +3486,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       });
       return startOriginalTs();
     };
+    let playbackLastProgressTime = 0;
     const clearStallTimer = () => {
       if (playbackStallTimer) { clearTimeout(playbackStallTimer); playbackStallTimer = null; }
     };
@@ -3493,23 +3494,26 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       clearStallTimer();
       playbackStallTimer = setTimeout(() => {
         if (attempt !== playbackAttempt || playbackFallbackTriggered || !playbackStarted) return;
-        // Não confiar apenas em readyState: algumas origens mantêm dados em buffer
-        // mesmo quando o vídeo parou de avançar. O watchdog mede o progresso real.
+        if (els.player.paused) return;
+        const currentPosition = Number(els.player.currentTime) || 0;
+        // Detecta congelamentos silenciosos mesmo quando waiting/stalled não são disparados.
+        if (currentPosition > playbackLastProgressTime + 0.25) {
+          playbackLastProgressTime = currentPosition;
+          playbackStallAttempts = 0;
+          scheduleStallRecovery();
+          return;
+        }
         if (playbackStallAttempts < 1 && hls && !hls.destroyed) {
           playbackStallAttempts++;
           const livePosition = Number(hls.liveSyncPosition);
-          const currentPosition = Number(els.player.currentTime);
-          const canSeekToLive = Number.isFinite(livePosition) &&
-            Number.isFinite(currentPosition) && livePosition > currentPosition + 2;
+          const canSeekToLive = Number.isFinite(livePosition) && livePosition > currentPosition + 2;
           els.status.textContent = canSeekToLive
-            ? "Transmissão atrasada; avançando para o ao vivo (" + playbackStallAttempts + "/3)..."
-            : "Recuperando transmissão (" + playbackStallAttempts + "/3)...";
-          // Se o playhead ficou para trás, tenta sair do trecho repetido e alcançar
-          // a posição ao vivo calculada pelo HLS.js antes de reiniciar o carregamento.
+            ? "Transmissão atrasada; tentando alcançar o ao vivo..."
+            : "Recuperando transmissão automaticamente...";
           if (canSeekToLive) {
             try {
               els.player.currentTime = Math.max(0, livePosition - 1);
-              console.warn("[FLÁVIO TV] Recuperação HLS: avançando para a posição ao vivo.", {
+              console.warn("[FLÁVIO TV] Watchdog HLS: avançando para a posição ao vivo.", {
                 from: currentPosition, to: els.player.currentTime, liveSyncPosition: livePosition
               });
             } catch (error) {
@@ -3519,11 +3523,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           try { hls.startLoad(-1); } catch (error) {
             console.warn("[FLÁVIO TV] Falha ao reiniciar carregamento HLS:", error?.message || error);
           }
+          playbackLastProgressTime = Number(els.player.currentTime) || currentPosition;
           scheduleStallRecovery();
         } else {
+          console.warn("[FLÁVIO TV] Watchdog HLS: a fonte não retomou; procurando alternativa.", {
+            channel: channel.name, sourceIndex: sourceIndex + 1
+          });
           failOver();
         }
-      }, 7000);
+      }, 10000);
     };
     const clearTsStallTimer = () => {
       if (playbackTsStallTimer) { clearTimeout(playbackTsStallTimer); playbackTsStallTimer = null; }
@@ -3581,6 +3589,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       clearStallTimer();
       playbackStallAttempts = 0;
       playbackStarted = true;
+      playbackLastProgressTime = Number(els.player.currentTime) || 0;
+      if (hls && !hls.destroyed) scheduleStallRecovery();
       if (/\.ts($|[?#])/i.test(url) || tryingUnknownTs) {
         playbackTsLastTime = Number(els.player.currentTime) || 0;
         scheduleTsStallRecovery();

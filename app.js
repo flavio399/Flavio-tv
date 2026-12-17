@@ -263,8 +263,12 @@
   if (!Array.isArray(channels) || channels.length === 0) {
     if (Array.isArray(legacyChannels) && legacyChannels.length) {
       channels = legacyChannels;
-      await writeStoredChannels(channels);
-      localStorage.removeItem("flavio-tv-channels");
+      try {
+        await writeStoredChannels(channels);
+        localStorage.removeItem("flavio-tv-channels");
+      } catch (error) {
+        console.warn("FLÁVIO TV: migração do catálogo legado adiada; a cópia original foi preservada.", error);
+      }
     } else if (!Array.isArray(channels)) {
       channels = [];
     }

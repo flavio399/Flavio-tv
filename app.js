@@ -3274,7 +3274,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     return profiles[selected];
   }
 
-  function playChannel(channel, sourceIndex = 0, isFallback = false, triedChannelIds = [], allowChannelFallback = false, triedSourceIndexes = []) {
+  function playChannel(channel, sourceIndex = 0, isFallback = false, triedChannelIds = [], allowChannelFallback = false, triedSourceIndexes = [], retryOriginChannel = null, allowFirstSourceRetry = true) {
     if (sourceIndex === 0 && !isFallback) {
       playbackSession++;
       if (playbackTotalTimer) clearTimeout(playbackTotalTimer);
@@ -3482,6 +3482,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
               item.id !== channel.id &&
               !isAdultChannel(item) &&
               !tried.has(item.id) &&
+              sameList(item) &&
               /\bGLOBO\b/i.test(String(item.name || "") + " " + String(item.group || ""))
             )
           : isTelecineAction(channel)
@@ -3502,7 +3503,19 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
             els.status.textContent="Telecine Action indisponível; procurando outra qualidade...";
             els.message.textContent=channel.name+" falhou. Tentando "+nextChannel.name+" ("+(nextChannel.group || "mesma emissora") +").";
           }
-          setTimeout(()=>{if(attempt===playbackAttempt)playChannel(nextChannel,0,true,[...tried],isGloboChannel);},500);
+          const originChannel = retryOriginChannel || channel;
+          setTimeout(()=>{if(attempt===playbackAttempt)playChannel(nextChannel,0,true,[...tried],isGloboChannel,[],originChannel,allowFirstSourceRetry);},500);
+        } else if (isGloboChannel && allowFirstSourceRetry) {
+          // Depois de testar todas as afiliadas/cidades encontradas, faz uma
+          // única última tentativa na primeira fonte do canal originalmente escolhido.
+          const originChannel = retryOriginChannel || channel;
+          els.status.textContent = "Cidades verificadas; retornando à primeira fonte...";
+          els.message.textContent = "As alternativas não iniciaram. Fazendo uma última tentativa na fonte inicial de " + (originChannel.name || "Globo") + ".";
+          setTimeout(() => {
+            if (attempt === playbackAttempt) {
+              playChannel(originChannel,0,true,[...tried],false,[],originChannel,false);
+            }
+          },500);
         } else {
           if (playbackTotalTimer) { clearTimeout(playbackTotalTimer); playbackTotalTimer = null; }
           hidePlayerLoading();

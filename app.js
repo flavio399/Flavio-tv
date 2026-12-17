@@ -3476,7 +3476,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     };
     const scheduleTsStallRecovery = () => {
       clearTsStallTimer();
-      if (!/\\.ts($|[?#])/i.test(url) || !mpegtsPlayer || !playbackStarted || els.player.paused) return;
+      if (!/\.ts($|[?#])/i.test(url) || !mpegtsPlayer || !playbackStarted || els.player.paused) return;
       playbackTsStallTimer = setTimeout(() => {
         if (attempt !== playbackAttempt || playbackFallbackTriggered || !playbackStarted || els.player.paused || !mpegtsPlayer) return;
         const currentTime = Number(els.player.currentTime) || 0;
@@ -3513,7 +3513,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       }, 20000);
     };
     els.player.ontimeupdate = () => {
-      if (attempt !== playbackAttempt || playbackFallbackTriggered || !/\\.ts($|[?#])/i.test(url)) return;
+      if (attempt !== playbackAttempt || playbackFallbackTriggered || !/\.ts($|[?#])/i.test(url)) return;
       const currentTime = Number(els.player.currentTime) || 0;
       if (currentTime > playbackTsLastTime + 0.25) {
         playbackTsLastTime = currentTime;
@@ -3527,7 +3527,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       clearStallTimer();
       playbackStallAttempts = 0;
       playbackStarted = true;
-      if (/\\.ts($|[?#])/i.test(url)) {
+      if (/\.ts($|[?#])/i.test(url)) {
         playbackTsLastTime = Number(els.player.currentTime) || 0;
         scheduleTsStallRecovery();
       }

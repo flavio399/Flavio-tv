@@ -257,16 +257,21 @@
     : Promise.reject(new Error("Camada de armazenamento não carregada"));
   let channels;
   try { channels = await readStoredChannels(); } catch (_) { channels = null; }
-  // Um array vazio no IndexedDB não deve bloquear a recuperação do catálogo antigo.
-  // Isso evita iniciar a página sem canais quando a cópia localStorage ainda existe.
+  // Migra o catálogo legado para IndexedDB e só remove a cópia antiga
+  // depois de confirmar que o catálogo está gravado no banco novo.
+  const legacyChannels = load("flavio-tv-channels", null);
   if (!Array.isArray(channels) || channels.length === 0) {
-    const legacyChannels = load("flavio-tv-channels", []);
     if (Array.isArray(legacyChannels) && legacyChannels.length) {
       channels = legacyChannels;
-      writeStoredChannels(channels).catch(() => {});
+      await writeStoredChannels(channels);
+      localStorage.removeItem("flavio-tv-channels");
     } else if (!Array.isArray(channels)) {
       channels = [];
     }
+  } else if (Array.isArray(legacyChannels)) {
+    // O IndexedDB já contém o catálogo atual; a cópia localStorage é redundante
+    // e pode consumir a cota de 5 MiB do Web Storage.
+    localStorage.removeItem("flavio-tv-channels");
   }
   let quarantinedChannels = load("flavio-tv-quarantine", []);
   let favorites = new Set(load("flavio-tv-favorites", []));
@@ -4947,9 +4952,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:base64ToBytes(envelope.iv)},key,base64ToBytes(envelope.ciphertext));
     return JSON.parse(new TextDecoder().decode(plain));
   }
-  function collectSyncPayload() {
+  async function collectSyncPayload() {
     const data={};
     syncStoredKeys.forEach(key=>{const value=localStorage.getItem(key);if(value!==null)data[key]=value;});
+    // O catálogo principal fica no IndexedDB, não no localStorage.
+    data.__flavio_tv_indexeddb_channels = JSON.stringify(channels);
     return {format:"flavio-tv-sync-v1",created_at:new Date().toISOString(),data};
   }
   async function uploadSync() {
@@ -4958,7 +4965,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     try {
       const token=await getSyncAccessToken();
       syncMessage("Criptografando seus dados...");
-      const payload=await encryptSyncPayload(collectSyncPayload(),pass);
+      const payload=await encryptSyncPayload(await collectSyncPayload(),pass);
       const query=SYNC_SUPABASE_URL+"/rest/v1/flavio_tv_sync?select=id,user_id,updated_at";
       const headers={...syncHeaders(token),"Prefer":"return=representation"};
       const lookup=await fetch(query+"&user_id=eq."+encodeURIComponent(syncSession.user.id),{headers:syncHeaders(token)});
@@ -4988,8 +4995,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       syncMessage("Descriptografando backup...");
       const restored=await decryptSyncPayload(rows[0].payload,pass);
       if(restored.format!=="flavio-tv-sync-v1"||!restored.data) throw new Error("O conteúdo do backup não é válido.");
+      const indexedDbChannels = restored.data.__flavio_tv_indexeddb_channels;
       syncStoredKeys.forEach(key=>localStorage.removeItem(key));
-      Object.entries(restored.data).forEach(([key,value])=>{if(syncStoredKeys.includes(key)&&typeof value==="string")localStorage.setItem(key,value);});
+      Object.entries(restored.data).forEach(([key,value])=>{if(syncStoredKeys.includes(key)&&key!=="flavio-tv-channels"&&typeof value==="string")localStorage.setItem(key,value);});
+      if (typeof indexedDbChannels === "string") {
+        const parsedChannels = JSON.parse(indexedDbChannels);
+        if (!Array.isArray(parsedChannels)) throw new Error("O catálogo do backup não é válido.");
+        await writeStoredChannels(parsedChannels);
+      } else if (typeof restored.data["flavio-tv-channels"] === "string") {
+        // Compatibilidade com backups antigos, que guardavam canais no localStorage.
+        localStorage.setItem("flavio-tv-channels", restored.data["flavio-tv-channels"]);
+      }
       syncMessage("Backup restaurado. Atualizando o FLÁVIO TV...");
       location.reload();
     } catch(error) {syncMessage(error.name==="OperationError"?"Senha de criptografia incorreta ou backup danificado.":(error.message||"Não foi possível baixar o backup."),true);}

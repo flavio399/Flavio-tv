@@ -3539,7 +3539,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           scheduleTsStallRecovery();
           return;
         }
-        if (playbackTsStallAttempts >= 3) {
+        if (playbackTsStallAttempts >= 1) {
           playbackDiagnostic = "A transmissão MPEG-TS ficou sem avançar após três tentativas de recuperação.";
           console.warn("[FLÁVIO TV] MPEG-TS sem progresso; avançando para a próxima fonte.", { channel: channel.name, sourceIndex: sourceIndex + 1 });
           failOver();
@@ -3563,7 +3563,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         }
         playbackTsLastTime = Number(els.player.currentTime) || currentTime;
         scheduleTsStallRecovery();
-      }, 10000);
+      }, 7000);
     };
     els.player.ontimeupdate = () => {
       if (attempt !== playbackAttempt || playbackFallbackTriggered || (!/\.ts($|[?#])/i.test(url) && !tryingUnknownTs)) return;

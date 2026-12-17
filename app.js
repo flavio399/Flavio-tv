@@ -3442,9 +3442,23 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         els.message.textContent="A fonte "+(sourceIndex+1)+" falhou. Testando a fonte "+(nextSourceIndex+1)+" de "+sources.length+".";
         setTimeout(()=>{if(attempt===playbackAttempt)playChannel(channel,nextSourceIndex,true,[...tried],allowChannelFallback,[...attemptedSourceIndexes]);},500);
       } else {
-        // Para canais Globo, a troca automática fica restrita a outras entradas Globo
-        // da playlist. Não misturar afiliadas com outras emissoras nem canais adultos.
+        // A Globo continua com seu fallback próprio, limitado a afiliadas Globo.
         const isGloboChannel = /\bGLOBO\b/i.test(String(channel.name || "") + " " + String(channel.group || ""));
+        // Na lista EDER, as cinco variantes do Telecine Action aparecem como
+        // entradas separadas. Agrupamos somente esse canal, sem misturar emissoras.
+        const isTelecineAction = item => {
+          const name = String(item.name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+          const group = String(item.group || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+          const tvgId = String(item.tvgId || "").toLowerCase();
+          return (/TELECINE\s+ACTION|TC\s+ACTION/.test(name) &&
+            (group === "TELECINE" || group.includes("CANAL 4 K"))) ||
+            tvgId === "telecineaction.br" || tvgId === "br#telecine-action-hd";
+        };
+        const sameList = (item) => {
+          const currentIds = (channel.listIds || [channel.listId]).filter(Boolean).map(String);
+          const itemIds = (item.listIds || [item.listId]).filter(Boolean).map(String);
+          return !currentIds.length || !itemIds.length || currentIds.some(id => itemIds.includes(id));
+        };
         const candidates = isGloboChannel
           ? channels.filter(item =>
               item.id !== channel.id &&
@@ -3452,16 +3466,26 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
               !tried.has(item.id) &&
               /\bGLOBO\b/i.test(String(item.name || "") + " " + String(item.group || ""))
             )
-          : [];
+          : isTelecineAction(channel)
+            ? channels.filter(item =>
+                item.id !== channel.id &&
+                !isAdultChannel(item) &&
+                !tried.has(item.id) &&
+                sameList(item) &&
+                isTelecineAction(item)
+              )
+            : [];
         if (candidates.length) {
-          // Primeiro tenta outra opção do mesmo grupo; depois, outras cidades/afiliadas Globo.
-          const sameGroup = candidates.filter(item => String(item.group || "").toLowerCase() === String(channel.group || "").toLowerCase());
-          const orderedCandidates = [...sameGroup, ...candidates.filter(item => !sameGroup.some(same => same.id === item.id))];
           const currentIndex = channels.findIndex(item => item.id === channel.id);
-          const nextChannel = orderedCandidates.find(item => channels.findIndex(entry => entry.id === item.id) > currentIndex) || orderedCandidates[0];
-          els.status.textContent="Globo indisponível; procurando outra cidade...";
-          els.message.textContent=channel.name+" falhou. Tentando "+nextChannel.name+" ("+(nextChannel.group || "outra cidade") +").";
-          setTimeout(()=>{if(attempt===playbackAttempt)playChannel(nextChannel,0,true,[...tried],true);},500);
+          const nextChannel = candidates.find(item => channels.findIndex(entry => entry.id === item.id) > currentIndex) || candidates[0];
+          if (isGloboChannel) {
+            els.status.textContent="Globo indisponível; procurando outra cidade...";
+            els.message.textContent=channel.name+" falhou. Tentando "+nextChannel.name+" ("+(nextChannel.group || "outra cidade") +").";
+          } else {
+            els.status.textContent="Telecine Action indisponível; procurando outra qualidade...";
+            els.message.textContent=channel.name+" falhou. Tentando "+nextChannel.name+" ("+(nextChannel.group || "mesma emissora") +").";
+          }
+          setTimeout(()=>{if(attempt===playbackAttempt)playChannel(nextChannel,0,true,[...tried],isGloboChannel);},500);
         } else {
           if (playbackTotalTimer) { clearTimeout(playbackTotalTimer); playbackTotalTimer = null; }
           hidePlayerLoading();

@@ -3442,13 +3442,26 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         els.message.textContent="A fonte "+(sourceIndex+1)+" falhou. Testando a fonte "+(nextSourceIndex+1)+" de "+sources.length+".";
         setTimeout(()=>{if(attempt===playbackAttempt)playChannel(channel,nextSourceIndex,true,[...tried],allowChannelFallback,[...attemptedSourceIndexes]);},500);
       } else {
-        const candidates = allowChannelFallback ? channels.filter(item => !isAdultChannel(item) && !tried.has(item.id)) : [];
+        // Para canais Globo, a troca automática fica restrita a outras entradas Globo
+        // da playlist. Não misturar afiliadas com outras emissoras nem canais adultos.
+        const isGloboChannel = /\\bGLOBO\\b/i.test(String(channel.name || "") + " " + String(channel.group || ""));
+        const candidates = allowChannelFallback && isGloboChannel
+          ? channels.filter(item =>
+              item.id !== channel.id &&
+              !isAdultChannel(item) &&
+              !tried.has(item.id) &&
+              /\\bGLOBO\\b/i.test(String(item.name || "") + " " + String(item.group || ""))
+            )
+          : [];
         if (candidates.length) {
+          // Primeiro tenta outra opção do mesmo grupo; depois, outras cidades/afiliadas Globo.
+          const sameGroup = candidates.filter(item => String(item.group || "").toLowerCase() === String(channel.group || "").toLowerCase());
+          const orderedCandidates = [...sameGroup, ...candidates.filter(item => !sameGroup.some(same => same.id === item.id))];
           const currentIndex = channels.findIndex(item => item.id === channel.id);
-          const nextChannel = channels.slice(currentIndex + 1).find(item => candidates.some(candidate => candidate.id === item.id)) || candidates[0];
-          els.status.textContent="Canal indisponível; tentando outro...";
-          els.message.textContent=channel.name+" não iniciou. Testando "+nextChannel.name+".";
-          setTimeout(()=>{if(attempt===playbackAttempt)playChannel(nextChannel,0,true,[...tried]);},500);
+          const nextChannel = orderedCandidates.find(item => channels.findIndex(entry => entry.id === item.id) > currentIndex) || orderedCandidates[0];
+          els.status.textContent="Globo indisponível; procurando outra cidade...";
+          els.message.textContent=channel.name+" falhou. Tentando "+nextChannel.name+" ("+(nextChannel.group || "outra cidade") +").";
+          setTimeout(()=>{if(attempt===playbackAttempt)playChannel(nextChannel,0,true,[...tried],true);},500);
         } else {
           if (playbackTotalTimer) { clearTimeout(playbackTotalTimer); playbackTotalTimer = null; }
           hidePlayerLoading();

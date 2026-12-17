@@ -23,7 +23,7 @@
             const match = line.match(new RegExp(key + '="([^"]*)"', "i"));
             return match ? match[1] : "";
           };
-          meta = {name:name || "Canal sem nome", logo:attr("tvg-logo"), tvgId:attr("tvg-id"), group:attr("group-title") || "Outros"};
+          meta = {name:name || attr("tvg-name") || "Canal sem nome", tvgName:attr("tvg-name"), logo:attr("tvg-logo"), tvgId:attr("tvg-id"), group:attr("group-title") || "Outros"};
         } else if (!line.startsWith("#") && meta) {
           found.push({id:listId+"-"+safeId(line+"|"+meta.name), listId, name:meta.name, logo:meta.logo, tvgId:meta.tvgId || "", group:meta.group, url:line, sources:[{url:line,listId,listName}]});
           meta = null;
@@ -55,7 +55,7 @@
           const match = line.match(new RegExp(key + '="([^"]*)"', "i"));
           return match ? match[1] : "";
         };
-        meta = {name:name || "Canal sem nome", logo:attr("tvg-logo"), tvgId:attr("tvg-id"), group:attr("group-title") || "Outros"};
+        meta = {name:name || attr("tvg-name") || "Canal sem nome", tvgName:attr("tvg-name"), logo:attr("tvg-logo"), tvgId:attr("tvg-id"), group:attr("group-title") || "Outros"};
       } else if (!line.startsWith("#") && meta) {
         found.push({id:listId+"-"+safeId(line+"|"+meta.name), listId, name:meta.name, logo:meta.logo, tvgId:meta.tvgId || "", group:meta.group, url:line, sources:[{url:line,listId,listName}]});
         meta = null;
@@ -101,7 +101,7 @@
           const match = line.match(new RegExp(key + '="([^"]*)"','i'));
           return match ? match[1] : "";
         };
-        meta = {name:name || "Canal sem nome", logo:attr("tvg-logo"), tvgId:attr("tvg-id"), group:attr("group-title") || "Outros"};
+        meta = {name:name || attr("tvg-name") || "Canal sem nome", tvgName:attr("tvg-name"), logo:attr("tvg-logo"), tvgId:attr("tvg-id"), group:attr("group-title") || "Outros"};
       } else if (!line.startsWith("#") && meta) {
         found.push({id:listId+"-"+safeId(line+"|"+meta.name), listId, name:meta.name, logo:meta.logo, group:meta.group, url:line, sources:[{url:line,listId,listName}]});
         meta = null;

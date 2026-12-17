@@ -319,6 +319,9 @@
   let playbackSession = 0;
   let playbackStallTimer = null;
   let playbackStallAttempts = 0;
+  let playbackTsStallTimer = null;
+  let playbackTsLastTime = 0;
+  let playbackTsStallAttempts = 0;
   let favoriteOnly = false;
   let channelMode = "all";
   let saimoMovieItems = [];
@@ -1138,35 +1141,33 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       shelf = document.createElement("section");
       shelf.id = "vod-featured-shelf";
       shelf.className = "vod-featured-shelf";
-      shelf.innerHTML = '<div class="vod-featured-heading"><h3></h3><span>Ver todos ↓</span></div><div id="vod-featured-cards" class="vod-featured-cards"></div>';
+      shelf.innerHTML = '<div class="vod-featured-heading"><h3></h3></div><div id="vod-featured-cards" class="vod-featured-cards"></div>';
     }
     playerWrap.insertAdjacentElement("afterend", shelf);
     const heading = shelf.querySelector("h3");
-    if (heading) heading.textContent = kind === "series" ? "Séries importadas" : "Filmes importados";
+    if (heading) heading.textContent = kind === "series" ? "Destaques de séries" : "Destaques de filmes";
     const target = $("vod-featured-cards");
     if (!target) return;
     target.replaceChildren();
-    (items || []).slice(0, 8).forEach(item => {
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = "vod-featured-card";
-      card.title = item.title;
-      const poster = document.createElement("img");
-      poster.alt = "Capa de " + item.title;
-      poster.loading = "lazy";
-      poster.decoding = "async";
-      poster.src = item.posterUrl || "";
-      poster.onerror = () => { poster.removeAttribute("src"); poster.classList.add("poster-missing"); };
-      const caption = document.createElement("span");
-      caption.textContent = item.title + (item.year ? " (" + item.year + ")" : "");
-      card.append(poster, caption);
-      card.addEventListener("click", () => kind === "series" ? openSaimoSeries(item) : openSaimoMovie(item));
-      target.append(card);
+    const featured = (items || []).filter(item => item.posterUrl).slice(0, 6);
+    featured.forEach(item => {
+      const banner = document.createElement("div");
+      banner.className = "vod-featured-banner";
+      const image = document.createElement("img");
+      image.alt = "";
+      image.loading = "lazy";
+      image.decoding = "async";
+      image.src = item.posterUrl;
+      image.onerror = () => banner.remove();
+      banner.append(image);
+      target.append(banner);
     });
-    if (!(items || []).length) {
+    if (!featured.length) {
       const empty = document.createElement("p");
       empty.className = "muted small";
-      empty.textContent = "As capas dos filmes importados aparecerão aqui.";
+      empty.textContent = kind === "series"
+        ? "Os banners das séries aparecerão aqui quando houver capas disponíveis."
+        : "Os banners dos filmes aparecerão aqui quando houver capas disponíveis.";
       target.append(empty);
     }
   }
@@ -1438,9 +1439,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (adultUnlocked ? !isAdultChannel(c) : isAdultChannel(c)) return false;
       const searchable = (c.name || "") + " " + (c.group || "");
       const isLive = !c.contentType || c.contentType === "live";
+      const importedSeriesEpisode = isImportedSeriesEpisode(c);
       const typeMatch = channelMode === "movie" ? c.contentType === "movie"
-        : channelMode === "series" ? c.contentType === "series"
-        : channelMode === "live" || channelMode === "radio" || channelMode === "events" ? isLive : true;
+        : channelMode === "series" ? c.contentType === "series" || importedSeriesEpisode
+        : channelMode === "live" || channelMode === "radio" || channelMode === "events" ? isLive && !importedSeriesEpisode : true;
       const modeMatch = channelMode === "radio" ? radioPattern.test(searchable)
         : channelMode === "events" ? eventPattern.test(searchable) : true;
       return typeMatch && modeMatch && (!languageFilter || c.language === languageFilter) &&
@@ -2071,8 +2073,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     dialog.showModal();
   }
   function parseImportedEpisode(channel) {
-    const match=String(channel.name||"").trim().match(/^(.*?)\s*[-–—:]\s*(?:T|S)(\d{1,2})\s*E(\d{1,3})\b/i);
-    return match && match[1].trim() ? {seriesName:match[1].trim(),season:Number(match[2]),episode:Number(match[3])} : null;
+    // Algumas listas repetem o título em tvg-name; outras só o colocam após a vírgula.
+    // Testa os dois campos para não perder episódios quando o título visível vier vazio ou diferente.
+    const candidates = [channel?.name, channel?.tvgName].filter(value => typeof value === "string" && value.trim());
+    for (const value of candidates) {
+      const match = value.trim().match(/^(.*?)\s*(?:[-–—:]\s*|\s+)(?:T|S)(\d{1,2})\s*E(\d{1,3})\b/i);
+      if (match && match[1].trim()) return {seriesName:match[1].trim(),season:Number(match[2]),episode:Number(match[3])};
+    }
+    return null;
+  }
+  function isImportedSeriesEpisode(channel) {
+    return channel?.contentType !== "movie" && !!parseImportedEpisode(channel);
   }
   function buildImportedSeriesGroups(items) {
     const groups=new Map();
@@ -3221,6 +3232,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     // Encerra completamente a transmissão anterior antes de iniciar outro canal.
     if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
     if (playbackStallTimer) { clearTimeout(playbackStallTimer); playbackStallTimer = null; }
+    if (playbackTsStallTimer) { clearTimeout(playbackTsStallTimer); playbackTsStallTimer = null; }
+    playbackTsLastTime = 0;
+    playbackTsStallAttempts = 0;
     playbackStallAttempts = 0;
     els.player.pause();
     els.player.onerror = null;
@@ -3246,6 +3260,20 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     });
     localStorage.setItem("flaviotv_recentes", JSON.stringify(recentes.slice(0, 6)));
   }
+  function getHlsBufferConfig() {
+    const profiles = {
+      low: { maxBufferLength: 10, maxMaxBufferLength: 20, backBufferLength: 8 },
+      medium: { maxBufferLength: 30, maxMaxBufferLength: 60, backBufferLength: 15 },
+      high: { maxBufferLength: 30, maxMaxBufferLength: 60, backBufferLength: 10 }
+    };
+    let selected = "medium";
+    try {
+      const saved = localStorage.getItem("flavio-tv-hls-buffer");
+      if (saved && Object.prototype.hasOwnProperty.call(profiles, saved)) selected = saved;
+    } catch (_) {}
+    return profiles[selected];
+  }
+
   function playChannel(channel, sourceIndex = 0, isFallback = false, triedChannelIds = [], allowChannelFallback = false, triedSourceIndexes = []) {
     if (sourceIndex === 0 && !isFallback) {
       playbackSession++;
@@ -3256,6 +3284,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         playbackAttempt++;
         if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
         if (playbackStallTimer) { clearTimeout(playbackStallTimer); playbackStallTimer = null; }
+        if (playbackTsStallTimer) { clearTimeout(playbackTsStallTimer); playbackTsStallTimer = null; }
         playbackFallbackTriggered = true;
         stopCurrentPlayback();
         hidePlayerLoading();
@@ -3297,6 +3326,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.message.textContent="Fonte "+(sourceIndex+1)+" de "+sources.length+": "+(source.listName||"Transmissão");
     const url=source.url;
     let tryingTsAsHls = false;
+    let tryingUnknownTs = false;
     let triedOriginalTs = false;
     const originalTsUrl = url;
     const startOriginalTs = () => {
@@ -3306,22 +3336,103 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (hls) { try { hls.destroy(); } catch (_) {} hls = null; }
       if (mpegtsPlayer) { try { mpegtsPlayer.destroy(); } catch (_) {} mpegtsPlayer = null; }
       els.player.onerror = () => failOver();
-      els.status.textContent = "Tentando transmissão TS original...";
-      els.message.textContent = "A versão HLS não iniciou. Voltando à fonte original."; 
+      els.status.textContent = tryingUnknownTs ? "Testando formato MPEG-TS..." : "Tentando transmissão TS original...";
+      els.message.textContent = tryingUnknownTs ? "A fonte não informou o formato no endereço. Testando o decodificador MPEG-TS." : "A versão HLS não iniciou. Voltando à fonte original."; 
       showPlayerLoading("Tentando fonte TS original...");
       if (playbackTimer) clearTimeout(playbackTimer);
       playbackTimer = setTimeout(() => { if (attempt === playbackAttempt && !playbackStarted) failOver(); }, 45000);
       // Reproduzir a fonte TS original diretamente; o proxy é opcional e
       // não deve interceptar automaticamente canais que já funcionavam. 
       const tsPlaybackUrl = originalTsUrl;
+      let tsCompletionHandled = false;
+      let tsCompletionRecoveries = 0;
+      // Algumas origens ao vivo encerram uma conexão HTTP sem encerrar o canal.
+      // Antes de abandonar a fonte, reconstruir uma vez a sessão MPEG-TS na mesma URL.
+      const handleTsCompletion = (reason) => {
+        if (attempt !== playbackAttempt || playbackFallbackTriggered || tsCompletionHandled) return;
+        const isTelecineActionStream = /TELECINE\s+ACTION|TC\s+ACTION/i.test(
+          String(channel.name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        );
+        // No Telecine Action, LOADING_COMPLETE já indica que a fonte encerrou.
+        // Evitar reconectar à mesma URL: avançar logo para a próxima qualidade.
+        if (isTelecineActionStream) {
+          tsCompletionHandled = true;
+          playbackDiagnostic = "A transmissão MPEG-TS do Telecine Action encerrou (" + reason + ").";
+          console.warn("[FLÁVIO TV] Telecine Action encerrou o fluxo; avançando sem repetir a mesma fonte.", {
+            reason, channel: channel.name, sourceIndex: sourceIndex + 1
+          });
+          failOver();
+          return;
+        }
+        if (mpegtsPlayer && tsCompletionRecoveries < 1) {
+          tsCompletionRecoveries++;
+          playbackDiagnostic = "A conexão MPEG-TS foi encerrada; tentando reconectar à mesma fonte.";
+          console.warn("[FLÁVIO TV] MPEG-TS encerrou a conexão; reconstruindo uma vez a sessão na mesma fonte.", {
+            reason, channel: channel.name, sourceIndex: sourceIndex + 1
+          });
+          els.status.textContent = "Reconectando à mesma transmissão...";
+          els.message.textContent = "A conexão foi interrompida. Tentando retomar o canal sem trocar de fonte.";
+          try {
+            mpegtsPlayer.pause();
+            mpegtsPlayer.unload();
+            mpegtsPlayer.load();
+            mpegtsPlayer.play().catch(error => {
+              if (attempt === playbackAttempt && !playbackFallbackTriggered) {
+                console.warn("[FLÁVIO TV] Reconexão MPEG-TS não iniciou:", error?.message || error);
+              }
+            });
+            playbackTsLastTime = Number(els.player.currentTime) || 0;
+            playbackTsStallAttempts = 0;
+            return;
+          } catch (error) {
+            console.warn("[FLÁVIO TV] Falha ao reconstruir sessão MPEG-TS:", error?.message || error);
+          }
+        }
+        tsCompletionHandled = true;
+        playbackDiagnostic = "A transmissão MPEG-TS foi encerrada (" + reason + ").";
+        console.warn("[FLÁVIO TV] Fluxo MPEG-TS encerrou novamente; tentando fonte alternativa.", {
+          reason, channel: channel.name, sourceIndex: sourceIndex + 1
+        });
+        failOver();
+      };
+      els.player.onended = () => handleTsCompletion("evento ended do vídeo");
       if (window.mpegts && window.mpegts.isSupported()) {
-        mpegtsPlayer = window.mpegts.createPlayer({type:"mpegts",url:tsPlaybackUrl,isLive:true},{enableWorker:true,lazyLoad:false,liveBufferLatencyChasing:true,liveBufferLatencyMaxLatency:8,liveBufferLatencyMinRemain:2});
+        mpegtsPlayer = window.mpegts.createPlayer(
+          { type: "mpegts", url: tsPlaybackUrl, isLive: true },
+          {
+            enableWorker: true,
+            // Perfil de estabilidade inspirado no buffering do VLC: aceitar mais reserva
+            // para absorver oscilações da rede, em vez de perseguir latência mínima.
+            enableStashBuffer: true,
+            stashInitialSize: 1024 * 1024,
+            lazyLoad: false,
+            liveBufferLatencyChasing: true,
+            liveBufferLatencyMaxLatency: 30,
+            liveBufferLatencyMinRemain: 10
+          }
+        );
         mpegtsPlayer.on(window.mpegts.Events.ERROR, (errorType, errorDetail) => {
           if (attempt === playbackAttempt) {
             playbackDiagnostic = "Falha no fluxo TS (" + String(errorDetail || errorType || "erro desconhecido").slice(0, 90) + ").";
+            console.error("[FLÁVIO TV] Erro MPEG-TS:", { errorType, errorDetail });
             failOver();
           }
         });
+        if (window.mpegts.Events.LOADING_COMPLETE) {
+          mpegtsPlayer.on(window.mpegts.Events.LOADING_COMPLETE, () => {
+            handleTsCompletion("LOADING_COMPLETE do mpegts.js");
+          });
+        }
+        if (window.mpegts.Events.MEDIA_INFO) {
+          mpegtsPlayer.on(window.mpegts.Events.MEDIA_INFO, (mediaInfo) => {
+            if (attempt !== playbackAttempt) return;
+            console.info("[FLÁVIO TV] Informações do fluxo MPEG-TS:", {
+              videoCodec: mediaInfo?.videoCodec || null,
+              audioCodec: mediaInfo?.audioCodec || null,
+              duration: mediaInfo?.duration ?? null
+            });
+          });
+        }
         mpegtsPlayer.attachMediaElement(els.player);
         mpegtsPlayer.load();
         mpegtsPlayer.play().catch(error => { if (!handlePlaybackStartError(error) && attempt === playbackAttempt) els.status.textContent = "Fluxo TS conectado; aguardando dados de vídeo..."; });
@@ -3337,6 +3448,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       playbackFallbackTriggered = true;
       showPlayerLoading("Fonte sem sinal. Procurando alternativa...");
       if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
+      if (playbackTsStallTimer) { clearTimeout(playbackTsStallTimer); playbackTsStallTimer = null; }
       const nextSourceIndex = Array.from({length:sources.length},(_,offset)=>(sourceIndex+offset+1)%sources.length)
         .find(index=>!attemptedSourceIndexes.has(index));
       if(nextSourceIndex !== undefined){
@@ -3344,13 +3456,49 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         els.message.textContent="A fonte "+(sourceIndex+1)+" falhou. Testando a fonte "+(nextSourceIndex+1)+" de "+sources.length+".";
         setTimeout(()=>{if(attempt===playbackAttempt)playChannel(channel,nextSourceIndex,true,[...tried],allowChannelFallback,[...attemptedSourceIndexes]);},500);
       } else {
-        const candidates = allowChannelFallback ? channels.filter(item => !isAdultChannel(item) && !tried.has(item.id)) : [];
+        // A Globo continua com seu fallback próprio, limitado a afiliadas Globo.
+        const isGloboChannel = /\bGLOBO\b/i.test(String(channel.name || "") + " " + String(channel.group || ""));
+        // Na lista EDER, as cinco variantes do Telecine Action aparecem como
+        // entradas separadas. Agrupamos somente esse canal, sem misturar emissoras.
+        const isTelecineAction = item => {
+          const name = String(item.name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+          const group = String(item.group || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+          const tvgId = String(item.tvgId || "").toLowerCase();
+          return (/TELECINE\s+ACTION|TC\s+ACTION/.test(name) &&
+            (group === "TELECINE" || group.includes("CANAL 4 K"))) ||
+            tvgId === "telecineaction.br" || tvgId === "br#telecine-action-hd";
+        };
+        const sameList = (item) => {
+          const currentIds = (channel.listIds || [channel.listId]).filter(Boolean).map(String);
+          const itemIds = (item.listIds || [item.listId]).filter(Boolean).map(String);
+          return !currentIds.length || !itemIds.length || currentIds.some(id => itemIds.includes(id));
+        };
+        const candidates = isGloboChannel
+          ? channels.filter(item =>
+              item.id !== channel.id &&
+              !isAdultChannel(item) &&
+              !tried.has(item.id) &&
+              /\bGLOBO\b/i.test(String(item.name || "") + " " + String(item.group || ""))
+            )
+          : isTelecineAction(channel)
+            ? channels.filter(item =>
+                item.id !== channel.id &&
+                !isAdultChannel(item) &&
+                !tried.has(item.id) &&
+                isTelecineAction(item)
+              )
+            : [];
         if (candidates.length) {
           const currentIndex = channels.findIndex(item => item.id === channel.id);
-          const nextChannel = channels.slice(currentIndex + 1).find(item => candidates.some(candidate => candidate.id === item.id)) || candidates[0];
-          els.status.textContent="Canal indisponível; tentando outro...";
-          els.message.textContent=channel.name+" não iniciou. Testando "+nextChannel.name+".";
-          setTimeout(()=>{if(attempt===playbackAttempt)playChannel(nextChannel,0,true,[...tried]);},500);
+          const nextChannel = candidates.find(item => channels.findIndex(entry => entry.id === item.id) > currentIndex) || candidates[0];
+          if (isGloboChannel) {
+            els.status.textContent="Globo indisponível; procurando outra cidade...";
+            els.message.textContent=channel.name+" falhou. Tentando "+nextChannel.name+" ("+(nextChannel.group || "outra cidade") +").";
+          } else {
+            els.status.textContent="Telecine Action indisponível; procurando outra qualidade...";
+            els.message.textContent=channel.name+" falhou. Tentando "+nextChannel.name+" ("+(nextChannel.group || "mesma emissora") +").";
+          }
+          setTimeout(()=>{if(attempt===playbackAttempt)playChannel(nextChannel,0,true,[...tried],isGloboChannel);},500);
         } else {
           if (playbackTotalTimer) { clearTimeout(playbackTotalTimer); playbackTotalTimer = null; }
           hidePlayerLoading();
@@ -3360,24 +3508,125 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         }
       }
     };
-    els.player.onerror=()=>failOver();
+    els.player.onerror=()=>{if(!startUnknownTsFallback())failOver();};
+    const startUnknownTsFallback = () => {
+      // Só testar MPEG-TS em endereços HTTP sem extensão de mídia conhecida.
+      // URLs HLS, DASH, TS e arquivos de vídeo/áudio mantêm o fluxo atual.
+      const knownMediaExtension = /\.(?:m3u8|mpd|ts|m4s|mp4|m4v|mov|webm|mkv|avi|flv|mp3|aac|ogg|wav)(?:$|[?#])/i.test(url);
+      if (attempt !== playbackAttempt || playbackStarted || triedOriginalTs || tryingUnknownTs ||
+          knownMediaExtension || !/^https?:\/\//i.test(url) ||
+          !window.mpegts?.isSupported?.()) return false;
+      tryingUnknownTs = true;
+      if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
+      console.info("[FLÁVIO TV] URL sem extensão conhecida; testando MPEG-TS após falha do player nativo.", {
+        channel: channel.name, sourceIndex: sourceIndex + 1
+      });
+      return startOriginalTs();
+    };
+    let playbackLastProgressTime = 0;
     const clearStallTimer = () => {
       if (playbackStallTimer) { clearTimeout(playbackStallTimer); playbackStallTimer = null; }
     };
     const scheduleStallRecovery = () => {
       clearStallTimer();
       playbackStallTimer = setTimeout(() => {
-        if (attempt !== playbackAttempt || playbackFallbackTriggered || !playbackStarted) return;
-        if (els.player.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA && !els.player.paused) return;
-        if (playbackStallAttempts < 3 && hls && !hls.destroyed) {
+        if (attempt !== playbackAttempt || playbackFallbackTriggered || !playbackStarted || mpegtsPlayer) return;
+        if (els.player.paused) return;
+        const currentPosition = Number(els.player.currentTime) || 0;
+        // Detecta congelamentos silenciosos mesmo quando waiting/stalled não são disparados.
+        if (currentPosition > playbackLastProgressTime + 0.25) {
+          playbackLastProgressTime = currentPosition;
+          playbackStallAttempts = 0;
+          scheduleStallRecovery();
+          return;
+        }
+        if (playbackStallAttempts < 1) {
           playbackStallAttempts++;
-          els.status.textContent = "Recuperando transmissão (" + playbackStallAttempts + "/3)...";
-          try { hls.startLoad(-1); } catch (_) {}
+          els.status.textContent = "Recuperando transmissão automaticamente...";
+          if (hls && !hls.destroyed) {
+            const livePosition = Number(hls.liveSyncPosition);
+            const canSeekToLive = Number.isFinite(livePosition) && livePosition > currentPosition + 2;
+            if (canSeekToLive) {
+              try { els.player.currentTime = Math.max(0, livePosition - 1); }
+              catch (error) { console.warn("[FLÁVIO TV] Não foi possível avançar ao vivo:", error?.message || error); }
+            }
+            try { hls.startLoad(-1); }
+            catch (error) { console.warn("[FLÁVIO TV] Falha ao reiniciar HLS:", error?.message || error); }
+          } else if (!mpegtsPlayer) {
+            // Fontes diretas/nativas também precisam de recuperação; não dependem
+            // dos eventos waiting/stalled, que podem não ocorrer em alguns provedores.
+            try {
+              els.player.load();
+              const resume = els.player.play();
+              if (resume?.catch) resume.catch(error => console.warn("[FLÁVIO TV] Retomada nativa aguardando interação:", error?.message || error));
+            } catch (error) {
+              console.warn("[FLÁVIO TV] Falha na retomada nativa:", error?.message || error);
+            }
+          }
+          playbackLastProgressTime = Number(els.player.currentTime) || currentPosition;
           scheduleStallRecovery();
         } else {
+          console.warn("[FLÁVIO TV] Watchdog: a fonte não retomou; procurando alternativa.", {
+            channel: channel.name, sourceIndex: sourceIndex + 1
+          });
           failOver();
         }
-      }, 25000);
+      }, 10000);
+    };
+    const clearTsStallTimer = () => {
+      if (playbackTsStallTimer) { clearTimeout(playbackTsStallTimer); playbackTsStallTimer = null; }
+    };
+    const scheduleTsStallRecovery = () => {
+      clearTsStallTimer();
+      if ((!/\.ts($|[?#])/i.test(url) && !tryingUnknownTs) || !mpegtsPlayer || !playbackStarted || els.player.paused) return;
+      playbackTsStallTimer = setTimeout(() => {
+        if (attempt !== playbackAttempt || playbackFallbackTriggered || !playbackStarted || els.player.paused || !mpegtsPlayer) return;
+        const currentTime = Number(els.player.currentTime) || 0;
+        if (currentTime > playbackTsLastTime + 0.25) {
+          playbackTsLastTime = currentTime;
+          playbackTsStallAttempts = 0;
+          scheduleTsStallRecovery();
+          return;
+        }
+        if (playbackTsStallAttempts >= 0) {
+          playbackDiagnostic = "A transmissão MPEG-TS ficou sem avançar; abandonando esta fonte.";
+          console.warn("[FLÁVIO TV] MPEG-TS sem progresso; avançando para a próxima fonte.", { channel: channel.name, sourceIndex: sourceIndex + 1 });
+          failOver();
+          return;
+        }
+        playbackTsStallAttempts++;
+        els.status.textContent = "Recuperando transmissão TS (" + playbackTsStallAttempts + "/3)...";
+        console.warn("[FLÁVIO TV] Tentativa de recuperação MPEG-TS por falta de progresso.", {
+          attempt: playbackTsStallAttempts, channel: channel.name, currentTime
+        });
+        try {
+          mpegtsPlayer.unload();
+          mpegtsPlayer.load();
+          mpegtsPlayer.play().catch(error => {
+            if (attempt === playbackAttempt && !playbackFallbackTriggered) {
+              console.warn("[FLÁVIO TV] Reprodução TS não retomou após recuperação:", error?.message || error);
+            }
+          });
+        } catch (error) {
+          console.warn("[FLÁVIO TV] Falha ao reiniciar fluxo MPEG-TS:", error?.message || error);
+        }
+        playbackTsLastTime = Number(els.player.currentTime) || currentTime;
+        scheduleTsStallRecovery();
+      }, 7000);
+    };
+    els.player.ontimeupdate = () => {
+      if (attempt !== playbackAttempt || playbackFallbackTriggered) return;
+      const currentTime = Number(els.player.currentTime) || 0;
+      if (currentTime > playbackLastProgressTime + 0.25) {
+        playbackLastProgressTime = currentTime;
+        playbackStallAttempts = 0;
+        if (!mpegtsPlayer) scheduleStallRecovery();
+      }
+      if ((/\.ts($|[?#])/i.test(url) || tryingUnknownTs) && currentTime > playbackTsLastTime + 0.25) {
+        playbackTsLastTime = currentTime;
+        playbackTsStallAttempts = 0;
+        scheduleTsStallRecovery();
+      }
     };
     els.player.onplaying=()=>{
       if(attempt!==playbackAttempt)return;
@@ -3385,6 +3634,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       clearStallTimer();
       playbackStallAttempts = 0;
       playbackStarted = true;
+      playbackLastProgressTime = Number(els.player.currentTime) || 0;
+      if (hls && !hls.destroyed) scheduleStallRecovery();
+      if (/\.ts($|[?#])/i.test(url) || tryingUnknownTs) {
+        playbackTsLastTime = Number(els.player.currentTime) || 0;
+        scheduleTsStallRecovery();
+      }
       if (playbackTotalTimer) { clearTimeout(playbackTotalTimer); playbackTotalTimer = null; }
       hidePlayerLoading();
       els.status.textContent="Reproduzindo";
@@ -3393,15 +3648,23 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.player.onwaiting=()=>{
       if(attempt===playbackAttempt && !playbackFallbackTriggered) {
         els.status.textContent="Carregando transmissão...";
-        if (playbackStarted) scheduleStallRecovery();
+        if (playbackStarted) {
+          scheduleStallRecovery();
+          scheduleTsStallRecovery();
+        }
       }
     };
     els.player.onstalled=()=>{
-      if(attempt===playbackAttempt && playbackStarted && !playbackFallbackTriggered) scheduleStallRecovery();
+      if(attempt===playbackAttempt && playbackStarted && !playbackFallbackTriggered) {
+        scheduleStallRecovery();
+        scheduleTsStallRecovery();
+      }
     };
     // Evita deixar o player preso indefinidamente numa fonte que não inicia.
     playbackTimer=setTimeout(()=>{
-      if(attempt===playbackAttempt && !playbackStarted) failOver();
+      if(attempt===playbackAttempt && !playbackStarted) {
+        if (!startUnknownTsFallback()) failOver();
+      }
     },45000);
     if(/\.mpd($|[?#])/i.test(url)&&window.dashjs){
       dash=dashjs.MediaPlayer().create();
@@ -3420,12 +3683,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         enableWorker:true,
         // Prioriza estabilidade em redes variáveis, aceitando alguns segundos extras de latência.
         lowLatencyMode:false,
-        liveSyncDurationCount:4,
-        liveMaxLatencyDurationCount:10,
-        // Mantém o buffer mais enxuto para reduzir erros de SourceBuffer em transmissões ao vivo.
-        maxBufferLength:20,
-        maxMaxBufferLength:40,
-        backBufferLength:15,
+        liveSyncDurationCount:5,
+        liveMaxLatencyDurationCount:12,
+        // Perfil escolhido em Administração. A alteração vale a partir da próxima reprodução.
+        ...getHlsBufferConfig(),
         appendErrorMaxRetry:8,
         maxBufferHole:0.5,
         startLevel:-1,
@@ -3515,11 +3776,112 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       els.player.src=url;
       els.player.play().then(()=>{
         // O status "Reproduzindo" só é confirmado pelo evento onplaying.
-      }).catch(()=>{if(attempt===playbackAttempt)failOver();});
+      }).catch(()=>{if(attempt===playbackAttempt && !startUnknownTsFallback())failOver();});
     }
   }
   function updateSourceButton(){    const button=$("switch-source"), channel=channels.find(item=>item.id===currentChannelId), total=channel?.sources?.length||1;
     button.hidden=total<2; button.textContent="Fonte "+(currentSourceIndex+1)+"/"+total+" · Trocar"; $("fs-source").hidden=total<2; $("fs-source").textContent="Fonte "+(currentSourceIndex+1)+"/"+total+" · Trocar";  }
+
+  // Teste comparativo de fontes ao vivo: mede início de reprodução sem alterar as listas.
+  const sourceTestButton = document.createElement("button");
+  sourceTestButton.type = "button";
+  sourceTestButton.id = "test-live-sources";
+  sourceTestButton.className = "button button-outline";
+  sourceTestButton.textContent = "⚡ Testar opções";
+  sourceTestButton.style.marginInlineStart = "8px";
+  $("switch-source")?.insertAdjacentElement("afterend", sourceTestButton);
+  const sourceTestResults = load("flavio-tv-live-source-tests", {});
+  let sourceTestRunning = false;
+  function sourceTestKey(channel) {
+    return String(channel.id || channel.name || "canal");
+  }
+  function probeLiveSource(source, timeoutMs = 7000) {
+    return new Promise(resolve => {
+      const video = document.createElement("video");
+      video.muted = true;
+      video.playsInline = true;
+      video.preload = "auto";
+      video.setAttribute("aria-hidden", "true");
+      Object.assign(video.style, {position:"fixed",width:"2px",height:"2px",opacity:"0",left:"-10px",top:"-10px",pointerEvents:"none"});
+      document.body.append(video);
+      let probeHls = null, probeDash = null, probeTs = null, finished = false;
+      const startedAt = performance.now();
+      const finish = (ok, reason) => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        try { probeHls?.destroy(); } catch (_) {}
+        try { probeDash?.reset(); } catch (_) {}
+        try { probeTs?.destroy(); } catch (_) {}
+        video.pause(); video.removeAttribute("src"); video.load(); video.remove();
+        resolve({ok, ms:ok ? Math.round(performance.now()-startedAt) : null, reason:reason || (ok ? "Reprodução iniciada" : "Não iniciou")});
+      };
+      const timer = setTimeout(() => finish(false, "Tempo de teste esgotado"), timeoutMs);
+      video.addEventListener("playing", () => finish(true, "Reprodução iniciada"), {once:true});
+      video.addEventListener("error", () => finish(false, "Erro de mídia ou acesso à fonte"), {once:true});
+      const url = String(source?.url || "");
+      try {
+        if (/\.m3u8($|[?#])/i.test(url) && window.Hls?.isSupported()) {
+          probeHls = new Hls({enableWorker:true,lowLatencyMode:false});
+          probeHls.on(Hls.Events.ERROR, (_event,data) => { if (data?.fatal) finish(false, "Falha HLS ("+(data.details || "erro")+")"); });
+          probeHls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => finish(false, "Navegador não iniciou a prévia")));
+          probeHls.loadSource(url); probeHls.attachMedia(video);
+        } else if (/\.mpd($|[?#])/i.test(url) && window.dashjs) {
+          probeDash = dashjs.MediaPlayer().create();
+          probeDash.on(dashjs.MediaPlayer.events.ERROR, () => finish(false, "Falha DASH"));
+          probeDash.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED, () => video.play().catch(() => finish(false, "Não iniciou")));
+          probeDash.initialize(video,url,true);
+        } else if (/\.ts($|[?#])/i.test(url) && window.mpegts?.isSupported?.()) {
+          probeTs = window.mpegts.createPlayer({type:"mpegts",url,isLive:true},{enableWorker:true,lazyLoad:false});
+          probeTs.on(window.mpegts.Events.ERROR, () => finish(false, "Falha MPEG-TS"));
+          probeTs.attachMediaElement(video); probeTs.load(); probeTs.play().catch(() => {});
+        } else {
+          video.src = url;
+          video.play().catch(() => {});
+        }
+      } catch (_) { finish(false, "Não foi possível testar esta fonte"); }
+    });
+  }
+  async function testCurrentChannelSources() {
+    const channel = channels.find(item => String(item.id) === String(currentChannelId));
+    const sources = channel?.sources?.length ? channel.sources : (channel?.url ? [{url:channel.url,listName:"Fonte principal"}] : []);
+    if (!channel || sources.length < 2 || sourceTestRunning) return;
+    sourceTestRunning = true;
+    sourceTestButton.disabled = true;
+    const originalText = sourceTestButton.textContent;
+    const results = [];
+    const limit = Math.min(sources.length, 8);
+    els.status.textContent = "Testando alternativas...";
+    els.message.textContent = "Comparando até "+limit+" fontes. As listas originais serão preservadas.";
+    try {
+      for (let index=0; index<limit; index++) {
+        sourceTestButton.textContent = "Testando "+(index+1)+"/"+limit;
+        const result = await probeLiveSource(sources[index]);
+        results.push({...result,index,listName:sources[index].listName || ("Fonte "+(index+1))});
+      }
+      const ranked = results.filter(item=>item.ok).sort((a,b)=>a.ms-b.ms);
+      const key = sourceTestKey(channel);
+      sourceTestResults[key] = {testedAt:new Date().toISOString(),results};
+      try { localStorage.setItem("flavio-tv-live-source-tests",JSON.stringify(sourceTestResults)); } catch (_) {}
+      if (ranked.length) {
+        const best = ranked[0];
+        els.status.textContent = "Melhor opção identificada";
+        els.message.textContent = best.listName+" iniciou em "+(best.ms/1000).toFixed(1)+" s. Resultado preliminar; estabilidade prolongada ainda precisa ser observada.";
+        if (best.index !== currentSourceIndex) {
+          playChannel(channel,best.index);
+        }
+      } else {
+        els.status.textContent = "Nenhuma opção iniciou no teste";
+        els.message.textContent = "As fontes foram preservadas. Falha de teste não prova que o endereço esteja permanentemente indisponível.";
+      }
+      updateSourceButton();
+    } finally {
+      sourceTestButton.disabled = false;
+      sourceTestButton.textContent = originalText;
+      sourceTestRunning = false;
+    }
+  }
+  sourceTestButton.addEventListener("click",testCurrentChannelSources);
   $("switch-source").addEventListener("click",()=>{
     const channel=channels.find(item=>item.id===currentChannelId);
     if(channel?.sources?.length>1)playChannel(channel,(currentSourceIndex+1)%channel.sources.length);
@@ -3544,6 +3906,36 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   });
   els.player.addEventListener("enterpictureinpicture", () => { pipButton.textContent = "⧉ Voltar do flutuante"; });
   els.player.addEventListener("leavepictureinpicture", () => { pipButton.textContent = "⧉ Tela flutuante"; });
+  function syncLivePlayerOverlay() {
+    const channel = channels.find(item => item.id === currentChannelId);
+    const name = $("overlay-channel-name");
+    const status = $("overlay-channel-status");
+    const play = $("overlay-play");
+    const mute = $("overlay-mute");
+    const source = $("overlay-source");
+    if (name) name.textContent = channel?.name || els.title.textContent || "Selecione um canal";
+    if (status) status.textContent = els.status.textContent || "Ao vivo";
+    if (play) {
+      const paused = els.player.paused;
+      play.textContent = paused ? "▶" : "Ⅱ";
+      play.setAttribute("aria-label", paused ? "Reproduzir" : "Pausar");
+      play.title = paused ? "Reproduzir" : "Pausar";
+    }
+    if (mute) {
+      mute.textContent = (els.player.muted || els.player.volume === 0) ? "🔇" : "🔊";
+      mute.setAttribute("aria-label", (els.player.muted || els.player.volume === 0) ? "Ativar som" : "Silenciar");
+    }
+    if (source) {
+      const total = channel?.sources?.length || 1;
+      source.hidden = total < 2;
+      source.textContent = total > 1 ? "Fonte " + (currentSourceIndex + 1) + "/" + total : "Fonte";
+    }
+    const volume = $("overlay-volume");
+    if (volume && document.activeElement !== volume) volume.value = String(els.player.muted ? 0 : els.player.volume);
+    const previous = $("overlay-previous"), next = $("overlay-next");
+    if (previous) previous.disabled = $("previous-channel").disabled;
+    if (next) next.disabled = $("next-channel").disabled;
+  }
   function updateChannelNavigation() {
     // Navegação anterior/próximo e guia de canais pertencem somente ao Ao Vivo.
     const vodMode = channelMode === "movie" || channelMode === "series";
@@ -3557,6 +3949,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     next.disabled = index < 0 || index >= list.length - 1;
     position.textContent = index < 0 ? "Nenhum canal selecionado" : (index + 1) + " de " + list.length;
     updateSourceButton();
+    syncLivePlayerOverlay();
   }
   $("previous-channel").addEventListener("click", () => {
     const list = navigationChannels.length ? navigationChannels : channels;
@@ -3568,6 +3961,28 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const index = list.findIndex(channel => channel.id === currentChannelId);
     if (index >= 0 && index < list.length - 1) playChannel(list[index + 1]);
   });
+  // Controles sobrepostos do player: reutilizam os comandos já existentes.
+  $("overlay-previous").addEventListener("click", () => $("previous-channel").click());
+  $("overlay-next").addEventListener("click", () => $("next-channel").click());
+  $("overlay-source").addEventListener("click", () => $("switch-source").click());
+  $("overlay-fullscreen").addEventListener("click", () => $("fullscreen-open").click());
+  $("overlay-play").addEventListener("click", () => {
+    if (els.player.paused) els.player.play().catch(() => { els.message.textContent = "Não foi possível iniciar a reprodução deste canal."; });
+    else els.player.pause();
+  });
+  $("overlay-mute").addEventListener("click", () => {
+    els.player.muted = !els.player.muted;
+    syncLivePlayerOverlay();
+  });
+  $("overlay-volume").addEventListener("input", event => {
+    els.player.volume = Number(event.target.value);
+    els.player.muted = els.player.volume === 0;
+    syncLivePlayerOverlay();
+  });
+  ["play","pause","volumechange","playing","waiting","loadedmetadata","ended"].forEach(eventName => {
+    els.player.addEventListener(eventName, syncLivePlayerOverlay);
+  });
+  syncLivePlayerOverlay();
   let fullscreenControlsTimer = null;
   const isPlayerFullscreen = () => document.fullscreenElement === playerWrap || playerWrap.matches(":fullscreen") || playerWrap.matches(":-webkit-full-screen");
   const showFullscreenControls = () => {
@@ -4836,7 +5251,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       return;
     }
     const editing = active && (active.matches("input,textarea,select") || active.isContentEditable);
-    if (editing && key !== "Escape" && key !== "Backspace") return;
+    if (editing && key !== "Escape") return; // Backspace deve editar o campo, nunca acionar voltar página.
     if (key === "ArrowUp" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowRight") {
       if (active?.tagName === "VIDEO") return;
       event.preventDefault();
@@ -4863,6 +5278,28 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (homeButton) homeButton.focus();
     }
   });
+
+  const hlsBufferProfile = $("hls-buffer-profile");
+  const hlsBufferHelp = $("hls-buffer-help");
+  const hlsBufferDescriptions = {
+    low: "Baixo: até 20 segundos de buffer futuro, com 8 segundos anteriores. Prioriza menor uso de memória.",
+    medium: "Médio: até 40 segundos de buffer futuro, com 15 segundos anteriores. Recomendado para começar.",
+    high: "Grande: até 60 segundos de buffer futuro, com 10 segundos anteriores. Pode consumir mais memória."
+  };
+  if (hlsBufferProfile) {
+    let savedBuffer = "medium";
+    try {
+      const storedBuffer = localStorage.getItem("flavio-tv-hls-buffer");
+      if (storedBuffer && Object.prototype.hasOwnProperty.call(hlsBufferDescriptions, storedBuffer)) savedBuffer = storedBuffer;
+    } catch (_) {}
+    hlsBufferProfile.value = savedBuffer;
+    if (hlsBufferHelp) hlsBufferHelp.textContent = hlsBufferDescriptions[savedBuffer];
+    hlsBufferProfile.addEventListener("change", () => {
+      const selected = Object.prototype.hasOwnProperty.call(hlsBufferDescriptions, hlsBufferProfile.value) ? hlsBufferProfile.value : "medium";
+      try { localStorage.setItem("flavio-tv-hls-buffer", selected); } catch (_) {}
+      if (hlsBufferHelp) hlsBufferHelp.textContent = hlsBufferDescriptions[selected] + " A mudança será aplicada ao próximo canal iniciado.";
+    });
+  }
 
   $("save-tmdb-key").addEventListener("click",()=>{
     const key=tmdbKey.value.trim();

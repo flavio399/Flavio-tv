@@ -3345,13 +3345,38 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       // não deve interceptar automaticamente canais que já funcionavam. 
       const tsPlaybackUrl = originalTsUrl;
       let tsCompletionHandled = false;
-      // Em transmissões ao vivo, o fim do carregamento ou do elemento de mídia
-      // é inesperado: registrar o motivo e avançar para outra fonte uma única vez.
+      let tsCompletionRecoveries = 0;
+      // Algumas origens ao vivo encerram uma conexão HTTP sem encerrar o canal.
+      // Antes de abandonar a fonte, reconstruir uma vez a sessão MPEG-TS na mesma URL.
       const handleTsCompletion = (reason) => {
         if (attempt !== playbackAttempt || playbackFallbackTriggered || tsCompletionHandled) return;
+        if (mpegtsPlayer && tsCompletionRecoveries < 1) {
+          tsCompletionRecoveries++;
+          playbackDiagnostic = "A conexão MPEG-TS foi encerrada; tentando reconectar à mesma fonte.";
+          console.warn("[FLÁVIO TV] MPEG-TS encerrou a conexão; reconstruindo uma vez a sessão na mesma fonte.", {
+            reason, channel: channel.name, sourceIndex: sourceIndex + 1
+          });
+          els.status.textContent = "Reconectando à mesma transmissão...";
+          els.message.textContent = "A conexão foi interrompida. Tentando retomar o canal sem trocar de fonte.";
+          try {
+            mpegtsPlayer.pause();
+            mpegtsPlayer.unload();
+            mpegtsPlayer.load();
+            mpegtsPlayer.play().catch(error => {
+              if (attempt === playbackAttempt && !playbackFallbackTriggered) {
+                console.warn("[FLÁVIO TV] Reconexão MPEG-TS não iniciou:", error?.message || error);
+              }
+            });
+            playbackTsLastTime = Number(els.player.currentTime) || 0;
+            playbackTsStallAttempts = 0;
+            return;
+          } catch (error) {
+            console.warn("[FLÁVIO TV] Falha ao reconstruir sessão MPEG-TS:", error?.message || error);
+          }
+        }
         tsCompletionHandled = true;
         playbackDiagnostic = "A transmissão MPEG-TS foi encerrada (" + reason + ").";
-        console.warn("[FLÁVIO TV] Fluxo MPEG-TS encerrado; tentando recuperação/fonte alternativa.", {
+        console.warn("[FLÁVIO TV] Fluxo MPEG-TS encerrou novamente; tentando fonte alternativa.", {
           reason, channel: channel.name, sourceIndex: sourceIndex + 1
         });
         failOver();

@@ -319,6 +319,9 @@
   let playbackSession = 0;
   let playbackStallTimer = null;
   let playbackStallAttempts = 0;
+  let playbackTsStallTimer = null;
+  let playbackTsLastTime = 0;
+  let playbackTsStallAttempts = 0;
   let favoriteOnly = false;
   let channelMode = "all";
   let saimoMovieItems = [];
@@ -3229,6 +3232,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     // Encerra completamente a transmissão anterior antes de iniciar outro canal.
     if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
     if (playbackStallTimer) { clearTimeout(playbackStallTimer); playbackStallTimer = null; }
+    if (playbackTsStallTimer) { clearTimeout(playbackTsStallTimer); playbackTsStallTimer = null; }
+    playbackTsLastTime = 0;
+    playbackTsStallAttempts = 0;
     playbackStallAttempts = 0;
     els.player.pause();
     els.player.onerror = null;
@@ -3278,6 +3284,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         playbackAttempt++;
         if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
         if (playbackStallTimer) { clearTimeout(playbackStallTimer); playbackStallTimer = null; }
+        if (playbackTsStallTimer) { clearTimeout(playbackTsStallTimer); playbackTsStallTimer = null; }
         playbackFallbackTriggered = true;
         stopCurrentPlayback();
         hidePlayerLoading();
@@ -3401,6 +3408,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       playbackFallbackTriggered = true;
       showPlayerLoading("Fonte sem sinal. Procurando alternativa...");
       if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
+      if (playbackTsStallTimer) { clearTimeout(playbackTsStallTimer); playbackTsStallTimer = null; }
       const nextSourceIndex = Array.from({length:sources.length},(_,offset)=>(sourceIndex+offset+1)%sources.length)
         .find(index=>!attemptedSourceIndexes.has(index));
       if(nextSourceIndex !== undefined){
@@ -3463,12 +3471,66 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         }
       }, 25000);
     };
+    const clearTsStallTimer = () => {
+      if (playbackTsStallTimer) { clearTimeout(playbackTsStallTimer); playbackTsStallTimer = null; }
+    };
+    const scheduleTsStallRecovery = () => {
+      clearTsStallTimer();
+      if (!/\\.ts($|[?#])/i.test(url) || !mpegtsPlayer || !playbackStarted || els.player.paused) return;
+      playbackTsStallTimer = setTimeout(() => {
+        if (attempt !== playbackAttempt || playbackFallbackTriggered || !playbackStarted || els.player.paused || !mpegtsPlayer) return;
+        const currentTime = Number(els.player.currentTime) || 0;
+        if (currentTime > playbackTsLastTime + 0.25) {
+          playbackTsLastTime = currentTime;
+          playbackTsStallAttempts = 0;
+          scheduleTsStallRecovery();
+          return;
+        }
+        if (playbackTsStallAttempts >= 3) {
+          playbackDiagnostic = "A transmissão MPEG-TS ficou sem avançar após três tentativas de recuperação.";
+          console.warn("[FLÁVIO TV] MPEG-TS sem progresso; avançando para a próxima fonte.", { channel: channel.name, sourceIndex: sourceIndex + 1 });
+          failOver();
+          return;
+        }
+        playbackTsStallAttempts++;
+        els.status.textContent = "Recuperando transmissão TS (" + playbackTsStallAttempts + "/3)...";
+        console.warn("[FLÁVIO TV] Tentativa de recuperação MPEG-TS por falta de progresso.", {
+          attempt: playbackTsStallAttempts, channel: channel.name, currentTime
+        });
+        try {
+          mpegtsPlayer.unload();
+          mpegtsPlayer.load();
+          mpegtsPlayer.play().catch(error => {
+            if (attempt === playbackAttempt && !playbackFallbackTriggered) {
+              console.warn("[FLÁVIO TV] Reprodução TS não retomou após recuperação:", error?.message || error);
+            }
+          });
+        } catch (error) {
+          console.warn("[FLÁVIO TV] Falha ao reiniciar fluxo MPEG-TS:", error?.message || error);
+        }
+        playbackTsLastTime = Number(els.player.currentTime) || currentTime;
+        scheduleTsStallRecovery();
+      }, 20000);
+    };
+    els.player.ontimeupdate = () => {
+      if (attempt !== playbackAttempt || playbackFallbackTriggered || !/\\.ts($|[?#])/i.test(url)) return;
+      const currentTime = Number(els.player.currentTime) || 0;
+      if (currentTime > playbackTsLastTime + 0.25) {
+        playbackTsLastTime = currentTime;
+        playbackTsStallAttempts = 0;
+        scheduleTsStallRecovery();
+      }
+    };
     els.player.onplaying=()=>{
       if(attempt!==playbackAttempt)return;
       if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
       clearStallTimer();
       playbackStallAttempts = 0;
       playbackStarted = true;
+      if (/\\.ts($|[?#])/i.test(url)) {
+        playbackTsLastTime = Number(els.player.currentTime) || 0;
+        scheduleTsStallRecovery();
+      }
       if (playbackTotalTimer) { clearTimeout(playbackTotalTimer); playbackTotalTimer = null; }
       hidePlayerLoading();
       els.status.textContent="Reproduzindo";
@@ -3477,11 +3539,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.player.onwaiting=()=>{
       if(attempt===playbackAttempt && !playbackFallbackTriggered) {
         els.status.textContent="Carregando transmissão...";
-        if (playbackStarted) scheduleStallRecovery();
+        if (playbackStarted) {
+          scheduleStallRecovery();
+          scheduleTsStallRecovery();
+        }
       }
     };
     els.player.onstalled=()=>{
-      if(attempt===playbackAttempt && playbackStarted && !playbackFallbackTriggered) scheduleStallRecovery();
+      if(attempt===playbackAttempt && playbackStarted && !playbackFallbackTriggered) {
+        scheduleStallRecovery();
+        scheduleTsStallRecovery();
+      }
     };
     // Evita deixar o player preso indefinidamente numa fonte que não inicia.
     playbackTimer=setTimeout(()=>{

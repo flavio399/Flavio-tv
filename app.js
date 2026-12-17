@@ -3444,13 +3444,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       } else {
         // Para canais Globo, a troca automática fica restrita a outras entradas Globo
         // da playlist. Não misturar afiliadas com outras emissoras nem canais adultos.
-        const isGloboChannel = /\\bGLOBO\\b/i.test(String(channel.name || "") + " " + String(channel.group || ""));
+        const isGloboChannel = /\bGLOBO\b/i.test(String(channel.name || "") + " " + String(channel.group || ""));
         const candidates = allowChannelFallback && isGloboChannel
           ? channels.filter(item =>
               item.id !== channel.id &&
               !isAdultChannel(item) &&
               !tried.has(item.id) &&
-              /\\bGLOBO\\b/i.test(String(item.name || "") + " " + String(item.group || ""))
+              /\bGLOBO\b/i.test(String(item.name || "") + " " + String(item.group || ""))
             )
           : [];
         if (candidates.length) {

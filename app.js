@@ -3355,7 +3355,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         });
         failOver();
       };
-      els.player.onended = () => handleTsCompletion("evento ended do vídeo");
+      els.player.onended = () => {
+        // Alguns navegadores disparam ended junto ao fechamento da resposta.
+        // Aguarda brevemente e só então troca de fonte se o vídeo realmente terminou.
+        if (attempt !== playbackAttempt || playbackFallbackTriggered) return;
+        els.status.textContent = "A transmissão encerrou; verificando outra fonte...";
+        setTimeout(() => {
+          if (attempt === playbackAttempt && !playbackFallbackTriggered && els.player.ended) {
+            handleTsCompletion("evento ended do vídeo confirmado");
+          }
+        }, 2000);
+      };
       if (window.mpegts && window.mpegts.isSupported()) {
         mpegtsPlayer = window.mpegts.createPlayer(
           { type: "mpegts", url: tsPlaybackUrl, isLive: true },

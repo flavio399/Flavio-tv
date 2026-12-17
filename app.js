@@ -3350,7 +3350,20 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       };
       els.player.onended = () => handleTsCompletion("evento ended do vídeo");
       if (window.mpegts && window.mpegts.isSupported()) {
-        mpegtsPlayer = window.mpegts.createPlayer({type:"mpegts",url:tsPlaybackUrl,isLive:true},{enableWorker:true,lazyLoad:false,liveBufferLatencyChasing:true,liveBufferLatencyMaxLatency:8,liveBufferLatencyMinRemain:2});
+        mpegtsPlayer = window.mpegts.createPlayer(
+          { type: "mpegts", url: tsPlaybackUrl, isLive: true },
+          {
+            enableWorker: true,
+            // Perfil de estabilidade inspirado no buffering do VLC: aceitar mais reserva
+            // para absorver oscilações da rede, em vez de perseguir latência mínima.
+            enableStashBuffer: true,
+            stashInitialSize: 1024 * 1024,
+            lazyLoad: false,
+            liveBufferLatencyChasing: true,
+            liveBufferLatencyMaxLatency: 30,
+            liveBufferLatencyMinRemain: 10
+          }
+        );
         mpegtsPlayer.on(window.mpegts.Events.ERROR, (errorType, errorDetail) => {
           if (attempt === playbackAttempt) {
             playbackDiagnostic = "Falha no fluxo TS (" + String(errorDetail || errorType || "erro desconhecido").slice(0, 90) + ").";

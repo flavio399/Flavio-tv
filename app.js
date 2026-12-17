@@ -3601,7 +3601,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         const currentTime = Number(els.player.currentTime) || 0;
         if (currentTime > playbackTsLastTime + 0.25) {
           playbackTsLastTime = currentTime;
-          playbackTsStallAttempts = 0;
           scheduleTsStallRecovery();
           return;
         }
@@ -3641,7 +3640,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       }
       if ((/\.ts($|[?#])/i.test(url) || tryingUnknownTs) && currentTime > playbackTsLastTime + 0.25) {
         playbackTsLastTime = currentTime;
-        playbackTsStallAttempts = 0;
         scheduleTsStallRecovery();
       }
     };

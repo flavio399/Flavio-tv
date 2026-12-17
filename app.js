@@ -3274,7 +3274,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     return profiles[selected];
   }
 
-  function playChannel(channel, sourceIndex = 0, isFallback = false, triedChannelIds = [], allowChannelFallback = false, triedSourceIndexes = []) {
+  function playChannel(channel, sourceIndex = 0, isFallback = false, triedChannelIds = [], allowChannelFallback = false, triedSourceIndexes = [], retryOriginChannel = null, allowFirstSourceRetry = true) {
     if (sourceIndex === 0 && !isFallback) {
       playbackSession++;
       if (playbackTotalTimer) clearTimeout(playbackTotalTimer);
@@ -3284,7 +3284,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         playbackAttempt++;
         if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
         if (playbackStallTimer) { clearTimeout(playbackStallTimer); playbackStallTimer = null; }
-        if (playbackTsStallTimer) { clearTimeout(playbackTsStallTimer); playbackTsStallTimer = null; }
+        if (playbackTsStallTimer) { clearInterval(playbackTsStallTimer); playbackTsStallTimer = null; }
         playbackFallbackTriggered = true;
         stopCurrentPlayback();
         hidePlayerLoading();
@@ -3344,58 +3344,28 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       // Reproduzir a fonte TS original diretamente; o proxy é opcional e
       // não deve interceptar automaticamente canais que já funcionavam. 
       const tsPlaybackUrl = originalTsUrl;
-      let tsCompletionHandled = false;
-      let tsCompletionRecoveries = 0;
-      // Algumas origens ao vivo encerram uma conexão HTTP sem encerrar o canal.
-      // Antes de abandonar a fonte, reconstruir uma vez a sessão MPEG-TS na mesma URL.
+      // Em transmissão ao vivo, LOADING_COMPLETE/ended significa que a origem
+      // encerrou o fluxo. Não descarregar e recarregar a mesma sessão: isso pode
+      // reiniciar o relógio do vídeo e fazer o canal "voltar o tempo".
       const handleTsCompletion = (reason) => {
-        if (attempt !== playbackAttempt || playbackFallbackTriggered || tsCompletionHandled) return;
-        const isTelecineActionStream = /TELECINE\s+ACTION|TC\s+ACTION/i.test(
-          String(channel.name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-        );
-        // No Telecine Action, LOADING_COMPLETE já indica que a fonte encerrou.
-        // Evitar reconectar à mesma URL: avançar logo para a próxima qualidade.
-        if (isTelecineActionStream) {
-          tsCompletionHandled = true;
-          playbackDiagnostic = "A transmissão MPEG-TS do Telecine Action encerrou (" + reason + ").";
-          console.warn("[FLÁVIO TV] Telecine Action encerrou o fluxo; avançando sem repetir a mesma fonte.", {
-            reason, channel: channel.name, sourceIndex: sourceIndex + 1
-          });
-          failOver();
-          return;
-        }
-        if (mpegtsPlayer && tsCompletionRecoveries < 1) {
-          tsCompletionRecoveries++;
-          playbackDiagnostic = "A conexão MPEG-TS foi encerrada; tentando reconectar à mesma fonte.";
-          console.warn("[FLÁVIO TV] MPEG-TS encerrou a conexão; reconstruindo uma vez a sessão na mesma fonte.", {
-            reason, channel: channel.name, sourceIndex: sourceIndex + 1
-          });
-          els.status.textContent = "Reconectando à mesma transmissão...";
-          els.message.textContent = "A conexão foi interrompida. Tentando retomar o canal sem trocar de fonte.";
-          try {
-            mpegtsPlayer.pause();
-            mpegtsPlayer.unload();
-            mpegtsPlayer.load();
-            mpegtsPlayer.play().catch(error => {
-              if (attempt === playbackAttempt && !playbackFallbackTriggered) {
-                console.warn("[FLÁVIO TV] Reconexão MPEG-TS não iniciou:", error?.message || error);
-              }
-            });
-            playbackTsLastTime = Number(els.player.currentTime) || 0;
-            playbackTsStallAttempts = 0;
-            return;
-          } catch (error) {
-            console.warn("[FLÁVIO TV] Falha ao reconstruir sessão MPEG-TS:", error?.message || error);
-          }
-        }
-        tsCompletionHandled = true;
-        playbackDiagnostic = "A transmissão MPEG-TS foi encerrada (" + reason + ").";
-        console.warn("[FLÁVIO TV] Fluxo MPEG-TS encerrou novamente; tentando fonte alternativa.", {
+        if (attempt !== playbackAttempt || playbackFallbackTriggered) return;
+        playbackDiagnostic = "A transmissão MPEG-TS encerrou (" + reason + ").";
+        console.warn("[FLÁVIO TV] Fluxo MPEG-TS encerrado; tentando outra fonte do mesmo canal.", {
           reason, channel: channel.name, sourceIndex: sourceIndex + 1
         });
         failOver();
       };
-      els.player.onended = () => handleTsCompletion("evento ended do vídeo");
+      els.player.onended = () => {
+        // Alguns navegadores disparam ended junto ao fechamento da resposta.
+        // Aguarda brevemente e só então troca de fonte se o vídeo realmente terminou.
+        if (attempt !== playbackAttempt || playbackFallbackTriggered) return;
+        els.status.textContent = "A transmissão encerrou; verificando outra fonte...";
+        setTimeout(() => {
+          if (attempt === playbackAttempt && !playbackFallbackTriggered && els.player.ended) {
+            handleTsCompletion("evento ended do vídeo confirmado");
+          }
+        }, 2000);
+      };
       if (window.mpegts && window.mpegts.isSupported()) {
         mpegtsPlayer = window.mpegts.createPlayer(
           { type: "mpegts", url: tsPlaybackUrl, isLive: true },
@@ -3404,11 +3374,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
             // Perfil de estabilidade inspirado no buffering do VLC: aceitar mais reserva
             // para absorver oscilações da rede, em vez de perseguir latência mínima.
             enableStashBuffer: true,
-            stashInitialSize: 1024 * 1024,
+            // Buffer inicial maior para absorver pequenas oscilações da rede.
+            // O chasing fica desligado para não saltar a posição do vídeo ao vivo.
+            stashInitialSize: 2 * 1024 * 1024,
             lazyLoad: false,
-            liveBufferLatencyChasing: true,
-            liveBufferLatencyMaxLatency: 30,
-            liveBufferLatencyMinRemain: 10
+            liveBufferLatencyChasing: false
           }
         );
         mpegtsPlayer.on(window.mpegts.Events.ERROR, (errorType, errorDetail) => {
@@ -3420,7 +3390,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         });
         if (window.mpegts.Events.LOADING_COMPLETE) {
           mpegtsPlayer.on(window.mpegts.Events.LOADING_COMPLETE, () => {
-            handleTsCompletion("LOADING_COMPLETE do mpegts.js");
+            // LOADING_COMPLETE apenas informa que a resposta HTTP terminou.
+            // Em streams ao vivo, não é prova isolada de que o canal acabou:
+            // aguarda o watchdog de currentTime decidir se houve congelamento.
+            if (attempt !== playbackAttempt || playbackFallbackTriggered) return;
+            console.warn("[FLÁVIO TV] MPEG-TS recebeu LOADING_COMPLETE; aguardando confirmação pelo avanço do vídeo.", {
+              channel: channel.name, sourceIndex: sourceIndex + 1,
+              currentTime: Number(els.player.currentTime) || 0,
+              readyState: els.player.readyState
+            });
+            els.status.textContent = "Conexão encerrada; verificando continuidade do vídeo...";
+            els.message.textContent = "Aguardando até 15 segundos para confirmar se a imagem continua avançando.";
           });
         }
         if (window.mpegts.Events.MEDIA_INFO) {
@@ -3435,6 +3415,30 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         }
         mpegtsPlayer.attachMediaElement(els.player);
         mpegtsPlayer.load();
+        // Monitora o avanço real do relógio. Oscilações breves não reiniciam
+        // o player; após 15 s congelado, tenta outra fonte do mesmo canal.
+        let tsLastProgressTime = Number(els.player.currentTime) || 0;
+        let tsLastProgressAt = Date.now();
+        if (playbackTsStallTimer) clearInterval(playbackTsStallTimer);
+        playbackTsStallTimer = setInterval(() => {
+          if (attempt !== playbackAttempt || playbackFallbackTriggered || !mpegtsPlayer ||
+              els.player.paused || els.player.ended) return;
+          const currentTime = Number(els.player.currentTime) || 0;
+          if (currentTime > tsLastProgressTime + 0.2) {
+            tsLastProgressTime = currentTime;
+            tsLastProgressAt = Date.now();
+            return;
+          }
+          if (Date.now() - tsLastProgressAt < 35000) return;
+          clearInterval(playbackTsStallTimer);
+          playbackTsStallTimer = null;
+          playbackDiagnostic = "A transmissão MPEG-TS ficou 15 segundos sem avançar.";
+          els.status.textContent = "Transmissão congelada; procurando outra fonte...";
+          console.warn("[FLÁVIO TV] MPEG-TS sem avanço por 15 s; evitando reiniciar a mesma URL.", {
+            channel: channel.name, sourceIndex: sourceIndex + 1, currentTime
+          });
+          failOver();
+        }, 3000);
         mpegtsPlayer.play().catch(error => { if (!handlePlaybackStartError(error) && attempt === playbackAttempt) els.status.textContent = "Fluxo TS conectado; aguardando dados de vídeo..."; });
       } else {
         els.player.src = tsPlaybackUrl;
@@ -3448,7 +3452,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       playbackFallbackTriggered = true;
       showPlayerLoading("Fonte sem sinal. Procurando alternativa...");
       if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
-      if (playbackTsStallTimer) { clearTimeout(playbackTsStallTimer); playbackTsStallTimer = null; }
+      if (playbackTsStallTimer) { clearInterval(playbackTsStallTimer); playbackTsStallTimer = null; }
       const nextSourceIndex = Array.from({length:sources.length},(_,offset)=>(sourceIndex+offset+1)%sources.length)
         .find(index=>!attemptedSourceIndexes.has(index));
       if(nextSourceIndex !== undefined){
@@ -3478,6 +3482,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
               item.id !== channel.id &&
               !isAdultChannel(item) &&
               !tried.has(item.id) &&
+              sameList(item) &&
               /\bGLOBO\b/i.test(String(item.name || "") + " " + String(item.group || ""))
             )
           : isTelecineAction(channel)
@@ -3498,7 +3503,19 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
             els.status.textContent="Telecine Action indisponível; procurando outra qualidade...";
             els.message.textContent=channel.name+" falhou. Tentando "+nextChannel.name+" ("+(nextChannel.group || "mesma emissora") +").";
           }
-          setTimeout(()=>{if(attempt===playbackAttempt)playChannel(nextChannel,0,true,[...tried],isGloboChannel);},500);
+          const originChannel = retryOriginChannel || channel;
+          setTimeout(()=>{if(attempt===playbackAttempt)playChannel(nextChannel,0,true,[...tried],isGloboChannel,[],originChannel,allowFirstSourceRetry);},500);
+        } else if (isGloboChannel && allowFirstSourceRetry) {
+          // Depois de testar todas as afiliadas/cidades encontradas, faz uma
+          // única última tentativa na primeira fonte do canal originalmente escolhido.
+          const originChannel = retryOriginChannel || channel;
+          els.status.textContent = "Cidades verificadas; retornando à primeira fonte...";
+          els.message.textContent = "As alternativas não iniciaram. Fazendo uma última tentativa na fonte inicial de " + (originChannel.name || "Globo") + ".";
+          setTimeout(() => {
+            if (attempt === playbackAttempt) {
+              playChannel(originChannel,0,true,[...tried],false,[],originChannel,false);
+            }
+          },500);
         } else {
           if (playbackTotalTimer) { clearTimeout(playbackTotalTimer); playbackTotalTimer = null; }
           hidePlayerLoading();
@@ -3574,7 +3591,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       }, 10000);
     };
     const clearTsStallTimer = () => {
-      if (playbackTsStallTimer) { clearTimeout(playbackTsStallTimer); playbackTsStallTimer = null; }
+      if (playbackTsStallTimer) { clearInterval(playbackTsStallTimer); playbackTsStallTimer = null; }
     };
     const scheduleTsStallRecovery = () => {
       clearTsStallTimer();
@@ -3584,11 +3601,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         const currentTime = Number(els.player.currentTime) || 0;
         if (currentTime > playbackTsLastTime + 0.25) {
           playbackTsLastTime = currentTime;
-          playbackTsStallAttempts = 0;
           scheduleTsStallRecovery();
           return;
         }
-        if (playbackTsStallAttempts >= 0) {
+        if (playbackTsStallAttempts >= 3) {
           playbackDiagnostic = "A transmissão MPEG-TS ficou sem avançar; abandonando esta fonte.";
           console.warn("[FLÁVIO TV] MPEG-TS sem progresso; avançando para a próxima fonte.", { channel: channel.name, sourceIndex: sourceIndex + 1 });
           failOver();
@@ -3624,7 +3640,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       }
       if ((/\.ts($|[?#])/i.test(url) || tryingUnknownTs) && currentTime > playbackTsLastTime + 0.25) {
         playbackTsLastTime = currentTime;
-        playbackTsStallAttempts = 0;
         scheduleTsStallRecovery();
       }
     };

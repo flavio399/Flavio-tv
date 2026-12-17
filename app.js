@@ -3380,7 +3380,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         });
         if (window.mpegts.Events.LOADING_COMPLETE) {
           mpegtsPlayer.on(window.mpegts.Events.LOADING_COMPLETE, () => {
-            handleTsCompletion("LOADING_COMPLETE do mpegts.js");
+            // LOADING_COMPLETE apenas informa que a resposta HTTP terminou.
+            // Em streams ao vivo, não é prova isolada de que o canal acabou:
+            // aguarda o watchdog de currentTime decidir se houve congelamento.
+            if (attempt !== playbackAttempt || playbackFallbackTriggered) return;
+            console.warn("[FLÁVIO TV] MPEG-TS recebeu LOADING_COMPLETE; aguardando confirmação pelo avanço do vídeo.", {
+              channel: channel.name, sourceIndex: sourceIndex + 1,
+              currentTime: Number(els.player.currentTime) || 0,
+              readyState: els.player.readyState
+            });
+            els.status.textContent = "Conexão encerrada; verificando continuidade do vídeo...";
+            els.message.textContent = "Aguardando até 15 segundos para confirmar se a imagem continua avançando.";
           });
         }
         if (window.mpegts.Events.MEDIA_INFO) {

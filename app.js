@@ -3326,6 +3326,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.message.textContent="Fonte "+(sourceIndex+1)+" de "+sources.length+": "+(source.listName||"Transmissão");
     const url=source.url;
     let tryingTsAsHls = false;
+    let tryingUnknownTs = false;
     let triedOriginalTs = false;
     const originalTsUrl = url;
     const startOriginalTs = () => {
@@ -3335,8 +3336,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (hls) { try { hls.destroy(); } catch (_) {} hls = null; }
       if (mpegtsPlayer) { try { mpegtsPlayer.destroy(); } catch (_) {} mpegtsPlayer = null; }
       els.player.onerror = () => failOver();
-      els.status.textContent = "Tentando transmissão TS original...";
-      els.message.textContent = "A versão HLS não iniciou. Voltando à fonte original."; 
+      els.status.textContent = tryingUnknownTs ? "Testando formato MPEG-TS..." : "Tentando transmissão TS original...";
+      els.message.textContent = tryingUnknownTs ? "A fonte não informou o formato no endereço. Testando o decodificador MPEG-TS." : "A versão HLS não iniciou. Voltando à fonte original."; 
       showPlayerLoading("Tentando fonte TS original...");
       if (playbackTimer) clearTimeout(playbackTimer);
       playbackTimer = setTimeout(() => { if (attempt === playbackAttempt && !playbackStarted) failOver(); }, 45000);
@@ -3432,7 +3433,21 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         }
       }
     };
-    els.player.onerror=()=>failOver();
+    els.player.onerror=()=>{if(!startUnknownTsFallback())failOver();};
+    const startUnknownTsFallback = () => {
+      // Só testar MPEG-TS em endereços HTTP sem extensão de mídia conhecida.
+      // URLs HLS, DASH, TS e arquivos de vídeo/áudio mantêm o fluxo atual.
+      const knownMediaExtension = /\.(?:m3u8|mpd|ts|m4s|mp4|m4v|mov|webm|mkv|avi|flv|mp3|aac|ogg|wav)(?:$|[?#])/i.test(url);
+      if (attempt !== playbackAttempt || playbackStarted || triedOriginalTs || tryingUnknownTs ||
+          knownMediaExtension || !/^https?:\/\//i.test(url) ||
+          !window.mpegts?.isSupported?.()) return false;
+      tryingUnknownTs = true;
+      if (playbackTimer) { clearTimeout(playbackTimer); playbackTimer = null; }
+      console.info("[FLÁVIO TV] URL sem extensão conhecida; testando MPEG-TS após falha do player nativo.", {
+        channel: channel.name, sourceIndex: sourceIndex + 1
+      });
+      return startOriginalTs();
+    };
     const clearStallTimer = () => {
       if (playbackStallTimer) { clearTimeout(playbackStallTimer); playbackStallTimer = null; }
     };
@@ -3476,7 +3491,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     };
     const scheduleTsStallRecovery = () => {
       clearTsStallTimer();
-      if (!/\.ts($|[?#])/i.test(url) || !mpegtsPlayer || !playbackStarted || els.player.paused) return;
+      if ((!/\.ts($|[?#])/i.test(url) && !tryingUnknownTs) || !mpegtsPlayer || !playbackStarted || els.player.paused) return;
       playbackTsStallTimer = setTimeout(() => {
         if (attempt !== playbackAttempt || playbackFallbackTriggered || !playbackStarted || els.player.paused || !mpegtsPlayer) return;
         const currentTime = Number(els.player.currentTime) || 0;
@@ -3527,7 +3542,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       clearStallTimer();
       playbackStallAttempts = 0;
       playbackStarted = true;
-      if (/\.ts($|[?#])/i.test(url)) {
+      if (/\.ts($|[?#])/i.test(url) || tryingUnknownTs) {
         playbackTsLastTime = Number(els.player.currentTime) || 0;
         scheduleTsStallRecovery();
       }
@@ -3553,7 +3568,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     };
     // Evita deixar o player preso indefinidamente numa fonte que não inicia.
     playbackTimer=setTimeout(()=>{
-      if(attempt===playbackAttempt && !playbackStarted) failOver();
+      if(attempt===playbackAttempt && !playbackStarted) {
+        if (!startUnknownTsFallback()) failOver();
+      }
     },45000);
     if(/\.mpd($|[?#])/i.test(url)&&window.dashjs){
       dash=dashjs.MediaPlayer().create();
@@ -3665,7 +3682,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       els.player.src=url;
       els.player.play().then(()=>{
         // O status "Reproduzindo" só é confirmado pelo evento onplaying.
-      }).catch(()=>{if(attempt===playbackAttempt)failOver();});
+      }).catch(()=>{if(attempt===playbackAttempt && !startUnknownTsFallback())failOver();});
     }
   }
   function updateSourceButton(){    const button=$("switch-source"), channel=channels.find(item=>item.id===currentChannelId), total=channel?.sources?.length||1;

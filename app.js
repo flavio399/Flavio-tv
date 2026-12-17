@@ -3263,7 +3263,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   function getHlsBufferConfig() {
     const profiles = {
       low: { maxBufferLength: 10, maxMaxBufferLength: 20, backBufferLength: 8 },
-      medium: { maxBufferLength: 20, maxMaxBufferLength: 40, backBufferLength: 15 },
+      medium: { maxBufferLength: 30, maxMaxBufferLength: 60, backBufferLength: 15 },
       high: { maxBufferLength: 30, maxMaxBufferLength: 60, backBufferLength: 10 }
     };
     let selected = "medium";
@@ -3350,6 +3350,20 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       // Antes de abandonar a fonte, reconstruir uma vez a sessão MPEG-TS na mesma URL.
       const handleTsCompletion = (reason) => {
         if (attempt !== playbackAttempt || playbackFallbackTriggered || tsCompletionHandled) return;
+        const isTelecineActionStream = /TELECINE\s+ACTION|TC\s+ACTION/i.test(
+          String(channel.name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        );
+        // No Telecine Action, LOADING_COMPLETE já indica que a fonte encerrou.
+        // Evitar reconectar à mesma URL: avançar logo para a próxima qualidade.
+        if (isTelecineActionStream) {
+          tsCompletionHandled = true;
+          playbackDiagnostic = "A transmissão MPEG-TS do Telecine Action encerrou (" + reason + ").";
+          console.warn("[FLÁVIO TV] Telecine Action encerrou o fluxo; avançando sem repetir a mesma fonte.", {
+            reason, channel: channel.name, sourceIndex: sourceIndex + 1
+          });
+          failOver();
+          return;
+        }
         if (mpegtsPlayer && tsCompletionRecoveries < 1) {
           tsCompletionRecoveries++;
           playbackDiagnostic = "A conexão MPEG-TS foi encerrada; tentando reconectar à mesma fonte.";
@@ -3471,7 +3485,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
                 item.id !== channel.id &&
                 !isAdultChannel(item) &&
                 !tried.has(item.id) &&
-                sameList(item) &&
                 isTelecineAction(item)
               )
             : [];
@@ -3670,8 +3683,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         enableWorker:true,
         // Prioriza estabilidade em redes variáveis, aceitando alguns segundos extras de latência.
         lowLatencyMode:false,
-        liveSyncDurationCount:4,
-        liveMaxLatencyDurationCount:10,
+        liveSyncDurationCount:5,
+        liveMaxLatencyDurationCount:12,
         // Perfil escolhido em Administração. A alteração vale a partir da próxima reprodução.
         ...getHlsBufferConfig(),
         appendErrorMaxRetry:8,

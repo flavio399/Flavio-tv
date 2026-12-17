@@ -3493,8 +3493,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       clearStallTimer();
       playbackStallTimer = setTimeout(() => {
         if (attempt !== playbackAttempt || playbackFallbackTriggered || !playbackStarted) return;
-        if (els.player.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA && !els.player.paused) return;
-        if (playbackStallAttempts < 3 && hls && !hls.destroyed) {
+        // Não confiar apenas em readyState: algumas origens mantêm dados em buffer
+        // mesmo quando o vídeo parou de avançar. O watchdog mede o progresso real.
+        if (playbackStallAttempts < 1 && hls && !hls.destroyed) {
           playbackStallAttempts++;
           const livePosition = Number(hls.liveSyncPosition);
           const currentPosition = Number(els.player.currentTime);
@@ -3522,7 +3523,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         } else {
           failOver();
         }
-      }, 25000);
+      }, 7000);
     };
     const clearTsStallTimer = () => {
       if (playbackTsStallTimer) { clearTimeout(playbackTsStallTimer); playbackTsStallTimer = null; }
@@ -3539,8 +3540,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           scheduleTsStallRecovery();
           return;
         }
-        if (playbackTsStallAttempts >= 1) {
-          playbackDiagnostic = "A transmissão MPEG-TS ficou sem avançar após três tentativas de recuperação.";
+        if (playbackTsStallAttempts >= 0) {
+          playbackDiagnostic = "A transmissão MPEG-TS ficou sem avançar; abandonando esta fonte.";
           console.warn("[FLÁVIO TV] MPEG-TS sem progresso; avançando para a próxima fonte.", { channel: channel.name, sourceIndex: sourceIndex + 1 });
           failOver();
           return;

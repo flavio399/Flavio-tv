@@ -3525,10 +3525,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         }
         playbackTsLastTime = Number(els.player.currentTime) || currentTime;
         scheduleTsStallRecovery();
-      }, 20000);
+      }, 10000);
     };
     els.player.ontimeupdate = () => {
-      if (attempt !== playbackAttempt || playbackFallbackTriggered || !/\.ts($|[?#])/i.test(url)) return;
+      if (attempt !== playbackAttempt || playbackFallbackTriggered || (!/\.ts($|[?#])/i.test(url) && !tryingUnknownTs)) return;
       const currentTime = Number(els.player.currentTime) || 0;
       if (currentTime > playbackTsLastTime + 0.25) {
         playbackTsLastTime = currentTime;

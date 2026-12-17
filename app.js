@@ -3493,7 +3493,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const scheduleStallRecovery = () => {
       clearStallTimer();
       playbackStallTimer = setTimeout(() => {
-        if (attempt !== playbackAttempt || playbackFallbackTriggered || !playbackStarted) return;
+        if (attempt !== playbackAttempt || playbackFallbackTriggered || !playbackStarted || mpegtsPlayer) return;
         if (els.player.paused) return;
         const currentPosition = Number(els.player.currentTime) || 0;
         // Detecta congelamentos silenciosos mesmo quando waiting/stalled não são disparados.
@@ -3503,30 +3503,33 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           scheduleStallRecovery();
           return;
         }
-        if (playbackStallAttempts < 1 && hls && !hls.destroyed) {
+        if (playbackStallAttempts < 1) {
           playbackStallAttempts++;
-          const livePosition = Number(hls.liveSyncPosition);
-          const canSeekToLive = Number.isFinite(livePosition) && livePosition > currentPosition + 2;
-          els.status.textContent = canSeekToLive
-            ? "Transmissão atrasada; tentando alcançar o ao vivo..."
-            : "Recuperando transmissão automaticamente...";
-          if (canSeekToLive) {
-            try {
-              els.player.currentTime = Math.max(0, livePosition - 1);
-              console.warn("[FLÁVIO TV] Watchdog HLS: avançando para a posição ao vivo.", {
-                from: currentPosition, to: els.player.currentTime, liveSyncPosition: livePosition
-              });
-            } catch (error) {
-              console.warn("[FLÁVIO TV] Não foi possível reposicionar o player no ao vivo:", error?.message || error);
+          els.status.textContent = "Recuperando transmissão automaticamente...";
+          if (hls && !hls.destroyed) {
+            const livePosition = Number(hls.liveSyncPosition);
+            const canSeekToLive = Number.isFinite(livePosition) && livePosition > currentPosition + 2;
+            if (canSeekToLive) {
+              try { els.player.currentTime = Math.max(0, livePosition - 1); }
+              catch (error) { console.warn("[FLÁVIO TV] Não foi possível avançar ao vivo:", error?.message || error); }
             }
-          }
-          try { hls.startLoad(-1); } catch (error) {
-            console.warn("[FLÁVIO TV] Falha ao reiniciar carregamento HLS:", error?.message || error);
+            try { hls.startLoad(-1); }
+            catch (error) { console.warn("[FLÁVIO TV] Falha ao reiniciar HLS:", error?.message || error); }
+          } else if (!mpegtsPlayer) {
+            // Fontes diretas/nativas também precisam de recuperação; não dependem
+            // dos eventos waiting/stalled, que podem não ocorrer em alguns provedores.
+            try {
+              els.player.load();
+              const resume = els.player.play();
+              if (resume?.catch) resume.catch(error => console.warn("[FLÁVIO TV] Retomada nativa aguardando interação:", error?.message || error));
+            } catch (error) {
+              console.warn("[FLÁVIO TV] Falha na retomada nativa:", error?.message || error);
+            }
           }
           playbackLastProgressTime = Number(els.player.currentTime) || currentPosition;
           scheduleStallRecovery();
         } else {
-          console.warn("[FLÁVIO TV] Watchdog HLS: a fonte não retomou; procurando alternativa.", {
+          console.warn("[FLÁVIO TV] Watchdog: a fonte não retomou; procurando alternativa.", {
             channel: channel.name, sourceIndex: sourceIndex + 1
           });
           failOver();
@@ -3575,9 +3578,14 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       }, 7000);
     };
     els.player.ontimeupdate = () => {
-      if (attempt !== playbackAttempt || playbackFallbackTriggered || (!/\.ts($|[?#])/i.test(url) && !tryingUnknownTs)) return;
+      if (attempt !== playbackAttempt || playbackFallbackTriggered) return;
       const currentTime = Number(els.player.currentTime) || 0;
-      if (currentTime > playbackTsLastTime + 0.25) {
+      if (currentTime > playbackLastProgressTime + 0.25) {
+        playbackLastProgressTime = currentTime;
+        playbackStallAttempts = 0;
+        if (!mpegtsPlayer) scheduleStallRecovery();
+      }
+      if ((/\.ts($|[?#])/i.test(url) || tryingUnknownTs) && currentTime > playbackTsLastTime + 0.25) {
         playbackTsLastTime = currentTime;
         playbackTsStallAttempts = 0;
         scheduleTsStallRecovery();

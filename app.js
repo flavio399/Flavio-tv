@@ -3374,11 +3374,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
             // Perfil de estabilidade inspirado no buffering do VLC: aceitar mais reserva
             // para absorver oscilações da rede, em vez de perseguir latência mínima.
             enableStashBuffer: true,
-            stashInitialSize: 1024 * 1024,
+            // Buffer inicial maior para absorver pequenas oscilações da rede.
+            // O chasing fica desligado para não saltar a posição do vídeo ao vivo.
+            stashInitialSize: 2 * 1024 * 1024,
             lazyLoad: false,
-            liveBufferLatencyChasing: true,
-            liveBufferLatencyMaxLatency: 30,
-            liveBufferLatencyMinRemain: 10
+            liveBufferLatencyChasing: false
           }
         );
         mpegtsPlayer.on(window.mpegts.Events.ERROR, (errorType, errorDetail) => {

@@ -1406,6 +1406,20 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
 
   let channelRenderToken = 0;
   function render(options = {}) {
+    // Na tela inicial, a grade principal de 580 mil itens fica oculta.
+    // Não filtra, ordena nem cria cartões para esse catálogo até o usuário
+    // abrir uma seção que realmente precise dele.
+    if (activeView === "home") {
+      renderHomeFavorites();
+      renderHomeChannels();
+      renderHomeLocalChannels();
+      renderHomeLocalCatalog("movie");
+      renderHomeLocalCatalog("series");
+      // Mantém a administração de listas atualizada sem calcular filtros
+      // de categorias sobre todo o catálogo enquanto a tela inicial está aberta.
+      renderLists();
+      return;
+    }
     const term = els.search.value.trim().toLocaleLowerCase("pt-BR");
     const category = els.category.value;
     const selectedListIds = [...els.listFilter.selectedOptions].map(option => String(option.value)).filter(Boolean)
@@ -1637,7 +1651,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       {re:/can[cç][aã]o nova/i}
     ];
     const selected = new Array(preferred.length).fill(null);
+    let scanned = 0;
     for (const channel of channels) {
+      if (++scanned > 5000) break;
       if ((channel.contentType || "live") !== "live" || isAdultChannel(channel)) continue;
       const art = channel.logo || channel.posterUrl || "";
       if (!/^https?:\/\//i.test(art)) continue;
@@ -1679,7 +1695,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     // de registros para depois descartar quase todos.
     const type = kind === "movie" ? "movie" : "series";
     const items = [];
+    let scanned = 0;
     for (const channel of channels) {
+      if (++scanned > 5000) break;
       if (channel.contentType !== type || isAdultChannel(channel)) continue;
       items.push(channel);
       if (items.length >= 12) break;
@@ -1790,7 +1808,16 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const target = $("home-favorite-channels");
     if (!target) return;
     target.replaceChildren();
-    const featured = orderedChannels(channels.filter(channel => favorites.has(channel.id) && !isAdultChannel(channel))).slice(0, 12);
+    // Percorre apenas os IDs favoritados; não varre os 580 mil canais quando
+    // a lista de favoritos é pequena ou está vazia.
+    const featured = [];
+    for (const favoriteId of favorites) {
+      const channel = channels.find(item => String(item.id) === String(favoriteId));
+      if (!channel || isAdultChannel(channel)) continue;
+      featured.push(channel);
+      if (featured.length >= 12) break;
+    }
+    const orderedFeatured = orderedChannels(featured);
     if (!featured.length) {
       const empty = document.createElement("p");
       empty.className = "muted small";
@@ -1798,7 +1825,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       target.append(empty);
       return;
     }
-    featured.forEach(channel => {
+    orderedFeatured.forEach(channel => {
       const card = document.createElement("button");
       card.type = "button";
       card.className = "home-favorite-card";
@@ -1978,7 +2005,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (!target) return;
     target.replaceChildren();
     const featured = [];
+    let scanned = 0;
     for (const channel of channels) {
+      if (++scanned > 5000) break;
       if (isAdultChannel(channel)) continue;
       featured.push(channel);
       if (featured.length >= 12) break;

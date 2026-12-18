@@ -4726,3 +4726,32 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     max-height: none !important;
   }
 }
+
+
+/* FLÁVIO TV — banner de identidade visual no rodapé global de todas as telas. */
+footer.site-footer {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 28px auto 0 !important;
+  padding: 16px clamp(10px, 2vw, 28px) 22px !important;
+  border-top: 1px solid #1b3b5b !important;
+  text-align: center !important;
+  overflow: visible !important;
+  background: linear-gradient(180deg, rgba(4,12,25,.2), rgba(4,12,25,.9)) !important;
+}
+footer.site-footer img {
+  display: block !important;
+  width: min(100%, 1400px) !important;
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  margin: 0 auto !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  border-radius: 12px !important;
+}
+@media (max-width: 600px) {
+  footer.site-footer { padding: 10px 8px 16px !important; margin-top: 18px !important; }
+  footer.site-footer img { border-radius: 8px !important; }
+}

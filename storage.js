@@ -47,15 +47,23 @@
     });
   }
 
-  function writeStoredChannels(value) {
+  function readStoredValue(key) {
+    return openChannelDB().then(db => new Promise((resolve, reject) => {
+      const request = db.transaction(DB_STORE, "readonly").objectStore(DB_STORE).get(key);
+      request.onsuccess = () => { db.close(); resolve(request.result); };
+      request.onerror = () => { db.close(); reject(request.error || new Error("Falha ao ler dados locais")); };
+    }));
+  }
+
+  function writeStoredValue(key, value) {
     saveQueue = saveQueue.catch(() => {}).then(async () => {
       const db = await openChannelDB();
       try {
         await new Promise((resolve, reject) => {
           const tx = db.transaction(DB_STORE, "readwrite");
-          tx.objectStore(DB_STORE).put(value, "channels");
+          tx.objectStore(DB_STORE).put(value, key);
           tx.oncomplete = resolve;
-          tx.onerror = () => reject(tx.error || new Error("Falha ao salvar canais"));
+          tx.onerror = () => reject(tx.error || new Error("Falha ao salvar dados locais"));
           tx.onabort = () => reject(tx.error || new Error("Gravação cancelada"));
         });
       } finally {
@@ -65,8 +73,12 @@
     return saveQueue;
   }
 
+  function writeStoredChannels(value) {
+    return writeStoredValue("channels", value);
+  }
+
   Object.defineProperty(window, "FlavioStorage", {
-    value: Object.freeze({ loadJSON, openChannelDB, readStoredChannels, writeStoredChannels }),
+    value: Object.freeze({ loadJSON, openChannelDB, readStoredChannels, writeStoredChannels, readStoredValue, writeStoredValue }),
     configurable: false,
     enumerable: false,
     writable: false

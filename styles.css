@@ -5005,3 +5005,29 @@ body.home-view-fixed #home-view { padding-bottom: 12px !important; }
     bottom: calc(76px + env(safe-area-inset-bottom)) !important;
   }
 }
+
+
+/* Correção: remover a borda azul do player quando entra em tela cheia no celular. */
+@media(max-width:760px){
+  body.mobile-app-player-sticky #player-wrap:fullscreen,
+  body.mobile-app-player-sticky #player-wrap:-webkit-full-screen{
+    position:fixed!important;
+    inset:0!important;
+    left:0!important;
+    right:0!important;
+    top:0!important;
+    transform:none!important;
+    width:100vw!important;
+    height:100vh!important;
+    height:100dvh!important;
+    min-height:100dvh!important;
+    max-height:100dvh!important;
+    margin:0!important;
+    padding:0!important;
+    border:0!important;
+    outline:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    background:#000!important;
+  }
+}

@@ -4459,3 +4459,15 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     transition: none !important;
   }
 }
+
+
+/* Vinheta v3 — antecipar a frase para acompanhar a entrada da logo */
+#flavio-splash .splash-tagline {
+  opacity: 1;
+  animation: splash-tagline-early .48s .08s ease-out both !important;
+  will-change: opacity, transform;
+}
+@keyframes splash-tagline-early {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}

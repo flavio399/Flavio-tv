@@ -4577,3 +4577,45 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
   #home-view .home-static-artwork img { border-radius: 11px !important; }
   .home-mobile-header { padding: 11px 12px !important; }
 }
+
+
+/* FLÁVIO TV — arte principal com atalhos transparentes sobre os três "Ver todos". */
+#home-view .home-static-artwork {
+  position: relative !important;
+  width: min(100%, 900px) !important;
+  max-width: 900px !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  overflow: hidden;
+  line-height: 0;
+}
+#home-view .home-static-artwork > img {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  object-fit: contain !important;
+}
+#home-view .home-static-artwork .home-see-all {
+  position: absolute;
+  z-index: 5;
+  right: 2.5%;
+  width: 19%;
+  min-height: 4.2%;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#home-view .home-static-artwork .home-see-all:focus-visible {
+  outline: 2px solid #55b8ff;
+  outline-offset: 2px;
+  background: rgba(22,121,223,.14);
+}
+#home-view .home-static-artwork .home-see-all-live { top: 20.8%; }
+#home-view .home-static-artwork .home-see-all-movies { top: 49.2%; }
+#home-view .home-static-artwork .home-see-all-series { top: 70.9%; }
+/* A arte já contém a vitrine de canais; evita repetir a seção abaixo dela. */
+#home-view .home-shelf { display: none !important; }

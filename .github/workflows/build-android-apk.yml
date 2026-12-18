@@ -15,6 +15,8 @@ on:
       - '.github/workflows/build-android-apk.yml'
       - 'scripts/add-android-deep-link.py'
       - 'scripts/patch-android-file-picker.py'
+      - 'scripts/generate-android-icons.py'
+      - 'icons/flavio-tv.svg'
       - 'abrir/**'
 
 permissions:
@@ -56,8 +58,10 @@ jobs:
           npm install
           npx cap add android
           npx cap sync android
+          python3 -m pip install --user CairoSVG
           python3 scripts/add-android-deep-link.py
           python3 scripts/patch-android-file-picker.py
+          python3 scripts/generate-android-icons.py
 
       - name: Compilar APK de lançamento
         run: |
@@ -141,7 +145,9 @@ jobs:
           npm install
           npx cap add android
           npx cap sync android
+          python3 -m pip install --user CairoSVG
           python3 scripts/patch-android-file-picker.py
+          python3 scripts/generate-android-icons.py
 
       - name: Compilar APK de teste
         run: |

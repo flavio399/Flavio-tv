@@ -4631,3 +4631,34 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
   padding: 0 !important;
   overflow: hidden !important;
 }
+
+
+/* Correção final da arte inicial: manter resolução natural e permitir os atalhos. */
+#home-view .home-static-artwork {
+  pointer-events: auto !important;
+  width: min(100% - 20px, 1120px) !important;
+  max-width: 1120px !important;
+  padding: 0 !important;
+  line-height: 0 !important;
+  overflow: visible !important;
+}
+#home-view .home-static-artwork > img {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  object-fit: contain !important;
+  filter: none !important;
+  box-shadow: none !important;
+  pointer-events: none !important;
+  image-rendering: auto !important;
+}
+#home-view .home-static-artwork .home-see-all {
+  pointer-events: auto !important;
+  z-index: 20 !important;
+  display: block !important;
+  touch-action: manipulation !important;
+}
+@media (max-width: 520px) {
+  #home-view .home-static-artwork { width: calc(100% - 20px) !important; }
+}

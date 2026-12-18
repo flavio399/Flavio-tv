@@ -4411,3 +4411,51 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
   #flavio-splash .nebula-glow,#flavio-splash .splash-content,#flavio-splash .splash-logo,
   #flavio-splash .ring-1,#flavio-splash .ring-2,#flavio-splash .splash-tagline {animation:none!important}
 }
+
+
+/* Correção de desempenho e temporização da vinheta — v2 */
+#flavio-splash {
+  transition: opacity .62s ease-out, visibility .62s ease-out !important;
+}
+#flavio-splash.splash-leaving {
+  animation: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+#flavio-splash .splash-content {
+  animation: splash-clean-arrive .55s ease-out both !important;
+}
+#flavio-splash .splash-logo {
+  filter: drop-shadow(0 0 13px rgba(52,157,255,.48)) !important;
+  animation: splash-logo-gentle 3.2s ease-in-out infinite !important;
+  will-change: transform;
+}
+#flavio-splash .nebula-glow {
+  filter: none !important;
+  animation: none !important;
+  opacity: .8;
+}
+#flavio-splash .ring-1,
+#flavio-splash .ring-2 {
+  animation-duration: 18s !important;
+  will-change: transform;
+}
+@keyframes splash-clean-arrive {
+  from { opacity: 0; transform: scale(.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes splash-logo-gentle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #flavio-splash,
+  #flavio-splash .splash-content,
+  #flavio-splash .splash-logo,
+  #flavio-splash .ring-1,
+  #flavio-splash .ring-2 {
+    animation: none !important;
+    transition: none !important;
+  }
+}

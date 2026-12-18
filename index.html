@@ -14,7 +14,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icons/flavio-tv.svg">
   <link rel="apple-touch-icon" href="./icons/flavio-tv.svg">
-  <link rel="stylesheet" href="./styles.css?v=20261218-cinematic-splash-v1">
+  <link rel="stylesheet" href="./styles.css?v=20261218-cinematic-splash-v2">
   <title>FLÁVIO TV</title>
 </head>
 <body>
@@ -34,50 +34,89 @@
     (() => {
       const splash = document.getElementById("flavio-splash");
       const canvas = document.getElementById("space-canvas");
-      if (!splash || !canvas) return;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) { splash.remove(); return; }
-      let width = 0, height = 0, frame = 0, raf = 0, closed = false;
-      const stars = Array.from({length: 150}, () => ({
-        x: Math.random(), y: Math.random(), size: Math.random()*1.7+.25,
-        speed: Math.random()*.00045+.00012, phase: Math.random()*Math.PI*2
+      if (!splash) return;
+
+      let closed = false;
+      let raf = 0;
+      let width = 0;
+      let height = 0;
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const ctx = !reduceMotion && canvas ? canvas.getContext("2d", { alpha: true }) : null;
+      const stars = Array.from({ length: 64 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        size: Math.random() * 1.35 + 0.3,
+        speed: Math.random() * 0.00035 + 0.0001,
+        phase: Math.random() * Math.PI * 2
       }));
+      let frame = 0;
+
       const resize = () => {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        width = window.innerWidth; height = window.innerHeight;
-        canvas.width = Math.round(width*dpr); canvas.height = Math.round(height*dpr);
-        ctx.setTransform(dpr,0,0,dpr,0,0);
+        if (!ctx || !canvas) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       };
+
       const draw = () => {
-        if (closed) return;
+        if (closed || !ctx || document.hidden) return;
         frame += 1;
-        ctx.clearRect(0,0,width,height);
+        ctx.clearRect(0, 0, width, height);
         for (const star of stars) {
           star.y += star.speed;
-          if (star.y > 1) { star.y = 0; star.x = Math.random(); }
-          const alpha = .22 + (Math.sin(frame*.025+star.phase)+1)*.31;
-          ctx.fillStyle = "rgba(190,220,255,"+alpha+")";
-          ctx.beginPath(); ctx.arc(star.x*width,star.y*height,star.size,0,Math.PI*2); ctx.fill();
+          if (star.y > 1) {
+            star.y = 0;
+            star.x = Math.random();
+          }
+          const alpha = 0.28 + (Math.sin(frame * 0.025 + star.phase) + 1) * 0.24;
+          ctx.fillStyle = "rgba(190,220,255," + alpha + ")";
+          ctx.beginPath();
+          ctx.arc(star.x * width, star.y * height, star.size, 0, Math.PI * 2);
+          ctx.fill();
         }
         raf = requestAnimationFrame(draw);
       };
+
       const close = () => {
         if (closed) return;
         closed = true;
         cancelAnimationFrame(raf);
+        window.clearTimeout(autoCloseTimer);
         window.removeEventListener("resize", resize);
+        document.removeEventListener("visibilitychange", onVisibilityChange);
         splash.classList.add("splash-leaving");
-        window.setTimeout(() => splash.remove(), 850);
+        window.setTimeout(() => splash.remove(), 620);
       };
-      resize();
-      window.addEventListener("resize",resize,{passive:true});
-      document.getElementById("splash-skip")?.addEventListener("click",close);
-      window.addEventListener("pageshow",event=>{if(event.persisted) close();},{once:true});
-      draw();
-      window.setTimeout(close,3200);
+
+      const onVisibilityChange = () => {
+        if (document.hidden) {
+          cancelAnimationFrame(raf);
+        } else if (!closed && ctx) {
+          draw();
+        }
+      };
+
+      if (ctx) {
+        resize();
+        window.addEventListener("resize", resize, { passive: true });
+        draw();
+      } else if (canvas) {
+        canvas.hidden = true;
+      }
+
+      document.addEventListener("visibilitychange", onVisibilityChange);
+      document.getElementById("splash-skip")?.addEventListener("click", close);
+      window.addEventListener("pageshow", event => {
+        if (event.persisted) close();
+      }, { once: true });
+
+      // 2,58 s de exibição + 0,62 s de saída = aproximadamente 3,2 s.
+      const autoCloseTimer = window.setTimeout(close, 2580);
     })();
-  </script>
-  <header class="topbar">
+  </script>  <header class="topbar">
     <a class="brand" href="#" aria-label="FLÁVIO TV início"><span class="brand-mark">▶</span><span>FLÁVIO <b>TV</b></span></a>
     <nav class="main-nav" aria-label="Menu principal">
       <button class="nav-tab active" data-view="home" type="button">⌂ Início</button>

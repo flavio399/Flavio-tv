@@ -4686,3 +4686,16 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
   #home-view .home-static-artwork { width: calc(100% - 20px) !important; }
   #home-view .home-static-artwork > img { max-height: 230px !important; }
 }
+
+/* FLÁVIO TV — alinhar áreas de toque aos três textos "Ver todos" conforme captura de 18/12/2026. */
+#home-view .home-static-artwork .home-see-all {
+  right: 1.5% !important;
+  width: 23% !important;
+  min-height: 6% !important;
+  height: 6% !important;
+  pointer-events: auto !important;
+  z-index: 30 !important;
+}
+#home-view .home-static-artwork .home-see-all-live { top: 20.8% !important; }
+#home-view .home-static-artwork .home-see-all-movies { top: 51.4% !important; }
+#home-view .home-static-artwork .home-see-all-series { top: 73.6% !important; }

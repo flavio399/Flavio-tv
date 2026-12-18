@@ -4699,3 +4699,30 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
 #home-view .home-static-artwork .home-see-all-live { top: 20.8% !important; }
 #home-view .home-static-artwork .home-see-all-movies { top: 51.4% !important; }
 #home-view .home-static-artwork .home-see-all-series { top: 73.6% !important; }
+
+
+/* FLÁVIO TV — ampliar a arte vertical sem cortar nem comprimir sua proporção. */
+#home-view .home-static-artwork {
+  width: min(100% - 24px, 760px) !important;
+  max-width: 760px !important;
+  margin: 0 auto 24px !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+#home-view .home-static-artwork > img {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  object-fit: contain !important;
+}
+@media (max-width: 600px) {
+  #home-view .home-static-artwork {
+    width: calc(100% - 16px) !important;
+    max-width: none !important;
+    margin: 0 auto 18px !important;
+  }
+  #home-view .home-static-artwork > img {
+    max-height: none !important;
+  }
+}

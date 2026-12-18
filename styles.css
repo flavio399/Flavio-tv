@@ -4844,3 +4844,164 @@ body.home-view-fixed #home-view { padding-bottom: 12px !important; }
     transform: translateX(-50%) !important;
   }
 }
+
+
+/* FLÁVIO TV — experiência mobile dedicada (desktop preservado). */
+@media (max-width: 600px) {
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body {
+    width: 100%;
+    min-width: 0 !important;
+    overflow-x: hidden !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    padding-bottom: calc(82px + env(safe-area-inset-bottom)) !important;
+  }
+  body > .topbar,
+  .topbar {
+    display: none !important;
+  }
+  #home-view .home-mobile-header {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 1100 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    min-height: 54px !important;
+    padding: 8px 10px !important;
+  }
+  #home-view .home-brand {
+    min-width: 0;
+    gap: 7px !important;
+    font-size: 15px !important;
+    white-space: nowrap;
+  }
+  #home-view .home-header-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+  #home-view .home-icon-button {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    border-radius: 11px !important;
+    touch-action: manipulation;
+  }
+  #home-view .home-add-button {
+    min-height: 36px !important;
+    padding: 7px 9px !important;
+    font-size: 11px !important;
+    white-space: nowrap;
+  }
+  #home-view .home-static-artwork {
+    width: calc(100% - 16px) !important;
+    max-width: none !important;
+    margin: 10px auto 16px !important;
+    border-radius: 12px !important;
+  }
+  #home-view .home-static-artwork > img {
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    object-fit: contain !important;
+  }
+  #home-view .home-see-all {
+    min-height: 7% !important;
+    height: 7% !important;
+  }
+  #home-view .home-feature-banner,
+  #home-view .home-shelf {
+    display: none !important;
+  }
+  #home-view .home-shortcuts.global-shortcuts,
+  body .home-shortcuts.global-shortcuts {
+    left: 8px !important;
+    right: 8px !important;
+    bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    transform: none !important;
+    width: auto !important;
+    max-width: none !important;
+    min-height: 58px !important;
+    padding: 6px 5px !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 3px !important;
+    border-radius: 16px !important;
+    box-shadow: 0 7px 24px rgba(0,0,0,.55) !important;
+  }
+  body .home-shortcuts.global-shortcuts button {
+    min-width: 0 !important;
+    min-height: 44px !important;
+    flex-direction: column !important;
+    gap: 3px !important;
+    font-size: 10px !important;
+    line-height: 1.05 !important;
+    white-space: normal !important;
+    touch-action: manipulation;
+  }
+  body .home-shortcuts.global-shortcuts button span {
+    font-size: 17px !important;
+  }
+  #live-view.watch-layout:not([hidden]) {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    width: 100% !important;
+    padding: 10px !important;
+  }
+  #live-view.watch-layout .player-section,
+  #live-view.watch-layout .channels-section {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+  }
+  #live-view.watch-layout .player-wrap {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: 16 / 9 !important;
+    border-radius: 12px !important;
+  }
+  #live-view.watch-layout .player-wrap video {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+  }
+  #live-view.watch-layout .channel-grid {
+    width: 100% !important;
+    max-height: min(48vh, 420px) !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  .catalog-view,
+  #library-movies-view,
+  #library-series-view {
+    width: 100% !important;
+    min-width: 0 !important;
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+  .section-heading {
+    flex-wrap: wrap;
+    gap: 8px !important;
+  }
+  input, select, textarea, button {
+    max-width: 100%;
+    touch-action: manipulation;
+  }
+  button, .button, a.nav-tab {
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tester-preview video,
+  #m3u-tester-preview video {
+    max-width: 100% !important;
+  }
+  #m3u-tester-preview.tester-preview:not([hidden]) {
+    bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+  }
+}

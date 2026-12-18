@@ -4755,3 +4755,33 @@ footer.site-footer img {
   footer.site-footer { padding: 8px 6px 12px !important; margin-top: 12px !important; }
   footer.site-footer img { border-radius: 8px !important; }
 }
+
+
+/* Correção definitiva: remover banners promocionais duplicados nas telas VOD. */
+.player-promo-banner,
+#vod-player-stack .player-promo-banner,
+body.library-view-active .player-promo-banner {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* Rodapé global: garantir exibição do banner inteiro, discreto e sem recorte. */
+footer.site-footer {
+  display: block !important;
+  visibility: visible !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+footer.site-footer img {
+  display: block !important;
+  width: min(100%, 660px) !important;
+  height: auto !important;
+  max-height: none !important;
+  object-fit: contain !important;
+  object-position: center !important;
+}

@@ -3605,7 +3605,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (index >= 0 && index < list.length - 1) playChannel(list[index + 1]);
   });
   let fullscreenControlsTimer = null;
-  const isPlayerFullscreen = () => document.fullscreenElement === playerWrap || playerWrap.matches(":fullscreen") || playerWrap.matches(":-webkit-full-screen");
+  const playerVideo = playerWrap?.querySelector("video");
+  const isPlayerFullscreen = () => document.fullscreenElement === playerWrap || document.fullscreenElement === playerVideo || playerWrap.matches(":fullscreen") || playerWrap.matches(":-webkit-full-screen") || Boolean(playerVideo && (playerVideo.matches(":fullscreen") || playerVideo.matches(":-webkit-full-screen")));
+  const setFullscreenFrameClean = (active) => {
+    playerWrap.classList.toggle("player-fullscreen-clean", active);
+    if (active) {
+      ["border","outline","box-shadow","border-radius"].forEach(property => playerWrap.style.setProperty(property, "0", "important"));
+      playerWrap.style.setProperty("background", "#000", "important");
+    } else {
+      ["border","outline","box-shadow","border-radius","background"].forEach(property => playerWrap.style.removeProperty(property));
+    }
+  };
   const showFullscreenControls = () => {
     if (!isPlayerFullscreen()) return;
     playerWrap.classList.remove("controls-hidden");
@@ -3623,11 +3633,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     try { screen.orientation?.unlock?.(); } catch (_) {}
   };
   document.addEventListener("fullscreenchange", () => {
-    if (isPlayerFullscreen()) { showFullscreenControls(); lockPlayerLandscape(); }
+    const active = isPlayerFullscreen();
+    setFullscreenFrameClean(active);
+    if (active) { showFullscreenControls(); lockPlayerLandscape(); }
     else { playerWrap.classList.remove("controls-hidden"); if (fullscreenControlsTimer) clearTimeout(fullscreenControlsTimer); unlockPlayerOrientation(); }
   });
   document.addEventListener("webkitfullscreenchange", () => {
-    if (isPlayerFullscreen()) { showFullscreenControls(); lockPlayerLandscape(); }
+    const active = isPlayerFullscreen();
+    setFullscreenFrameClean(active);
+    if (active) { showFullscreenControls(); lockPlayerLandscape(); }
     else { playerWrap.classList.remove("controls-hidden"); if (fullscreenControlsTimer) clearTimeout(fullscreenControlsTimer); unlockPlayerOrientation(); }
   });
   document.addEventListener("pointerdown", () => showFullscreenControls(), true);

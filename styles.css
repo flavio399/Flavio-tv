@@ -4662,3 +4662,27 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
 @media (max-width: 520px) {
   #home-view .home-static-artwork { width: calc(100% - 20px) !important; }
 }
+
+
+/* Ajuste de nitidez percebida: reduzir a ampliação da arte sem alterar o arquivo original. */
+#home-view .home-static-artwork {
+  width: min(100% - 20px, 900px) !important;
+  max-width: 900px !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+}
+#home-view .home-static-artwork > img {
+  width: 100% !important;
+  height: auto !important;
+  max-height: min(58vh, 420px) !important;
+  object-fit: contain !important;
+  filter: none !important;
+}
+#home-view .home-static-artwork .home-see-all {
+  pointer-events: auto !important;
+  z-index: 20 !important;
+}
+@media (max-width: 600px) {
+  #home-view .home-static-artwork { width: calc(100% - 20px) !important; }
+  #home-view .home-static-artwork > img { max-height: 230px !important; }
+}

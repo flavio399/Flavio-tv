@@ -3378,14 +3378,34 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       playbackStallTimer = setTimeout(() => {
         if (attempt !== playbackAttempt || playbackFallbackTriggered || !playbackStarted) return;
         if (els.player.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA && !els.player.paused) return;
-        if (playbackStallAttempts < 3 && hls && !hls.destroyed) {
+        if (hls && !hls.destroyed && playbackStallAttempts < 3) {
           playbackStallAttempts++;
-          els.status.textContent = "Recuperando transmissão (" + playbackStallAttempts + "/3)...";
+          els.status.textContent = "Recuperando transmissão HLS (" + playbackStallAttempts + "/3)...";
           try { hls.startLoad(-1); } catch (_) {}
           scheduleStallRecovery();
-        } else {
-          failOver();
+          return;
         }
+        // MPEG-TS/mpegts.js: tentar reabrir a MESMA fonte antes de abandoná-la.
+        // Isso é diferente de trocar de canal/fonte; mantém a lista e o endereço atuais.
+        if (mpegtsPlayer && playbackStallAttempts < 2) {
+          playbackStallAttempts++;
+          const recoveryAttempt = playbackStallAttempts;
+          els.status.textContent = "Recuperando MPEG-TS (" + recoveryAttempt + "/2)...";
+          els.message.textContent = "A transmissão parou de avançar. Reconectando à mesma fonte.";
+          try {
+            mpegtsPlayer.pause();
+            mpegtsPlayer.unload();
+            mpegtsPlayer.load();
+            mpegtsPlayer.play().catch(error => {
+              if (attempt === playbackAttempt) console.warn("[FLÁVIO TV] Reprodução após recuperação MPEG-TS:", error);
+            });
+          } catch (error) {
+            console.warn("[FLÁVIO TV] Falha ao recuperar a mesma fonte MPEG-TS:", error);
+          }
+          scheduleStallRecovery();
+          return;
+        }
+        failOver();
       }, 25000);
     };
     els.player.onplaying=()=>{

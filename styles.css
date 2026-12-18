@@ -4619,3 +4619,15 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
 #home-view .home-static-artwork .home-see-all-series { top: 70.9%; }
 /* A arte já contém a vitrine de canais; evita repetir a seção abaixo dela. */
 #home-view .home-shelf { display: none !important; }
+
+
+/* Remover a faixa duplicada de canais ao vivo abaixo da arte inicial. */
+#home-view .home-shelf[aria-label="Canais ao vivo em destaque"] {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}

@@ -1766,7 +1766,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const mainImage = artwork?.querySelector(":scope > img");
     if (!artwork || !mainImage) return;
     if (homeArtworkTimer) { clearInterval(homeArtworkTimer); homeArtworkTimer = null; }
-    const fixedArtworkUrl = "https://gcdn.picsart.com/picsart-mcp/363d3f03-9a4d-412c-87d9-6c866a852b73.png";
+    const fixedArtworkUrl = "./assets/home-flavio-tv.jpg?v=20261218";
     mainImage.dataset.originalSrc = fixedArtworkUrl;
     mainImage.setAttribute("src", fixedArtworkUrl);
     mainImage.hidden = false;

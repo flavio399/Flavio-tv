@@ -1766,7 +1766,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const mainImage = artwork?.querySelector(":scope > img");
     if (!artwork || !mainImage) return;
     if (homeArtworkTimer) { clearInterval(homeArtworkTimer); homeArtworkTimer = null; }
-    const fixedArtworkUrl = "https://gcdn.picsart.com/picsart-mcp/363d3f03-9a4d-412c-87d9-6c866a852b73.png";
+    const fixedArtworkUrl = "https://gcdn.picsart.com/picsart-mcp/ce86eb12-7c25-4671-9727-87090a1a4c38.webp";
     mainImage.dataset.originalSrc = fixedArtworkUrl;
     mainImage.setAttribute("src", fixedArtworkUrl);
     mainImage.hidden = false;

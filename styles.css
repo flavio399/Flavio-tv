@@ -4742,14 +4742,14 @@ footer.site-footer {
 }
 footer.site-footer img {
   display: block !important;
-  width: min(100%, 1400px) !important;
+  width: min(100%, 780px) !important;
   max-width: 100% !important;
   height: auto !important;
   max-height: none !important;
   margin: 0 auto !important;
   object-fit: contain !important;
   object-position: center !important;
-  border-radius: 12px !important;
+  border-radius: 8px !important;
 }
 @media (max-width: 600px) {
   footer.site-footer { padding: 10px 8px 16px !important; margin-top: 18px !important; }

@@ -5063,3 +5063,34 @@ body.home-view-fixed #home-view { padding-bottom: 12px !important; }
     background: #000 !important;
   }
 }
+
+
+/* Correção adicional: o player fixo mobile recebe borda azul fora do fullscreen.
+   Quando o vídeo ou o contêiner entra em fullscreen, remover também a borda
+   do contêiner fixo, inclusive no fullscreen nativo do Android WebView. */
+@media (max-width: 760px) {
+  .player-wrap:fullscreen,
+  .player-wrap:-webkit-full-screen,
+  #player-wrap:fullscreen,
+  #player-wrap:-webkit-full-screen,
+  body:has(#player-wrap video:fullscreen) #player-wrap,
+  body:has(#player-wrap video:-webkit-full-screen) #player-wrap,
+  body:has(video:fullscreen) .player-wrap,
+  body:has(video:-webkit-full-screen) .player-wrap {
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+    background: #000 !important;
+  }
+  body:has(#player-wrap video:fullscreen) #player-wrap > video,
+  body:has(#player-wrap video:-webkit-full-screen) #player-wrap > video,
+  #player-wrap video:fullscreen,
+  #player-wrap video:-webkit-full-screen {
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    background: #000 !important;
+  }
+}

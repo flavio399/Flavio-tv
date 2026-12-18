@@ -5031,3 +5031,35 @@ body.home-view-fixed #home-view { padding-bottom: 12px !important; }
     background:#000!important;
   }
 }
+
+
+/* Reforço: eliminar qualquer contorno do player e do vídeo em fullscreen,
+   inclusive no WebView Android e no modo nativo do elemento video. */
+@media (max-width: 760px) {
+  #player-wrap:fullscreen,
+  #player-wrap:-webkit-full-screen,
+  .player-wrap:fullscreen,
+  .player-wrap:-webkit-full-screen,
+  #player-wrap video:fullscreen,
+  #player-wrap video:-webkit-full-screen,
+  video:fullscreen,
+  video:-webkit-full-screen {
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    background: #000 !important;
+  }
+  #player-wrap:fullscreen *,
+  #player-wrap:-webkit-full-screen *,
+  .player-wrap:fullscreen *,
+  .player-wrap:-webkit-full-screen * {
+    outline: 0 !important;
+  }
+  #player-wrap:fullscreen::backdrop,
+  #player-wrap:-webkit-full-screen::backdrop,
+  video:fullscreen::backdrop,
+  video:-webkit-full-screen::backdrop {
+    background: #000 !important;
+  }
+}

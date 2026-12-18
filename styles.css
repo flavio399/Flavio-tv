@@ -5094,3 +5094,20 @@ body.home-view-fixed #home-view { padding-bottom: 12px !important; }
     background: #000 !important;
   }
 }
+
+
+/* Fullscreen Android: neutralizar também os estilos sticky com !important. */
+@media (max-width: 760px) {
+  body.mobile-app-player-sticky #player-wrap.player-fullscreen-clean,
+  body.mobile-app-player-sticky #player-wrap.player-fullscreen-clean:fullscreen,
+  body.mobile-app-player-sticky #player-wrap.player-fullscreen-clean:-webkit-full-screen {
+    border: 0 !important; outline: 0 !important; box-shadow: none !important;
+    border-radius: 0 !important; background: #000 !important; overflow: visible !important;
+  }
+  body.mobile-app-player-sticky #player-wrap.player-fullscreen-clean > video,
+  body.mobile-app-player-sticky #player-wrap > video:fullscreen,
+  body.mobile-app-player-sticky #player-wrap > video:-webkit-full-screen {
+    border: 0 !important; outline: 0 !important; box-shadow: none !important;
+    border-radius: 0 !important; background: #000 !important;
+  }
+}

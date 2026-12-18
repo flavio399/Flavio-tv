@@ -4696,7 +4696,7 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
   pointer-events: auto !important;
   z-index: 30 !important;
 }
-#home-view .home-static-artwork .home-see-all-live { top: 20.8% !important; }
+#home-view .home-static-artwork .home-see-all-live { top: 28.4% !important; }
 #home-view .home-static-artwork .home-see-all-movies { top: 51.4% !important; }
 #home-view .home-static-artwork .home-see-all-series { top: 73.6% !important; }
 

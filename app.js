@@ -3647,7 +3647,20 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   document.addEventListener("pointerdown", () => showFullscreenControls(), true);
   document.addEventListener("mousemove", () => showFullscreenControls(), true);
   document.addEventListener("keydown", event => { if (isPlayerFullscreen() && ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter"," "].includes(event.key)) showFullscreenControls(); }, true);
-  $("fullscreen-open").addEventListener("click",async()=>{try{if(playerWrap.requestFullscreen)await playerWrap.requestFullscreen();else if(playerWrap.webkitRequestFullscreen)playerWrap.webkitRequestFullscreen();await lockPlayerLandscape();}catch(error){els.message.textContent="A tela cheia não está disponível neste navegador.";}});
+  $("fullscreen-open").addEventListener("click",async()=>{
+    // Remove a moldura sticky imediatamente no toque, antes da transição do WebView.
+    // Alguns Androids não disparam fullscreenchange de forma consistente.
+    setFullscreenFrameClean(true);
+    try {
+      if (playerWrap.requestFullscreen) await playerWrap.requestFullscreen();
+      else if (playerWrap.webkitRequestFullscreen) playerWrap.webkitRequestFullscreen();
+      else throw new Error("Fullscreen indisponível");
+      await lockPlayerLandscape();
+    } catch(error) {
+      if (!isPlayerFullscreen()) setFullscreenFrameClean(false);
+      els.message.textContent="A tela cheia não está disponível neste navegador.";
+    }
+  });
   $("fs-exit").addEventListener("click",()=>{if(document.fullscreenElement)document.exitFullscreen?.();else playerWrap.webkitExitFullscreen?.();});
   $("fs-previous").addEventListener("click",()=>$("previous-channel").click());
   $("fs-next").addEventListener("click",()=>$("next-channel").click());

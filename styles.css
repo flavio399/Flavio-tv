@@ -4459,3 +4459,25 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     transition: none !important;
   }
 }
+
+
+/* Vinheta v4 — frase sincronizada com a entrada do logotipo */
+#flavio-splash .splash-tagline {
+  opacity: 1 !important;
+  animation: splash-tagline-sync .42s ease-out .04s both !important;
+  will-change: opacity, transform;
+}
+@keyframes splash-tagline-sync {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+#flavio-splash.splash-leaving .splash-tagline {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  #flavio-splash .splash-tagline {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

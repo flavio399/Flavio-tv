@@ -4785,3 +4785,62 @@ footer.site-footer img {
   object-fit: contain !important;
   object-position: center !important;
 }
+
+
+/* FLÁVIO TV — barra inferior compacta, centralizada e sem cobrir o rodapé. */
+body .home-shortcuts.global-shortcuts {
+  position: fixed !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: max(10px, env(safe-area-inset-bottom)) !important;
+  transform: translateX(-50%) !important;
+  width: min(440px, calc(100% - 28px)) !important;
+  min-height: 48px !important;
+  padding: 5px 8px !important;
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 3px !important;
+  border: 1px solid #263d58 !important;
+  border-radius: 14px !important;
+  background: rgba(7, 15, 28, .96) !important;
+  box-shadow: 0 5px 22px #0008 !important;
+  z-index: 1200 !important;
+}
+body .home-shortcuts.global-shortcuts button {
+  min-height: 38px !important;
+  padding: 3px 2px !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  color: #aebbd0 !important;
+  font-size: 10px !important;
+  line-height: 1.1 !important;
+  white-space: nowrap !important;
+}
+body .home-shortcuts.global-shortcuts button span {
+  display: block !important;
+  font-size: 15px !important;
+  line-height: 1 !important;
+}
+body .home-shortcuts.global-shortcuts button.active,
+body .home-shortcuts.global-shortcuts button[aria-current="page"] {
+  color: #fff !important;
+  background: #123b5b !important;
+  outline: 1px solid #36a9e8 !important;
+}
+body { padding-bottom: 76px !important; }
+body:has(.home-shortcuts.global-shortcuts) main { padding-bottom: 12px !important; }
+body.home-view-fixed #home-view { padding-bottom: 12px !important; }
+@media (min-width: 761px) {
+  body .home-shortcuts.global-shortcuts {
+    width: min(440px, calc(100% - 40px)) !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+  }
+}

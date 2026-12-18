@@ -4481,3 +4481,99 @@ body.library-view-active #live-view .channels-section #channels>.channel-card{
     transform: none !important;
   }
 }
+
+
+/* Identidade visual unificada — vinheta e página inicial FLÁVIO TV */
+:root {
+  --brand-navy: #061426;
+  --brand-blue: #1679df;
+  --brand-blue-light: #55b8ff;
+  --brand-orange: #ff963f;
+}
+#flavio-splash {
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(25,116,208,.25), transparent 48%),
+    radial-gradient(ellipse at 82% 78%, rgba(255,143,55,.09), transparent 34%),
+    linear-gradient(145deg, #102d50 0%, var(--brand-navy) 54%, #020812 100%) !important;
+}
+#flavio-splash .splash-tagline {
+  color: #e6f2ff !important;
+  text-shadow: 0 0 16px rgba(70,164,255,.58), 0 2px 12px rgba(0,0,0,.65) !important;
+  letter-spacing: .16em !important;
+}
+.home-redesign {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(26,105,183,.20), transparent 48%),
+    linear-gradient(180deg, #07172a 0%, #06111f 52%, #030a13 100%) !important;
+  color: #f4f8ff !important;
+}
+.home-mobile-header {
+  background: rgba(5,18,34,.94) !important;
+  border-bottom: 1px solid rgba(91,166,231,.20) !important;
+  box-shadow: 0 8px 28px rgba(0,0,0,.24);
+}
+.home-brand b { color: var(--brand-orange) !important; }
+.home-brand-mark {
+  background: linear-gradient(145deg, #258ff5, #104b91) !important;
+  box-shadow: 0 5px 18px rgba(28,129,229,.34) !important;
+}
+.home-icon-button, .home-add-button {
+  background: rgba(13,34,57,.88) !important;
+  border-color: rgba(105,174,235,.22) !important;
+}
+.home-add-button { color: #ffb16d !important; border-color: rgba(255,150,63,.42) !important; }
+
+/* Moldura cinematográfica para a arte principal, sem trocar a imagem nem mexer nos dados. */
+#home-view .home-static-artwork {
+  position: relative !important;
+  isolation: isolate;
+  width: min(100% - 28px, 1120px) !important;
+  max-width: 1120px !important;
+  margin: 18px auto 28px !important;
+  padding: clamp(8px, 1.5vw, 16px) !important;
+  overflow: hidden;
+  border: 1px solid rgba(99,177,245,.28) !important;
+  border-radius: 24px !important;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(38,137,229,.28), transparent 62%),
+    linear-gradient(145deg, rgba(17,54,88,.96), rgba(4,17,32,.98) 68%, rgba(34,24,24,.92)) !important;
+  box-shadow:
+    0 22px 58px rgba(0,0,0,.42),
+    0 0 34px rgba(29,126,211,.14),
+    inset 0 1px 0 rgba(255,255,255,.09) !important;
+}
+#home-view .home-static-artwork::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  z-index: -1;
+  border: 1px solid rgba(255,157,79,.15);
+  border-radius: 17px;
+  pointer-events: none;
+}
+#home-view .home-static-artwork img {
+  width: 100% !important;
+  max-height: min(72vh, 760px);
+  object-fit: contain !important;
+  border-radius: 16px !important;
+  filter: saturate(1.08) contrast(1.035) !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,.24);
+}
+@media (min-width: 768px) {
+  #home-view .home-static-artwork {
+    width: min(100% - 48px, 1120px) !important;
+    max-width: 1120px !important;
+    margin-top: 24px !important;
+    padding: 16px !important;
+  }
+}
+@media (max-width: 520px) {
+  #home-view .home-static-artwork {
+    width: calc(100% - 20px) !important;
+    margin: 12px auto 20px !important;
+    padding: 7px !important;
+    border-radius: 17px !important;
+  }
+  #home-view .home-static-artwork img { border-radius: 11px !important; }
+  .home-mobile-header { padding: 11px 12px !important; }
+}

@@ -240,7 +240,7 @@
   window.addEventListener("resize", placeLivePlayer);
   if (liveView && "MutationObserver" in window) new MutationObserver(syncLivePlayerVisibility).observe(liveView,{attributes:true,attributeFilter:["hidden"]});
   document.querySelectorAll(".nav-tab").forEach(tab=>tab.addEventListener("click",()=>requestAnimationFrame(syncLivePlayerVisibility)));
-  let lists = load("flavio-tv-lists", []);
+  let lists = [];
   const storedActiveListIds = load("flavio-tv-active-list-ids", null);
   let activeListIds = new Set(Array.isArray(storedActiveListIds)
     ? storedActiveListIds.map(String)
@@ -255,6 +255,33 @@
   const writeStoredChannels = (...args) => window.FlavioStorage
     ? window.FlavioStorage.writeStoredChannels(...args)
     : Promise.reject(new Error("Camada de armazenamento não carregada"));
+  const readStoredValue = (...args) => window.FlavioStorage
+    ? window.FlavioStorage.readStoredValue(...args)
+    : Promise.reject(new Error("Camada de armazenamento não carregada"));
+  const writeStoredValue = (...args) => window.FlavioStorage
+    ? window.FlavioStorage.writeStoredValue(...args)
+    : Promise.reject(new Error("Camada de armazenamento não carregada"));
+  // Migra os metadados das listas para IndexedDB sem apagar a cópia antiga antes da confirmação.
+  try {
+    const storedLists = await readStoredValue("lists");
+    if (Array.isArray(storedLists)) {
+      lists = storedLists;
+      localStorage.removeItem("flavio-tv-lists");
+    } else {
+      lists = load("flavio-tv-lists", []);
+      if (lists.length) {
+        await writeStoredValue("lists", lists);
+        localStorage.removeItem("flavio-tv-lists");
+      }
+    }
+  } catch (error) {
+    lists = load("flavio-tv-lists", []);
+    console.warn("FLÁVIO TV: metadados das listas continuam na cópia local até o IndexedDB ficar disponível.", error);
+  }
+  if (!Array.isArray(storedActiveListIds)) {
+    activeListIds = new Set(lists.filter(list => list.active !== false).map(list => String(list.id)));
+  }
+  knownListIds = new Set(lists.map(list => String(list.id)));
   let channels;
   try { channels = await readStoredChannels(); } catch (_) { channels = null; }
   // Migra o catálogo legado para IndexedDB e só remove a cópia antiga
@@ -403,7 +430,7 @@
     activeListIds = new Set([...activeListIds].filter(id => currentIds.has(id)));
     knownListIds = currentIds;
     lists.forEach(list => { list.active = activeListIds.has(String(list.id)); });
-    localStorage.setItem("flavio-tv-lists", JSON.stringify(lists));
+    writeStoredValue("lists", lists).then(() => localStorage.removeItem("flavio-tv-lists")).catch(error => console.error("FLÁVIO TV: falha ao salvar metadados das listas no IndexedDB", error));
     localStorage.setItem("flavio-tv-active-list-ids", JSON.stringify([...activeListIds]));
     writeStoredChannels(channels).catch(error => console.error("FLÁVIO TV: falha ao salvar catálogo", error));
     localStorage.setItem("flavio-tv-quarantine", JSON.stringify(quarantinedChannels));
@@ -4893,7 +4920,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   const SYNC_SUPABASE_KEY = "sb_publishable_ULm3ClL2Hdi4HYtglo6bLg_-g4hg0fO";
   const syncSessionKey = "flavio-tv-sync-session";
   const syncStoredKeys = [
-    "flavio-tv-lists","flavio-tv-channels","flavio-tv-quarantine","flavio-tv-favorites","flavio-tv-catalog-sort","flavio-tv-channel-order","flavio-tv-play-counts",
+    "flavio-tv-channels","flavio-tv-quarantine","flavio-tv-favorites","flavio-tv-catalog-sort","flavio-tv-channel-order","flavio-tv-play-counts",
     "flavio-tv-category-names","flavio-tv-adult-password-hash",
     "flavio-tv-addons","flavio-tv-tmdb-key","flavio-tv-proxy"
   ];
@@ -4961,6 +4988,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     syncStoredKeys.forEach(key=>{const value=localStorage.getItem(key);if(value!==null)data[key]=value;});
     // O catálogo principal fica no IndexedDB, não no localStorage.
     data.__flavio_tv_indexeddb_channels = JSON.stringify(channels);
+    data.__flavio_tv_indexeddb_lists = JSON.stringify(lists);
     return {format:"flavio-tv-sync-v1",created_at:new Date().toISOString(),data};
   }
   async function uploadSync() {
@@ -5000,8 +5028,19 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const restored=await decryptSyncPayload(rows[0].payload,pass);
       if(restored.format!=="flavio-tv-sync-v1"||!restored.data) throw new Error("O conteúdo do backup não é válido.");
       const indexedDbChannels = restored.data.__flavio_tv_indexeddb_channels;
+      const indexedDbLists = restored.data.__flavio_tv_indexeddb_lists;
       syncStoredKeys.forEach(key=>localStorage.removeItem(key));
       Object.entries(restored.data).forEach(([key,value])=>{if(syncStoredKeys.includes(key)&&key!=="flavio-tv-channels"&&typeof value==="string")localStorage.setItem(key,value);});
+      if (typeof indexedDbLists === "string") {
+        const parsedLists = JSON.parse(indexedDbLists);
+        if (!Array.isArray(parsedLists)) throw new Error("A relação de listas do backup não é válida.");
+        await writeStoredValue("lists", parsedLists);
+      } else if (typeof restored.data["flavio-tv-lists"] === "string") {
+        // Compatibilidade com backups antigos que guardavam os metadados em localStorage.
+        const parsedLists = JSON.parse(restored.data["flavio-tv-lists"]);
+        if (!Array.isArray(parsedLists)) throw new Error("A relação de listas do backup não é válida.");
+        await writeStoredValue("lists", parsedLists);
+      }
       if (typeof indexedDbChannels === "string") {
         const parsedChannels = JSON.parse(indexedDbChannels);
         if (!Array.isArray(parsedChannels)) throw new Error("O catálogo do backup não é válido.");

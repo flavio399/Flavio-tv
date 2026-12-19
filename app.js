@@ -3,6 +3,14 @@
   document.querySelectorAll(".tv-select-overlay").forEach(overlay => overlay.remove());
   const DEFAULT_LIST = "https://github.com/iptv-com/iptv/raw/refs/heads/main/lists/brazil.m3u";
   const $ = (id) => document.getElementById(id);
+  // Disponibiliza o estado dos destaques desde o início, pois a navegação é registrada antes da inicialização assíncrona.
+  const FEATURED_MOVIES_KEY = "flavio-tv-home-featured-movies";
+  let featuredMovieIds = [];
+  try {
+    const storedFeaturedMovies = JSON.parse(localStorage.getItem(FEATURED_MOVIES_KEY) || "[]");
+    featuredMovieIds = Array.isArray(storedFeaturedMovies) ? storedFeaturedMovies.map(String).slice(0, 12) : [];
+  } catch (_) { featuredMovieIds = []; }
+  let featuredMoviesConfigured = localStorage.getItem(FEATURED_MOVIES_KEY) !== null;
   // Atalhos globais: permanecem visíveis em todas as abas, não apenas na página inicial.
   const globalHomeShortcuts = document.querySelector("#home-view .home-shortcuts");
   if (globalHomeShortcuts && globalHomeShortcuts.parentElement !== document.body) {
@@ -1791,9 +1799,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     appendHomePosterCards(target, items, kind);
   }
 
-  const FEATURED_MOVIES_KEY = "flavio-tv-home-featured-movies";
-  let featuredMovieIds = load(FEATURED_MOVIES_KEY, []).map(String);
-  let featuredMoviesConfigured = localStorage.getItem(FEATURED_MOVIES_KEY) !== null;
   function persistFeaturedMovieIds() {
     featuredMovieIds = featuredMovieIds.map(String).slice(0, 12);
     featuredMoviesConfigured = true;

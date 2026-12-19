@@ -1719,8 +1719,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const match = channels.find(channel => channel.contentType === "movie" &&
         normalizeHomeTitle(channel.name || channel.title || channel.nome) === normalized && !isAdultChannel(channel));
       setView("library-movies");
-      if (match) openImportedMoviePreview(match);
-      else if (els.message) els.message.textContent = "Este destaque não foi encontrado nas listas de filmes importadas.";
+      if (match) {
+        playChannel(match);
+        focusMainPlayer();
+      } else if (els.message) {
+        els.message.textContent = "Este destaque não foi encontrado nas listas de filmes importadas.";
+      }
       return;
     }
     const groups = buildImportedSeriesGroups(channels.filter(channel => channel.contentType === "series" && !isAdultChannel(channel)));

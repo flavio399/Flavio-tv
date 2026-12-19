@@ -1539,7 +1539,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         .map(item => item.channel);
     }
     navigationChannels = visible;
-    const showSaimo = !selectedListIds.length || saimoSelected;
+    // O catálogo SAIMO só entra quando o usuário o seleciona explicitamente.
+    // Sem seleção SAIMO, a grade mostra apenas as listas M3U importadas.
+    const showSaimo = saimoSelected;
     const remoteItems = !showSaimo ? [] : channelMode === "movie" ? saimoMovieItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : channelMode === "series" ? saimoSeriesItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : [];
     const seriesGroups=channelMode==="series"?buildImportedSeriesGroups(visible):[];
     const displayItems=channelMode==="series"?[...seriesGroups,...remoteItems]:channelMode==="movie"?[...visible,...remoteItems]:visible;
@@ -3859,15 +3861,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         }
         $("adult-mode").textContent = "🔓 ADULTO — FECHAR";
       } else if (!adultSelections.length) { adultUnlocked=false; $("adult-mode").textContent="🔒 ADULTO"; }
-      // Sincroniza o filtro visível com a seleção ativa global das listas.
-      // Isso impede que a renderização continue incluindo todas as listas ativas.
+      // O filtro desta seção é independente da ativação global das listas.
+      // Não desativa listas de Ao Vivo ao escolher uma lista de Filmes (ou vice-versa).
       [...els.listFilter.options].forEach(option => { option.selected = selectedIds.includes(String(option.value)); });
-      const confirmedM3UIds = selectedIds.filter(id => id !== "__saimo__");
-      if (selectedIds.length) {
-        activeListIds = new Set(confirmedM3UIds);
-        lists.forEach(list => { list.active = activeListIds.has(String(list.id)); });
-        save();
-      }
       try {
         localStorage.setItem(listFilterStorageKey(), JSON.stringify(selectedIds));
         localStorage.setItem("flavio-tv-selected-list-filter-last", JSON.stringify({ section: channelMode, ids: selectedIds, savedAt: Date.now() }));

@@ -5278,3 +5278,8 @@ html.flavio-tv-mode #home-view .home-shelf .home-channel-grid,
 html.flavio-tv-mode #home-view .home-shelf .home-movie-posters {
   scroll-behavior: smooth;
 }
+
+/* Evita títulos duplicados: os títulos das vitrines ficam no contêiner da prateleira. */
+#home-view #home-featured-live::before,
+#home-view #home-movie-posters::before,
+#home-view #home-series-posters::before { display: none !important; content: none !important; }

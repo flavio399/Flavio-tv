@@ -1712,6 +1712,23 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       .replace(/\.(mkv|mp4|avi|mov)$/i, "").replace(/[^a-z0-9]+/g, " ").trim();
   }
 
+  function requestPlayerFullscreenFromGesture() {
+    const target = $("player-wrap");
+    if (!target || document.fullscreenElement === target) return;
+    // Deve ser chamado diretamente dentro do clique do usuário, antes de qualquer await.
+    // O Chrome Android pode negar fullscreen se a chamada ocorrer após uma operação assíncrona.
+    if (typeof target.requestFullscreen === "function") {
+      try {
+        const request = target.requestFullscreen({ navigationUI: "hide" });
+        request?.then(() => {
+          try { screen.orientation?.lock?.("landscape").catch?.(() => {}); } catch (_) {}
+        }).catch(error => console.info("[FLÁVIO TV] Tela cheia automática não permitida pelo navegador:", error?.name || error));
+      } catch (error) {
+        console.info("[FLÁVIO TV] Tela cheia automática indisponível:", error?.name || error);
+      }
+    }
+  }
+
   function openHomePosterItem(item, kind) {
     const title = item.title || item.name || item.nome || "";
     const normalized = normalizeHomeTitle(title);
@@ -1720,6 +1737,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         normalizeHomeTitle(channel.name || channel.title || channel.nome) === normalized && !isAdultChannel(channel));
       setView("library-movies");
       if (match) {
+        requestPlayerFullscreenFromGesture();
         playChannel(match);
         focusMainPlayer();
       } else if (els.message) {
@@ -1730,8 +1748,14 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const groups = buildImportedSeriesGroups(channels.filter(channel => channel.contentType === "series" && !isAdultChannel(channel)));
     const match = groups.find(series => normalizeHomeTitle(series.name) === normalized);
     setView("library-series");
-    if (match) openImportedSeriesDetails(match);
-    else if (els.message) els.message.textContent = "Esta série não foi encontrada nas listas de séries importadas.";
+    if (match?.episodes?.length) {
+      // A capa da série inicia o primeiro episódio disponível em ordem de temporada/episódio.
+      requestPlayerFullscreenFromGesture();
+      playChannel(match.episodes[0].channel);
+      focusMainPlayer();
+    } else if (els.message) {
+      els.message.textContent = "Esta série não foi encontrada nas listas de séries importadas.";
+    }
   }
 
   function renderHomeLocalCatalog(kind) {
@@ -1839,7 +1863,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const name = document.createElement("strong");
       name.textContent = channel.name;
       card.append(logo, name);
-      card.addEventListener("click", () => { setView("live"); playChannel(channel); });
+      card.addEventListener("click", () => { setView("live"); requestPlayerFullscreenFromGesture(); playChannel(channel); focusMainPlayer(); });
       target.append(card);
     });
   }
@@ -1992,7 +2016,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     let last = null;
     try { last = JSON.parse(localStorage.getItem("flaviotv_ultimo_visto") || "null"); } catch (_) {}
     const channel = last ? channels.find(item => String(item.id) === String(last.id) || (last.url && (item.url === last.url || item.sources?.some(source => source.url === last.url)))) : null;
-    if (channel) { setView("live"); playChannel(channel); }
+    if (channel) { setView("live"); requestPlayerFullscreenFromGesture(); playChannel(channel); focusMainPlayer(); }
     else {
       const view = document.querySelector(".home-feature-banner")?.dataset.showcaseView || "live";
       const target = document.querySelector('.main-nav [data-view="' + view + '"]');

@@ -386,6 +386,18 @@
 
       <div class="section-heading"><div><p class="eyebrow">GERENCIAMENTO</p><h2>Minhas listas</h2></div><div class="hero-actions"><button id="export-backup" class="button button-outline" type="button">Exportar backup</button><button id="import-backup" class="button button-outline" type="button">Importar backup</button><button id="add-list-bottom" class="button button-outline">＋ Nova lista</button></div></div>
 
+      <section class="addon-settings featured-movies-admin" id="featured-movies-admin">
+        <div class="section-heading"><div><p class="eyebrow">PÁGINA INICIAL</p><h2>Gerenciar filmes em destaque</h2></div><span id="featured-movies-count" class="count">0 de 12 selecionados</span></div>
+        <p class="muted small">Escolha até 12 filmes já importados nas suas listas. A ordem definida aqui será a mesma exibida na página inicial. A seleção fica salva neste aparelho e também acompanha o backup.</p>
+        <label for="featured-movies-search">Buscar filme no catálogo</label>
+        <input id="featured-movies-search" type="search" autocomplete="off" placeholder="Digite o nome do filme...">
+        <div id="featured-movies-results" class="featured-movies-results" aria-live="polite"><p class="muted small">Carregando catálogo de filmes...</p></div>
+        <h3>Ordem na página inicial</h3>
+        <div id="featured-movies-selected" class="featured-movies-selected"><p class="muted small">Nenhum filme selecionado.</p></div>
+        <button id="featured-movies-reset" class="button button-outline" type="button">Restaurar seleção automática</button>
+        <p id="featured-movies-status" class="muted small" role="status">Selecione os filmes que deseja destacar.</p>
+      </section>
+
       <section class="sync-panel">
         <div class="section-heading"><div><p class="eyebrow">SEUS DISPOSITIVOS</p><h2>Sincronização PC ↔ TV</h2></div><span class="count">Manual e criptografada</span></div>
         <p class="muted small">Use a mesma conta no computador e na TV. Envie um backup no primeiro aparelho e baixe no outro quando desejar. As listas, favoritos, add-ons e chaves de API são criptografados antes do envio.</p>

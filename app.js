@@ -1719,26 +1719,19 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
 
   function requestPlayerFullscreenFromGesture() {
-    const root = document.documentElement;
     const target = $("player-wrap");
-    if (!target || document.fullscreenElement) return;
-    // Coloca a página em fullscreen a partir do toque original. O player é fixado
-    // sobre a viewport por CSS, escondendo menus, cabeçalho e barras do navegador.
-    // A chamada é síncrona no gesto do usuário (antes de qualquer await).
-    const enter = typeof root.requestFullscreen === "function"
-      ? root.requestFullscreen.bind(root)
-      : (typeof target.requestFullscreen === "function" ? target.requestFullscreen.bind(target) : null);
-    if (!enter) return;
-    try {
-      const request = enter({ navigationUI: "hide" });
-      request?.then(() => {
-        target.classList.add("app-immersive-fullscreen");
-        try { screen.orientation?.lock?.("landscape").catch?.(() => {}); } catch (_) {}
-      }).catch(error => {
-        console.info("[FLÁVIO TV] Tela cheia automática não permitida pelo navegador:", error?.name || error);
-      });
-    } catch (error) {
-      console.info("[FLÁVIO TV] Tela cheia automática indisponível:", error?.name || error);
+    if (!target || document.fullscreenElement === target) return;
+    // Solicita fullscreen diretamente no player após setView() torná-lo visível.
+    // A chamada permanece síncrona no gesto original do usuário.
+    if (typeof target.requestFullscreen === "function") {
+      try {
+        const request = target.requestFullscreen({ navigationUI: "hide" });
+        request?.then(() => {
+          try { screen.orientation?.lock?.("landscape").catch?.(() => {}); } catch (_) {}
+        }).catch(error => console.info("[FLÁVIO TV] Tela cheia automática não permitida pelo navegador:", error?.name || error));
+      } catch (error) {
+        console.info("[FLÁVIO TV] Tela cheia automática indisponível:", error?.name || error);
+      }
     }
   }
 
@@ -3633,7 +3626,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   });
   let fullscreenControlsTimer = null;
   const playerVideo = playerWrap?.querySelector("video");
-  const isPlayerFullscreen = () => document.fullscreenElement === document.documentElement || document.fullscreenElement === playerWrap || document.fullscreenElement === playerVideo || playerWrap.matches(":fullscreen") || playerWrap.matches(":-webkit-full-screen") || Boolean(playerVideo && (playerVideo.matches(":fullscreen") || playerVideo.matches(":-webkit-full-screen")));
+  const isPlayerFullscreen = () => document.fullscreenElement === playerWrap || document.fullscreenElement === playerVideo || playerWrap.matches(":fullscreen") || playerWrap.matches(":-webkit-full-screen") || Boolean(playerVideo && (playerVideo.matches(":fullscreen") || playerVideo.matches(":-webkit-full-screen")));
   const setFullscreenFrameClean = (active) => {
     playerWrap.classList.toggle("player-fullscreen-clean", active);
     if (active) {

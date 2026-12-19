@@ -3633,7 +3633,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   });
   let fullscreenControlsTimer = null;
   const playerVideo = playerWrap?.querySelector("video");
-  const isPlayerFullscreen = () => document.fullscreenElement === playerWrap || document.fullscreenElement === playerVideo || playerWrap.matches(":fullscreen") || playerWrap.matches(":-webkit-full-screen") || Boolean(playerVideo && (playerVideo.matches(":fullscreen") || playerVideo.matches(":-webkit-full-screen")));
+  const isPlayerFullscreen = () => document.fullscreenElement === document.documentElement || document.fullscreenElement === playerWrap || document.fullscreenElement === playerVideo || playerWrap.matches(":fullscreen") || playerWrap.matches(":-webkit-full-screen") || Boolean(playerVideo && (playerVideo.matches(":fullscreen") || playerVideo.matches(":-webkit-full-screen")));
   const setFullscreenFrameClean = (active) => {
     playerWrap.classList.toggle("player-fullscreen-clean", active);
     if (active) {

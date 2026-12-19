@@ -5283,3 +5283,8 @@ html.flavio-tv-mode #home-view .home-shelf .home-movie-posters {
 #home-view #home-featured-live::before,
 #home-view #home-movie-posters::before,
 #home-view #home-series-posters::before { display: none !important; content: none !important; }
+
+
+/* Capas da página inicial abrem o detalhe do filme ou da série correspondente. */
+#home-movie-posters .home-poster-action,#home-series-posters .home-poster-action{pointer-events:auto!important;cursor:pointer!important}
+#home-movie-posters .home-poster-action:focus-visible,#home-series-posters .home-poster-action:focus-visible{outline:3px solid #35b8ff!important;outline-offset:3px}

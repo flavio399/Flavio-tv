@@ -5394,3 +5394,19 @@ html.flavio-tv-mode #home-view .home-shelf .home-movie-posters {
 }
 
 
+
+
+/* Administração dos filmes em destaque da página inicial */
+.featured-movies-admin{margin:24px 0}
+.featured-movies-admin>label{display:block;margin:12px 0 6px;font-weight:700}
+.featured-movies-admin input[type="search"]{width:100%;max-width:620px}
+.featured-movies-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0;max-height:340px;overflow:auto;padding:8px;border:1px solid #284766;border-radius:12px;background:#081525}
+.featured-movie-option{display:flex;align-items:center;gap:10px;min-width:0;padding:9px;border-radius:8px;background:#10233a;color:#fff;cursor:pointer}
+.featured-movie-option span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.featured-movie-option input{flex:0 0 auto;width:18px;height:18px}
+.featured-movies-selected{display:grid;gap:7px;margin:10px 0 16px}
+.featured-movie-selected-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border:1px solid #284766;border-radius:9px;background:#10233a;color:#fff}
+.featured-movie-selected-row>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.featured-movie-order-actions{display:flex;gap:5px;flex:0 0 auto}
+.featured-movie-order-actions .button{min-width:34px;padding:5px 9px}
+@media(max-width:760px){.featured-movies-results{grid-template-columns:1fr;max-height:300px}.featured-movie-selected-row{align-items:flex-start;flex-direction:column}.featured-movie-order-actions{align-self:flex-end}}

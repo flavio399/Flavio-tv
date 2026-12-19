@@ -1753,38 +1753,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   async function loadHomeMoviePosters(force = false) {
     const target = $("home-movie-posters");
     if (!target || (homeMoviesLoaded && !force)) return;
-    const key = (tmdbKey?.value || localStorage.getItem("flavio-tv-tmdb-key") || "").trim();
+    // Exibe somente filmes que existem no catálogo importado. Assim, cada
+    // capa da página inicial aponta para uma fonte real e pode iniciar o filme.
+    // Destaques genéricos do TMDB não são reproduzíveis e não devem substituir
+    // os itens locais nem encaminhar o usuário para uma aba sem seleção.
     renderHomeLocalCatalog("movie");
-    if (!key) return;
     homeMoviesLoaded = true;
-    try {
-      const response = await fetchHomeTmdb("trending/movie/week", key);
-      if (!response.ok) throw new Error("TMDB HTTP " + response.status);
-      const data = await response.json();
-      const items = (data.results || []).filter(item => item.backdrop_path || item.poster_path).slice(0, 12);
-      homeArtworkSlides = homeArtworkSlides.filter(slide => slide.label !== "FILMES • DESTAQUES");
-      homeArtworkSlides.push(...items.filter(item => item.backdrop_path).slice(0, 6).map(item => ({src:"https://image.tmdb.org/t/p/w1280"+item.backdrop_path,label:"FILMES • DESTAQUES"})));
-      if (!items.length) return;
-      target.replaceChildren();
-      items.forEach(item => {
-        const banner = document.createElement("div");
-        banner.className = "home-image-banner home-poster-action";
-        banner.setAttribute("role", "button"); banner.setAttribute("tabindex", "0");
-        banner.setAttribute("aria-label", "Abrir filme " + (item.title || "selecionado"));
-        const image = document.createElement("img");
-        image.src = tmdbImage(item.poster_path || item.backdrop_path);
-        image.alt = ""; image.loading = "lazy"; image.decoding = "async";
-        image.onerror = () => banner.classList.add("no-poster");
-        banner.append(image);
-        const open = () => openHomePosterItem(item, "movie");
-        banner.addEventListener("click", open);
-        banner.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); } });
-        target.append(banner);
-      });
-    } catch (error) {
-      homeMoviesLoaded = false;
-      console.warn("FLÁVIO TV: mantendo capas do catálogo local; TMDB indisponível", error);
-    }
   }
 
 

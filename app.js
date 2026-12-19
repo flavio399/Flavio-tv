@@ -1778,13 +1778,34 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       appendHomePosterCards(target, groups, kind);
       return;
     }
-    const items = [];
+    // Prioriza filmes de listas ativas e com ao menos uma URL HTTP(S) utilizável.
+    // A novidade é estimada pela atualização da lista de origem; quando não há
+    // data, usa a posição da lista (mais recentemente adicionada primeiro).
+    const listRank = new Map(lists.map((list, index) => [String(list.id), {
+      active: activeListIds.has(String(list.id)),
+      updatedAt: Date.parse(list.updatedAt || "") || 0,
+      position: index
+    }]));
+    const ranked = [];
     for (const channel of channels) {
       if (channel.contentType !== "movie" || isAdultChannel(channel)) continue;
-      items.push(channel);
-      if (items.length >= 12) break;
+      const sources = (channel.sources?.length ? channel.sources : [{ url: channel.url, listId: channel.listId }])
+        .filter(source => /^https?:\/\//i.test(String(source.url || "").trim()))
+        .map(source => ({ source, rank: listRank.get(String(source.listId || channel.listId || "")) }));
+      const linkedSources = sources.filter(item => item.rank);
+      const activeSources = linkedSources.length
+        ? linkedSources.filter(item => item.rank.active)
+        : sources.filter(item => !item.source.listId && !channel.listId);
+      if (!activeSources.length) continue;
+      const newest = activeSources.reduce((best, item) => {
+        const candidate = item.rank || { updatedAt: 0, position: -1 };
+        return !best || candidate.updatedAt > best.updatedAt ||
+          (candidate.updatedAt === best.updatedAt && candidate.position > best.position) ? candidate : best;
+      }, null);
+      ranked.push({ channel, updatedAt: newest?.updatedAt || 0, position: newest?.position ?? -1 });
     }
-    appendHomePosterCards(target, items, kind);
+    ranked.sort((a, b) => b.updatedAt - a.updatedAt || b.position - a.position);
+    appendHomePosterCards(target, ranked.slice(0, 12).map(item => item.channel), kind);
   }
 
   let homeMoviesLoaded = false;

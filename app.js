@@ -2019,14 +2019,33 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   showHomeShowcaseSlide(0);
   $("home-feature-play")?.addEventListener("click", () => {
-    let last = null;
-    try { last = JSON.parse(localStorage.getItem("flaviotv_ultimo_visto") || "null"); } catch (_) {}
-    const channel = last ? channels.find(item => String(item.id) === String(last.id) || (last.url && (item.url === last.url || item.sources?.some(source => source.url === last.url)))) : null;
-    if (channel) { setView("live"); requestPlayerFullscreenFromGesture(); playChannel(channel); focusMainPlayer(); }
-    else {
-      const view = document.querySelector(".home-feature-banner")?.dataset.showcaseView || "live";
-      const target = document.querySelector('.main-nav [data-view="' + view + '"]');
-      if (target) target.click(); else setView(view);
+    const view = document.querySelector(".home-feature-banner")?.dataset.showcaseView || "live";
+    let channel = null;
+    let destination = view;
+    if (view === "library-movies") {
+      channel = channels.find(item => item.contentType === "movie" && !isAdultChannel(item));
+    } else if (view === "library-series") {
+      const groups = buildImportedSeriesGroups(channels.filter(item => item.contentType === "series" && !isAdultChannel(item)));
+      channel = groups.find(group => group.episodes?.length)?.episodes?.[0]?.channel || null;
+    } else {
+      let last = null;
+      try { last = JSON.parse(localStorage.getItem("flaviotv_ultimo_visto") || "null"); } catch (_) {}
+      channel = last ? channels.find(item => String(item.id) === String(last.id) || (last.url && (item.url === last.url || item.sources?.some(source => source.url === last.url)))) : null;
+      channel ||= channels.find(item => (!item.contentType || item.contentType === "live") && !isAdultChannel(item));
+      destination = "live";
+    }
+    if (channel) {
+      setView(destination);
+      requestPlayerFullscreenFromGesture();
+      playChannel(channel);
+      focusMainPlayer();
+    } else {
+      setView(destination);
+      if (els.message) els.message.textContent = view === "library-movies"
+        ? "Importe uma lista de filmes para iniciar a reprodução pelo banner."
+        : view === "library-series"
+          ? "Importe uma lista de séries com episódios para iniciar a reprodução pelo banner."
+          : "Nenhum canal disponível para iniciar a reprodução.";
     }
   });
   function renderHomeChannels() {

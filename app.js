@@ -1634,24 +1634,23 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
     available.forEach(item => {
       const card = document.createElement("div");
-      card.className = "home-image-banner home-fallback-poster";
+      card.className = "home-image-banner home-fallback-poster home-poster-action";
+      card.setAttribute("role", "button");
+      card.setAttribute("tabindex", "0");
       const title = item.title || item.name || item.nome || (kind === "movie" ? "Filme" : "Série");
+      card.setAttribute("aria-label", (kind === "movie" ? "Abrir filme " : "Abrir série ") + title);
       const art = item.posterUrl || item.capa || item.logo || item.image || "";
       if (art && /^https?:\/\//i.test(art)) {
         const image = document.createElement("img");
-        image.src = art;
-        image.alt = "";
-        image.loading = "lazy";
-        image.decoding = "async";
+        image.src = art; image.alt = ""; image.loading = "lazy"; image.decoding = "async";
         image.onerror = () => { image.remove(); card.classList.add("no-poster"); };
         card.append(image);
-      } else {
-        card.classList.add("no-poster");
-      }
+      } else card.classList.add("no-poster");
       const caption = document.createElement("span");
-      caption.className = "home-poster-caption";
-      caption.textContent = title;
-      card.append(caption);
+      caption.className = "home-poster-caption"; caption.textContent = title; card.append(caption);
+      const open = () => openHomePosterItem(item, kind);
+      card.addEventListener("click", open);
+      card.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); } });
       target.append(card);
     });
   }
@@ -1708,6 +1707,29 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
   }
 
+  function normalizeHomeTitle(value) {
+    return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR")
+      .replace(/\.(mkv|mp4|avi|mov)$/i, "").replace(/[^a-z0-9]+/g, " ").trim();
+  }
+
+  function openHomePosterItem(item, kind) {
+    const title = item.title || item.name || item.nome || "";
+    const normalized = normalizeHomeTitle(title);
+    if (kind === "movie") {
+      const match = channels.find(channel => channel.contentType === "movie" &&
+        normalizeHomeTitle(channel.name || channel.title || channel.nome) === normalized && !isAdultChannel(channel));
+      setView("library-movies");
+      if (match) openImportedMoviePreview(match);
+      else if (els.message) els.message.textContent = "Este destaque não foi encontrado nas listas de filmes importadas.";
+      return;
+    }
+    const groups = buildImportedSeriesGroups(channels.filter(channel => channel.contentType === "series" && !isAdultChannel(channel)));
+    const match = groups.find(series => normalizeHomeTitle(series.name) === normalized);
+    setView("library-series");
+    if (match) openImportedSeriesDetails(match);
+    else if (els.message) els.message.textContent = "Esta série não foi encontrada nas listas de séries importadas.";
+  }
+
   function renderHomeLocalCatalog(kind) {
     const target = $(kind === "movie" ? "home-movie-posters" : "home-series-posters");
     if (!target) return;
@@ -1742,12 +1764,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       target.replaceChildren();
       items.forEach(item => {
         const banner = document.createElement("div");
-        banner.className = "home-image-banner";
+        banner.className = "home-image-banner home-poster-action";
+        banner.setAttribute("role", "button"); banner.setAttribute("tabindex", "0");
+        banner.setAttribute("aria-label", "Abrir filme " + (item.title || "selecionado"));
         const image = document.createElement("img");
         image.src = tmdbImage(item.poster_path || item.backdrop_path);
         image.alt = ""; image.loading = "lazy"; image.decoding = "async";
-        image.onerror = () => banner.remove();
+        image.onerror = () => banner.classList.add("no-poster");
         banner.append(image);
+        const open = () => openHomePosterItem(item, "movie");
+        banner.addEventListener("click", open);
+        banner.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); } });
         target.append(banner);
       });
     } catch (error) {
@@ -1798,12 +1825,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       target.replaceChildren();
       items.forEach(item => {
         const banner = document.createElement("div");
-        banner.className = "home-image-banner";
+        banner.className = "home-image-banner home-poster-action";
+        banner.setAttribute("role", "button"); banner.setAttribute("tabindex", "0");
+        banner.setAttribute("aria-label", "Abrir série " + (item.name || "selecionada"));
         const image = document.createElement("img");
         image.src = tmdbImage(item.poster_path || item.backdrop_path);
         image.alt = ""; image.loading = "lazy"; image.decoding = "async";
-        image.onerror = () => banner.remove();
+        image.onerror = () => banner.classList.add("no-poster");
         banner.append(image);
+        const open = () => openHomePosterItem(item, "series");
+        banner.addEventListener("click", open);
+        banner.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); } });
         target.append(banner);
       });
     } catch (error) {

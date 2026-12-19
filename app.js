@@ -1780,14 +1780,141 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       appendHomePosterCards(target, groups, kind);
       return;
     }
-    const items = [];
-    for (const channel of channels) {
-      if (channel.contentType !== "movie" || isAdultChannel(channel)) continue;
-      items.push(channel);
-      if (items.length >= 12) break;
+    const movieCatalog = channels.filter(channel => channel.contentType === "movie" && !isAdultChannel(channel));
+    let items;
+    if (featuredMoviesConfigured) {
+      const byId = new Map(movieCatalog.map(channel => [String(channel.id), channel]));
+      items = featuredMovieIds.map(id => byId.get(String(id))).filter(Boolean).slice(0, 12);
+    } else {
+      items = movieCatalog.slice(0, 12);
     }
     appendHomePosterCards(target, items, kind);
   }
+
+  const FEATURED_MOVIES_KEY = "flavio-tv-home-featured-movies";
+  let featuredMovieIds = load(FEATURED_MOVIES_KEY, []).map(String);
+  let featuredMoviesConfigured = localStorage.getItem(FEATURED_MOVIES_KEY) !== null;
+  function persistFeaturedMovieIds() {
+    featuredMovieIds = featuredMovieIds.map(String).slice(0, 12);
+    featuredMoviesConfigured = true;
+    localStorage.setItem(FEATURED_MOVIES_KEY, JSON.stringify(featuredMovieIds));
+    homeMoviesLoaded = false;
+    renderHomeLocalCatalog("movie");
+    renderFeaturedMovieManager();
+    const status = $("featured-movies-status");
+    if (status) status.textContent = "Seleção salva. A página inicial já foi atualizada neste aparelho.";
+  }
+  function renderFeaturedMovieManager() {
+    const results = $("featured-movies-results");
+    const selectedHost = $("featured-movies-selected");
+    if (!results || !selectedHost) return;
+    const catalog = channels.filter(channel => channel.contentType === "movie" && !isAdultChannel(channel));
+    const validIds = new Set(catalog.map(channel => String(channel.id)));
+    featuredMovieIds = featuredMovieIds.filter(id => validIds.has(String(id))).slice(0, 12);
+    const count = $("featured-movies-count");
+    if (count) count.textContent = featuredMovieIds.length + " de 12 selecionados";
+    results.replaceChildren();
+    if (!catalog.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted small";
+      empty.textContent = "Nenhum filme importado foi encontrado. Importe uma lista direcionada para Filmes primeiro.";
+      results.append(empty);
+    } else {
+      const query = ($("featured-movies-search")?.value || "").trim().toLocaleLowerCase("pt-BR");
+      let shown = 0;
+      for (const movie of catalog) {
+        const title = movie.name || movie.title || movie.nome || "Filme sem título";
+        if (query && !title.toLocaleLowerCase("pt-BR").includes(query)) continue;
+        if (shown >= 100) break;
+        const row = document.createElement("label");
+        row.className = "featured-movie-option";
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.dataset.featuredMovieId = String(movie.id);
+        checkbox.checked = featuredMovieIds.includes(String(movie.id));
+        checkbox.disabled = !checkbox.checked && featuredMovieIds.length >= 12;
+        const name = document.createElement("span");
+        name.textContent = title;
+        row.append(checkbox, name);
+        results.append(row);
+        shown++;
+      }
+      if (!shown) {
+        const empty = document.createElement("p");
+        empty.className = "muted small";
+        empty.textContent = "Nenhum filme corresponde à busca.";
+        results.append(empty);
+      } else if (shown === 100) {
+        const note = document.createElement("p");
+        note.className = "muted small";
+        note.textContent = "Exibindo até 100 resultados. Refine a busca para localizar outros filmes.";
+        results.append(note);
+      }
+    }
+    selectedHost.replaceChildren();
+    const selected = featuredMovieIds.map(id => catalog.find(movie => String(movie.id) === String(id))).filter(Boolean);
+    if (!selected.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted small";
+      empty.textContent = featuredMoviesConfigured ? "Nenhum filme será exibido na seção de destaques." : "A seleção automática será usada até você escolher os destaques.";
+      selectedHost.append(empty);
+    }
+    selected.forEach((movie, index) => {
+      const row = document.createElement("div");
+      row.className = "featured-movie-selected-row";
+      const name = document.createElement("span");
+      name.textContent = (index + 1) + ". " + (movie.name || movie.title || movie.nome || "Filme");
+      const actions = document.createElement("div");
+      actions.className = "featured-movie-order-actions";
+      [["up","↑","Subir"],["down","↓","Descer"],["remove","✕","Remover"]].forEach(([action,label,title]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "button button-outline";
+        button.dataset.featuredAction = action;
+        button.dataset.featuredMovieId = String(movie.id);
+        button.textContent = label;
+        button.title = title;
+        button.setAttribute("aria-label", title + " " + (movie.name || movie.title || "filme"));
+        button.disabled = (action === "up" && index === 0) || (action === "down" && index === selected.length - 1);
+        actions.append(button);
+      });
+      row.append(name, actions);
+      selectedHost.append(row);
+    });
+  }
+  $("featured-movies-search")?.addEventListener("input", renderFeaturedMovieManager);
+  $("featured-movies-results")?.addEventListener("change", event => {
+    const checkbox = event.target.closest("input[data-featured-movie-id]");
+    if (!checkbox) return;
+    const id = String(checkbox.dataset.featuredMovieId);
+    if (checkbox.checked) {
+      if (!featuredMovieIds.includes(id) && featuredMovieIds.length < 12) featuredMovieIds.push(id);
+    } else {
+      featuredMovieIds = featuredMovieIds.filter(item => item !== id);
+    }
+    persistFeaturedMovieIds();
+  });
+  $("featured-movies-selected")?.addEventListener("click", event => {
+    const button = event.target.closest("button[data-featured-action]");
+    if (!button) return;
+    const id = String(button.dataset.featuredMovieId);
+    const index = featuredMovieIds.indexOf(id);
+    if (index < 0) return;
+    if (button.dataset.featuredAction === "remove") featuredMovieIds.splice(index, 1);
+    if (button.dataset.featuredAction === "up" && index > 0) [featuredMovieIds[index - 1], featuredMovieIds[index]] = [featuredMovieIds[index], featuredMovieIds[index - 1]];
+    if (button.dataset.featuredAction === "down" && index < featuredMovieIds.length - 1) [featuredMovieIds[index + 1], featuredMovieIds[index]] = [featuredMovieIds[index], featuredMovieIds[index + 1]];
+    persistFeaturedMovieIds();
+  });
+  $("featured-movies-reset")?.addEventListener("click", () => {
+    featuredMovieIds = [];
+    featuredMoviesConfigured = false;
+    localStorage.removeItem(FEATURED_MOVIES_KEY);
+    homeMoviesLoaded = false;
+    renderHomeLocalCatalog("movie");
+    renderFeaturedMovieManager();
+    const status = $("featured-movies-status");
+    if (status) status.textContent = "Seleção automática restaurada: os primeiros filmes do catálogo serão exibidos.";
+  });
 
   let homeMoviesLoaded = false;
   async function loadHomeMoviePosters(force = false) {
@@ -3729,13 +3856,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   const portableKeys = [
     "flavio-tv-catalog-sort", "flavio-tv-channel-order", "flavio-tv-play-counts",
     "flavio-tv-proxy", "flavio-tv-brazuca-catalog", "flavio-tv-last-channel-id",
-    "flavio-tv-addons", "flavio-tv-tmdb-key"
+    "flavio-tv-addons", "flavio-tv-tmdb-key", "flavio-tv-home-featured-movies"
   ];
   // Somente estas chaves são gravadas como JSON. Proxy, último canal e chave TMDB
   // são textos simples e não devem passar por JSON.parse.
   const portableJsonKeys = new Set([
     "flavio-tv-catalog-sort", "flavio-tv-channel-order", "flavio-tv-play-counts",
-    "flavio-tv-brazuca-catalog", "flavio-tv-addons"
+    "flavio-tv-brazuca-catalog", "flavio-tv-addons", "flavio-tv-home-featured-movies"
   ]);
   $("export-backup").addEventListener("click", () => {
     if (!lists.length && !channels.length) { alert("Não há listas para exportar."); return; }
@@ -4665,6 +4792,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const mainHero = document.querySelector("main > .hero");
     if (mainHero) mainHero.hidden = true;
     $("settings-view").hidden = view !== "settings";
+    if (view === "settings") renderFeaturedMovieManager();
     document.querySelectorAll("[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));
     if (view === "library-movies") loadSaimoVOD("movie");
     if (view === "library-series") loadSaimoVOD("series");

@@ -1739,10 +1739,18 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (!target) return;
     // A página inicial precisa de poucas capas; não ordena centenas de milhares
     // de registros para depois descartar quase todos.
-    const type = kind === "movie" ? "movie" : "series";
+    if (kind === "series") {
+      // A vitrine deve representar séries agrupadas, não episódios isolados.
+      // Isso garante que o toque encontre a série pelo nome reconhecido no parser.
+      const groups = buildImportedSeriesGroups(
+        channels.filter(channel => channel.contentType === "series" && !isAdultChannel(channel))
+      ).slice(0, 12);
+      appendHomePosterCards(target, groups, kind);
+      return;
+    }
     const items = [];
     for (const channel of channels) {
-      if (channel.contentType !== type || isAdultChannel(channel)) continue;
+      if (channel.contentType !== "movie" || isAdultChannel(channel)) continue;
       items.push(channel);
       if (items.length >= 12) break;
     }
@@ -1785,41 +1793,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
 
   let homeSeriesLoaded = false;
-  async function loadHomeSeriesPosters(force = false) {
+  function loadHomeSeriesPosters(force = false) {
     const target = $("home-series-posters");
     if (!target || (homeSeriesLoaded && !force)) return;
-    const key = (tmdbKey?.value || localStorage.getItem("flavio-tv-tmdb-key") || "").trim();
+    // Não usa tendências externas: cada capa precisa corresponder a uma série
+    // agrupada a partir dos episódios realmente importados.
     renderHomeLocalCatalog("series");
-    if (!key) return;
     homeSeriesLoaded = true;
-    try {
-      const response = await fetchHomeTmdb("trending/tv/week", key);
-      if (!response.ok) throw new Error("TMDB HTTP " + response.status);
-      const data = await response.json();
-      const items = (data.results || []).filter(item => item.backdrop_path || item.poster_path).slice(0, 12);
-      homeArtworkSlides = homeArtworkSlides.filter(slide => slide.label !== "SÉRIES • DESTAQUES");
-      homeArtworkSlides.push(...items.filter(item => item.backdrop_path).slice(0, 6).map(item => ({src:"https://image.tmdb.org/t/p/w1280"+item.backdrop_path,label:"SÉRIES • DESTAQUES"})));
-      if (!items.length) return;
-      target.replaceChildren();
-      items.forEach(item => {
-        const banner = document.createElement("div");
-        banner.className = "home-image-banner home-poster-action";
-        banner.setAttribute("role", "button"); banner.setAttribute("tabindex", "0");
-        banner.setAttribute("aria-label", "Abrir série " + (item.name || "selecionada"));
-        const image = document.createElement("img");
-        image.src = tmdbImage(item.poster_path || item.backdrop_path);
-        image.alt = ""; image.loading = "lazy"; image.decoding = "async";
-        image.onerror = () => banner.classList.add("no-poster");
-        banner.append(image);
-        const open = () => openHomePosterItem(item, "series");
-        banner.addEventListener("click", open);
-        banner.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); } });
-        target.append(banner);
-      });
-    } catch (error) {
-      homeSeriesLoaded = false;
-      console.warn("FLÁVIO TV: mantendo capas do catálogo local; TMDB indisponível", error);
-    }
   }
 
   let homeLiveLoaded = false;

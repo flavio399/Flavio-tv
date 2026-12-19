@@ -1690,6 +1690,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     matches.forEach(channel => {
       const tile = document.createElement("div");
       tile.className = "home-channel-image";
+      tile.setAttribute("role", "button");
+      tile.setAttribute("tabindex", "0");
+      tile.setAttribute("aria-label", "Assistir " + (channel.name || "canal"));
+      const openChannel = () => { setView("live"); requestPlayerFullscreenFromGesture(); playChannel(channel); focusMainPlayer(); };
+      tile.addEventListener("click", openChannel);
+      tile.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openChannel(); } });
       const image = document.createElement("img");
       image.src = channel.logo || channel.posterUrl;
       image.alt = channel.name || "";

@@ -2071,6 +2071,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       desc: serie.seasons?.length ? serie.seasons.length + " temporada(s) disponível(is) para maratonar." : "Episódios disponíveis para maratonar.",
       view: "library-series", art: arte(serie), channel: serie.episodes[0].channel
     });
+    else {
+      const serieAtiva = channels.find(item => item.contentType === "series" && !isAdultChannel(item));
+      if (serieAtiva) slides.push({
+        tag: "🍿 SÉRIE ATIVA NA SUA LISTA",
+        title: serieAtiva.name || "Série em destaque",
+        desc: "Ativa na sua lista. Toque em assistir para começar agora.",
+        view: "library-series", art: arte(serieAtiva), channel: serieAtiva
+      });
+    }
     const aoVivo = channels.find(item => (!item.contentType || item.contentType === "live") &&
       !isAdultChannel(item) && favorites.has(item.id)) ||
       channels.find(item => (!item.contentType || item.contentType === "live") &&
@@ -2276,8 +2285,21 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     dialog.showModal();
   }
   function parseImportedEpisode(channel) {
-    const match=String(channel.name||"").trim().match(/^(.*?)\s*[-–—:]\s*(?:T|S)(\d{1,2})\s*E(\d{1,3})\b/i);
-    return match && match[1].trim() ? {seriesName:match[1].trim(),season:Number(match[2]),episode:Number(match[3])} : null;
+    const name=String(channel.name||"").trim();
+    // Aceita os formatos comuns das listas: "Série - T01E01",
+    // "Série S01E01", "Série 1x01" e "Série Temporada 1 Episódio 1".
+    const patterns=[
+      /^(.*?)\s*[-–—:]?\s*(?:T|S)(\d{1,2})\s*E(\d{1,3})\b/i,
+      /^(.*?)\s*[-–—:]?\s*(\d{1,2})x(\d{1,3})\b/i,
+      /^(.*?)\s*[-–—:]?\s*temporada\s*(\d{1,2})\D{0,12}epis[oó]dio\s*(\d{1,3})\b/i
+    ];
+    for (const pattern of patterns) {
+      const match=name.match(pattern);
+      if (match && match[1].trim()) {
+        return {seriesName:match[1].replace(/[-–—:\s]+$/,"").trim(),season:Number(match[2]),episode:Number(match[3])};
+      }
+    }
+    return null;
   }
   function buildImportedSeriesGroups(items) {
     const groups=new Map();

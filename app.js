@@ -554,7 +554,9 @@
     const linkedList = lists.find(item => String(item.id) === String(channel.listId) || (channel.listIds || []).some(id => String(id) === String(item.id)));
     const listMeta = ((linkedList?.name || "") + " " + (linkedList?.source || "") + " " + (channel.group || "")).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR");
     const looksLikeEpisode = /^(.*?)\s*[-–—:]\s*(?:T|S)\d{1,2}\s*E\d{1,3}\b/i.test(String(channel.name || "").trim());
-    const inferredType = looksLikeEpisode || /serie|series|temporada|episodio/.test(listMeta) ? "series" : /filme|movies?/.test(listMeta) ? "movie" : "live";
+    const sourceUrl = String(channel.url || channel.sources?.[0]?.url || "").toLocaleLowerCase("pt-BR");
+    const inferredType = looksLikeEpisode || /serie|series|temporada|episodio/.test(listMeta) || /\/series?\//.test(sourceUrl) ? "series"
+      : /filme|movies?|vod|lancamentos/.test(listMeta) || /\/movies?\//.test(sourceUrl) || /\.(mp4|mkv|avi|mov)(\?|#|$)/.test(sourceUrl) ? "movie" : "live";
     const inferredLanguage = /\b(dub|dublado|dublada)\b/.test(listMeta) ? "dub" : /\b(leg|legendado|legendada)\b/.test(listMeta) ? "leg" : "";
     const contentType = channel.contentType === "live" && looksLikeEpisode ? "series" : (channel.contentType || linkedList?.contentType || inferredType);
     const language = channel.language || inferredLanguage;
@@ -1634,7 +1636,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   function appendHomePosterCards(target, items, kind) {
     if (!target) return;
     target.replaceChildren();
-    const available = (items || []).slice(0, 12);
+    const available = (items || []).slice(0, 18);
     if (!available.length) {
       const empty = document.createElement("div");
       empty.className = "home-image-banner home-fallback-poster home-poster-empty";
@@ -1698,6 +1700,16 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (selected.every(Boolean)) break;
     }
     const matches = selected.filter(Boolean);
+    if (matches.length < 12) {
+      for (const channel of channels) {
+        if (matches.length >= 12) break;
+        if ((channel.contentType || "live") !== "live" || isAdultChannel(channel)) continue;
+        if (matches.includes(channel)) continue;
+        const art = channel.logo || channel.posterUrl || "";
+        if (!/^https?:\/\//i.test(art)) continue;
+        matches.push(channel);
+      }
+    }
     target.replaceChildren();
     matches.forEach(channel => {
       const tile = document.createElement("div");
@@ -1717,9 +1729,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       tile.append(image);
       target.append(tile);
     });
-    if (!selected.length) {
-      const empty = document.createElement("div");
-      empty.className = "home-image-banner home-fallback-poster home-poster-empty";
+    if (!matches.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted";
       empty.textContent = "Importe a lista de canais abertos para exibir as logos";
       target.append(empty);
     }
@@ -1786,7 +1798,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       // Isso garante que o toque encontre a série pelo nome reconhecido no parser.
       const groups = buildImportedSeriesGroups(
         channels.filter(channel => channel.contentType === "series" && !isAdultChannel(channel))
-      ).slice(0, 12);
+      ).slice(0, 18);
       appendHomePosterCards(target, groups, kind);
       return;
     }
@@ -1811,7 +1823,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       .map(channel => ({ channel, ano: anoDoFilme(channel) }))
       .sort((a, b) => b.ano - a.ano ||
         String(a.channel.name || "").localeCompare(String(b.channel.name || ""), "pt-BR"))
-      .slice(0, 12)
+      .slice(0, 18)
       .map(item => item.channel);
     appendHomePosterCards(target, items, kind);
   }

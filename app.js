@@ -1821,6 +1821,14 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           items = [...items, ...catalogo];
         } else {
           loadSaimoVOD("series");
+          const shelf = target.closest(".home-shelf");
+          if (shelf) shelf.hidden = false;
+          target.replaceChildren();
+          const loading = document.createElement("p");
+          loading.className = "muted";
+          loading.textContent = "Carregando séries em destaque...";
+          target.append(loading);
+          return;
         }
       }
       appendHomePosterCards(target, items, kind);

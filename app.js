@@ -264,9 +264,13 @@
   // Migra os metadados das listas para IndexedDB sem apagar a cópia antiga antes da confirmação.
   try {
     const storedLists = await readStoredValue("lists");
-    if (Array.isArray(storedLists)) {
+    if (Array.isArray(storedLists) && storedLists.length) {
       lists = storedLists;
-      localStorage.removeItem("flavio-tv-lists");
+    } else if (Array.isArray(storedLists)) {
+      // Banco vazio não apaga a reserva: ela pode ser a única cópia
+      // se o navegador limpou o IndexedDB.
+      lists = load("flavio-tv-lists-backup", load("flavio-tv-lists", []));
+      if (lists.length) await writeStoredValue("lists", lists);
     } else {
       lists = load("flavio-tv-lists", []);
       if (lists.length) {
@@ -430,9 +434,17 @@
     activeListIds = new Set([...activeListIds].filter(id => currentIds.has(id)));
     knownListIds = currentIds;
     lists.forEach(list => { list.active = activeListIds.has(String(list.id)); });
-    writeStoredValue("lists", lists).then(() => localStorage.removeItem("flavio-tv-lists")).catch(error => console.error("FLÁVIO TV: falha ao salvar metadados das listas no IndexedDB", error));
+    try { localStorage.setItem("flavio-tv-lists-backup", JSON.stringify(lists)); } catch (_) {}
+    const gravacao = Promise.all([
+      writeStoredValue("lists", lists),
+      writeStoredChannels(channels)
+    ]);
+    gravacao.catch(error => {
+      console.error("FLÁVIO TV: falha ao salvar a lista neste aparelho", error);
+      if (els.message) els.message.textContent =
+        "Não consegui salvar a lista neste aparelho. Confira o espaço livre e evite aba anônima ou limpar os dados do navegador.";
+    });
     localStorage.setItem("flavio-tv-active-list-ids", JSON.stringify([...activeListIds]));
-    writeStoredChannels(channels).catch(error => console.error("FLÁVIO TV: falha ao salvar catálogo", error));
     localStorage.setItem("flavio-tv-quarantine", JSON.stringify(quarantinedChannels));
     localStorage.setItem("flavio-tv-favorites", JSON.stringify([...favorites]));
     localStorage.setItem("flavio-tv-catalog-sort", JSON.stringify(catalogSort));
@@ -440,6 +452,7 @@
     localStorage.setItem("flavio-tv-play-counts", JSON.stringify(playCounts));
     localStorage.setItem("flavio-tv-category-names", JSON.stringify(categoryNames));
     localStorage.setItem("flavio-tv-adult-password-hash", JSON.stringify(adultPasswordHash));
+    return gravacao;
   }
   const safeId = value => window.FlavioLists.safeId(value);
   async function parseM3UInChunks(text, listId, listName = "Fonte") {
@@ -1009,8 +1022,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         mergeChannels(parsed);
       }
       setProgress("Gravando catálogo no armazenamento do aparelho...");
-      save();
-      await writeStoredChannels(channels);
+      await save();
       render();
       setProgress("Importação concluída: " + parsed.length + " canais adicionados.");
       els.dialog.close();

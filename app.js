@@ -1173,6 +1173,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     } finally {
       saimoVodLoading[kind] = false;
       render();
+      if (activeView === "home") renderHomeLocalCatalog(kind);
     }
   }
 
@@ -1753,6 +1754,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
 
   function openHomePosterItem(item, kind) {
+    if (item.saimo) {
+      if (kind === "series") openSaimoSeries(item);
+      else openSaimoMovie(item);
+      return;
+    }
     const title = item.title || item.name || item.nome || "";
     const normalized = normalizeHomeTitle(title);
     if (kind === "movie") {
@@ -1798,9 +1804,22 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         const parsed = parseImportedEpisode(channel);
         return !parsed || !groupedNames.has(normalizeHomeTitle(parsed.seriesName));
       });
-      const items = [...groups, ...extras]
+      let items = [...groups, ...extras]
         .sort((a, b) => Number(Boolean(b.posterUrl || b.logo)) - Number(Boolean(a.posterUrl || a.logo)))
         .slice(0, 18);
+      if (items.length < 18) {
+        if (saimoSeriesItems.length) {
+          const known = new Set(items.map(item => normalizeHomeTitle(item.title || item.name)));
+          const catalogo = saimoSeriesItems
+            .filter(item => item.posterUrl && !known.has(normalizeHomeTitle(item.title)))
+            .sort((a, b) => (b.year || 0) - (a.year || 0))
+            .slice(0, 18 - items.length)
+            .map(item => ({...item, saimo: true}));
+          items = [...items, ...catalogo];
+        } else {
+          loadSaimoVOD("series");
+        }
+      }
       appendHomePosterCards(target, items, kind);
       return;
     }

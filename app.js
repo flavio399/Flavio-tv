@@ -1637,7 +1637,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   function appendHomePosterCards(target, items, kind) {
     if (!target) return;
     target.replaceChildren();
-    const available = (items || []).slice(0, 18);
+    // Sem capa, sem cartão: nada de banner escuro sem informação.
+    const available = (items || [])
+      .filter(item => /^https?:\/\//i.test(item.posterUrl || item.capa || item.logo || item.image || ""))
+      .slice(0, 18);
     const shelf = target.closest(".home-shelf");
     if (!available.length) {
       if (shelf) shelf.hidden = true;
@@ -1655,7 +1658,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (art && /^https?:\/\//i.test(art)) {
         const image = document.createElement("img");
         image.src = art; image.alt = ""; image.loading = "lazy"; image.decoding = "async";
-        image.onerror = () => { image.remove(); card.classList.add("no-poster"); };
+        image.onerror = () => card.remove();
         card.append(image);
       } else card.classList.add("no-poster");
       const caption = document.createElement("span");

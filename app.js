@@ -2066,6 +2066,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     {tag:"🍿 SÉRIES & ENTRETENIMENTO",title:"Escolha sua próxima maratona",desc:"Encontre séries e episódios nas suas listas importadas.",view:"library-series"}
   ];
   let homeShowcaseIndex = 0;
+  let showcasePausedUntil = 0;
+  function mudarBannerManualmente(index) {
+    showcasePausedUntil = Date.now() + 15000;
+    showHomeShowcaseSlide(index);
+  }
   let bannersCacheKey = "";
   let bannersCacheAt = 0;
   function refreshActiveBanners() {
@@ -2153,7 +2158,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       }
     }
   }
-  document.querySelectorAll("[data-showcase-slide]").forEach(dot => dot.addEventListener("click", () => showHomeShowcaseSlide(Number(dot.dataset.showcaseSlide))));
+  document.querySelectorAll("[data-showcase-slide]").forEach(dot => dot.addEventListener("click", () => mudarBannerManualmente(Number(dot.dataset.showcaseSlide))));
+  $("showcase-prev")?.addEventListener("click", () => mudarBannerManualmente(homeShowcaseIndex - 1));
+  $("showcase-next")?.addEventListener("click", () => mudarBannerManualmente(homeShowcaseIndex + 1));
   const homeBanner = document.querySelector(".home-feature-banner");
   if (homeBanner) {
     homeBanner.setAttribute("role", "button");
@@ -2162,8 +2169,22 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     homeBanner.style.cursor = "pointer";
     homeBanner.addEventListener("click", event => {
       if (event.target.closest("button")) return;
+      if (Date.now() < (homeBanner.dataset.suppressClickUntil || 0)) return;
       $("home-feature-play")?.click();
     });
+    let bannerTouchX = null;
+    homeBanner.addEventListener("touchstart", event => {
+      bannerTouchX = event.changedTouches?.[0]?.clientX ?? null;
+    }, { passive: true });
+    homeBanner.addEventListener("touchend", event => {
+      const endX = event.changedTouches?.[0]?.clientX;
+      if (bannerTouchX === null || endX === undefined) return;
+      const delta = endX - bannerTouchX;
+      bannerTouchX = null;
+      if (Math.abs(delta) < 45) return;
+      homeBanner.dataset.suppressClickUntil = String(Date.now() + 600);
+      mudarBannerManualmente(homeShowcaseIndex + (delta < 0 ? 1 : -1));
+    }, { passive: true });
     homeBanner.addEventListener("keydown", event => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
@@ -2184,7 +2205,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     else if (["home","live","library-movies","library-series"].includes(view)) setView(view);
   }));
   if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-    window.setInterval(() => { if (!document.hidden && $("home-view") && !$("home-view").hidden) showHomeShowcaseSlide(homeShowcaseIndex + 1); }, 5000);
+    window.setInterval(() => {
+      if (!document.hidden && Date.now() >= showcasePausedUntil && $("home-view") && !$("home-view").hidden) {
+        showHomeShowcaseSlide(homeShowcaseIndex + 1);
+      }
+    }, 5000);
   }
   showHomeShowcaseSlide(0);
   $("home-feature-play")?.addEventListener("click", () => {

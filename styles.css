@@ -5642,3 +5642,17 @@ main{width:min(1680px,calc(100% - 48px))}
 @media (max-width:700px){
   #home-view .home-movie-posters>.home-image-banner{flex-basis:42vw!important}
 }
+
+/* Botões para mudar o banner quando quiser. */
+.showcase-nav{display:flex;gap:9px;margin-top:14px;position:relative;z-index:3}
+.showcase-nav button{
+  border:1px solid rgba(255,255,255,.45);
+  background:rgba(5,7,13,.55);
+  color:#fff;
+  border-radius:999px;
+  padding:9px 16px;
+  font-size:15px;
+  font-weight:700;
+  cursor:pointer;
+}
+.showcase-nav button:active{background:rgba(255,255,255,.85);color:#000}

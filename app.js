@@ -4953,13 +4953,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     $("language-filter").value = "";
     $("home-view").hidden = view !== "home";
     if (view === "home") {
-      loadHomeFeaturedLive();
       renderHomeLocalCatalog("movie");
-      renderHomeLocalCatalog("series");
-      renderHomeFavorites();
-      renderHomeChannels();
       updateHomeFeature();
       startHomeArtworkCarousel();
+      // O resto da tela inicial carrega depois, para a página abrir rápido.
+      window.setTimeout(() => {
+        if (activeView !== "home") return;
+        loadHomeFeaturedLive();
+        renderHomeLocalCatalog("series");
+        renderHomeFavorites();
+        renderHomeChannels();
+      }, 350);
       // Consultas externas ficam para depois da primeira pintura da página.
       window.setTimeout(() => {
         if (activeView === "home") {

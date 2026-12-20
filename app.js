@@ -262,8 +262,12 @@
     ? window.FlavioStorage.writeStoredValue(...args)
     : Promise.reject(new Error("Camada de armazenamento não carregada"));
   // Migra os metadados das listas para IndexedDB sem apagar a cópia antiga antes da confirmação.
+  const comTempoLimite = (promise, ms = 8000) => Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error("tempo limite")), ms))
+  ]);
   try {
-    const storedLists = await readStoredValue("lists");
+    const storedLists = await comTempoLimite(readStoredValue("lists"));
     if (Array.isArray(storedLists) && storedLists.length) {
       lists = storedLists;
     } else if (Array.isArray(storedLists)) {
@@ -287,7 +291,7 @@
   }
   knownListIds = new Set(lists.map(list => String(list.id)));
   let channels;
-  try { channels = await readStoredChannels(); } catch (_) { channels = null; }
+  try { channels = await comTempoLimite(readStoredChannels(), 12000); } catch (_) { channels = null; }
   // Migra o catálogo legado para IndexedDB e só remove a cópia antiga
   // depois de confirmar que o catálogo está gravado no banco novo.
   const legacyChannels = load("flavio-tv-channels", null);
@@ -364,6 +368,7 @@
   let saimoMovieItems = [];
   let saimoSeriesItems = [];
   let saimoVodLoading = { movie: false, series: false };
+  let saimoVodTried = { movie: false, series: false };
   let miniGuideOpen = false;
   const miniGuide = $("mini-channel-guide");
   const miniGuideList = $("mini-guide-list");
@@ -1159,8 +1164,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
 
 
-  async function loadSaimoVOD(kind) {
-    if (!window.FlavioSaimoVOD || saimoVodLoading[kind]) return;
+  async function loadSaimoVOD(kind, force = false) {
+    if (!window.FlavioSaimoVOD || saimoVodLoading[kind] || (saimoVodTried[kind] && !force)) return;
+    saimoVodTried[kind] = true;
     saimoVodLoading[kind] = true;
     try {
       const items = await window.FlavioSaimoVOD.allItems(kind === "series");
@@ -1657,7 +1663,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         ? "Carregando séries em destaque..."
         : "Nenhum filme com capa disponível agora.";
       target.append(empty);
-      if (kind === "series") loadSaimoVOD("series");
       return;
     }
     available.forEach(item => {
@@ -4953,8 +4958,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (mainHero) mainHero.hidden = true;
     $("settings-view").hidden = view !== "settings";
     document.querySelectorAll("[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));
-    if (view === "library-movies") loadSaimoVOD("movie");
-    if (view === "library-series") loadSaimoVOD("series");
+    if (view === "library-movies") loadSaimoVOD("movie", true);
+    if (view === "library-series") loadSaimoVOD("series", true);
     if (view === "favorites") {
       $("now-title").textContent = "Meus Favoritos";
       $("search").value = "";

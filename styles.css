@@ -5394,3 +5394,76 @@ html.flavio-tv-mode #home-view .home-shelf .home-movie-posters {
 }
 
 
+
+/* FLÁVIO TV — visual estilo streaming (2026-12-20)
+   Camada visual sobre o tema existente: fundo mais escuro,
+   prateleiras e cartões com destaque ao selecionar.
+   Não altera listas, player nem navegação. */
+:root{
+  --bg:#05070d;
+  --panel:#101827;
+  --panel2:#162238;
+  --line:#263650;
+}
+body{
+  background:
+    radial-gradient(ellipse at 85% -10%, rgba(39,135,245,.28), transparent 42%),
+    radial-gradient(ellipse at 0% 0%, rgba(255,138,50,.12), transparent 34%),
+    var(--bg);
+}
+.topbar{
+  background:linear-gradient(180deg, rgba(5,7,13,.96), rgba(5,7,13,.78));
+  border-bottom-color:rgba(255,255,255,.08);
+  box-shadow:0 12px 34px rgba(0,0,0,.35);
+}
+.hero,.home-feature-banner,.home-image-banner{
+  border-radius:24px;
+  box-shadow:0 24px 60px rgba(0,0,0,.48);
+}
+.home-shelf,.channels-section,.lists-section,.home-movies-section{
+  scroll-margin-top:96px;
+}
+.home-shelf-heading h2,.section-heading h2,.home-heading{
+  letter-spacing:.01em;
+}
+.catalog-card,.channel-card,.home-channel-card,.home-movie-card,
+.home-favorite-card,.list-card,.brazuca-catalog-card{
+  border-radius:14px;
+  transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  will-change:transform;
+}
+.catalog-card:hover,.channel-card:hover,.home-channel-card:hover,
+.home-movie-card:hover,.home-favorite-card:hover,.list-card:hover,
+.brazuca-catalog-card:hover{
+  transform:translateY(-4px) scale(1.035);
+  border-color:rgba(255,212,0,.75);
+  box-shadow:0 18px 42px rgba(0,0,0,.58);
+  z-index:3;
+}
+.catalog-card:focus-visible,.channel-card:focus-visible,
+.home-channel-card:focus-visible,.home-movie-card:focus-visible,
+.home-favorite-card:focus-visible,.list-card:focus-visible,
+button:focus-visible,a:focus-visible{
+  outline:4px solid #ffd400;
+  outline-offset:3px;
+  transform:scale(1.035);
+  box-shadow:0 18px 42px rgba(0,0,0,.58);
+}
+.catalog-poster,.library-poster,.home-fallback-poster,
+.channel-logo,.home-channel-logo,.home-favorite-logo{
+  border-radius:12px;
+}
+.button-primary{
+  background:linear-gradient(110deg,#2787f5,#ff8a32);
+  box-shadow:0 10px 28px rgba(255,138,50,.28);
+}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#2b3d5c;border-radius:99px}
+::-webkit-scrollbar-track{background:#05070d}
+@media (prefers-reduced-motion:reduce){
+  .catalog-card,.channel-card,.home-channel-card,.home-movie-card,
+  .home-favorite-card,.list-card,.brazuca-catalog-card{transition:none}
+  .catalog-card:hover,.channel-card:hover,.home-channel-card:hover,
+  .home-movie-card:hover,.home-favorite-card:hover,.list-card:hover,
+  .brazuca-catalog-card:hover{transform:none}
+}

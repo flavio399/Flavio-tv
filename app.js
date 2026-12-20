@@ -1686,6 +1686,14 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       }
       return;
     }
+    try {
+      localStorage.setItem("flavio-tv-home-" + kind, JSON.stringify(available.slice(0, 18).map(item => ({
+        title: item.title || item.name || "", name: item.name || item.title || "",
+        posterUrl: item.posterUrl || item.capa || item.logo || item.image || "",
+        saimo: Boolean(item.saimo), letter: item.letter || "", year: item.year || "",
+        url: item.url || "", contentType: item.contentType || kind
+      }))));
+    } catch (_) {}
     available.forEach(item => {
       const card = document.createElement("div");
       card.className = "home-image-banner home-fallback-poster home-poster-action";
@@ -1855,6 +1863,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (kind === "series" && target.querySelector(".home-poster-action") &&
         Date.now() - (target.dataset.renderedAt || 0) < 60000) return;
     target.dataset.renderedAt = String(Date.now());
+    // Abre na hora com a fileira guardada; atualiza depois em segundo plano.
+    if (!target.querySelector(".home-poster-action")) {
+      try {
+        const guardado = JSON.parse(localStorage.getItem("flavio-tv-home-" + kind) || "[]");
+        if (guardado.length) appendHomePosterCards(target, guardado, kind);
+      } catch (_) {}
+    }
     // A página inicial precisa de poucas capas; não ordena centenas de milhares
     // de registros para depois descartar quase todos.
     if (kind === "series") {

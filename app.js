@@ -1169,7 +1169,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     saimoVodTried[kind] = true;
     saimoVodLoading[kind] = true;
     try {
-      const items = await window.FlavioSaimoVOD.allItems(kind === "series");
+      const items = await Promise.race([
+        window.FlavioSaimoVOD.allItems(kind === "series"),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("tempo limite")), 15000))
+      ]);
       if (kind === "series") saimoSeriesItems = items;
       else saimoMovieItems = items;
     } catch (error) {
@@ -1660,9 +1663,19 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const empty = document.createElement("p");
       empty.className = "muted";
       empty.textContent = kind === "series"
-        ? "Carregando séries em destaque..."
+        ? (saimoVodTried.series && !saimoVodLoading.series
+          ? "Não foi possível carregar as séries agora."
+          : "Carregando séries em destaque...")
         : "Nenhum filme com capa disponível agora.";
       target.append(empty);
+      if (kind === "series" && saimoVodTried.series && !saimoVodLoading.series) {
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "button button-primary";
+        retry.textContent = "Tentar carregar de novo";
+        retry.addEventListener("click", () => loadSaimoVOD("series", true));
+        target.append(retry);
+      }
       return;
     }
     available.forEach(item => {
@@ -1830,7 +1843,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
             .slice(0, 18 - items.length)
             .map(item => ({...item, saimo: true}));
           items = [...items, ...catalogo];
-        } else {
+        } else if (!saimoVodTried.series || saimoVodLoading.series) {
           loadSaimoVOD("series");
           const shelf = target.closest(".home-shelf");
           if (shelf) shelf.hidden = false;

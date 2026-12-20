@@ -2285,7 +2285,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       channel ||= channels.find(item => (!item.contentType || item.contentType === "live") && !isAdultChannel(item));
       destination = "live";
     }
-    if (channel) {
+    if (channel && destination === "library-movies") {
+      openImportedMoviePreview(channel);
+    } else if (channel && destination === "library-series") {
+      openHomePosterItem(channel, "series");
+    } else if (channel) {
       setView(destination);
       requestPlayerFullscreenFromGesture();
       playChannel(channel);

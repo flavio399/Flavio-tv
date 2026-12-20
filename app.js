@@ -2130,7 +2130,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   let bannersCacheAt = 0;
   function refreshActiveBanners() {
     const key = channels.length + ":" + (channels[0]?.id || "") + ":" + (channels[channels.length - 1]?.id || "");
-    if (key === bannersCacheKey && Date.now() - bannersCacheAt < 60000) return;
+    if (key === bannersCacheKey && Date.now() - bannersCacheAt < 600000) return;
     bannersCacheKey = key;
     bannersCacheAt = Date.now();
     const ano = item => {

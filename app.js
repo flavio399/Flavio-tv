@@ -1637,15 +1637,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (!target) return;
     target.replaceChildren();
     const available = (items || []).slice(0, 18);
+    const shelf = target.closest(".home-shelf");
     if (!available.length) {
-      const empty = document.createElement("div");
-      empty.className = "home-image-banner home-fallback-poster home-poster-empty";
-      empty.textContent = kind === "movie"
-        ? "Importe seu catálogo de filmes para ver as capas aqui"
-        : "Importe seu catálogo de séries para ver as capas aqui";
-      target.append(empty);
+      if (shelf) shelf.hidden = true;
       return;
     }
+    if (shelf) shelf.hidden = false;
     available.forEach(item => {
       const card = document.createElement("div");
       card.className = "home-image-banner home-fallback-poster home-poster-action";
@@ -1729,12 +1726,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       tile.append(image);
       target.append(tile);
     });
-    if (!matches.length) {
-      const empty = document.createElement("p");
-      empty.className = "muted";
-      empty.textContent = "Importe a lista de canais abertos para exibir as logos";
-      target.append(empty);
-    }
+    const liveShelf = target.closest(".home-shelf");
+    if (liveShelf) liveShelf.hidden = !matches.length;
   }
 
   function normalizeHomeTitle(value) {
@@ -1796,10 +1789,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (kind === "series") {
       // A vitrine deve representar séries agrupadas, não episódios isolados.
       // Isso garante que o toque encontre a série pelo nome reconhecido no parser.
-      const groups = buildImportedSeriesGroups(
-        channels.filter(channel => channel.contentType === "series" && !isAdultChannel(channel))
-      ).slice(0, 18);
-      appendHomePosterCards(target, groups, kind);
+      const seriesChannels = channels.filter(channel => channel.contentType === "series" && !isAdultChannel(channel));
+      const groups = buildImportedSeriesGroups(seriesChannels).slice(0, 18);
+      appendHomePosterCards(target, groups.length ? groups : seriesChannels.slice(0, 18), kind);
       return;
     }
     // Fileira "Filmes mais novos": somente filmes ativos na lista

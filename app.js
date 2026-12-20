@@ -1425,9 +1425,14 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     body.append(heading, blocoSinopse(item, "series"), status);
     dialog.showModal();
     try {
-      const series = await window.FlavioSaimoVOD.seriesItem(item);
+      const comLimite = promise => Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Demorou demais para carregar os episódios. Toque de novo para tentar.")), 15000))
+      ]);
+      const series = await comLimite(window.FlavioSaimoVOD.seriesItem(item));
       if (!series) throw new Error("Dados da série não encontrados.");
-      const episodes = await window.FlavioSaimoVOD.episodes(item.letter, series);
+      const episodes = await comLimite(window.FlavioSaimoVOD.episodes(item.letter, series));
+      if (!episodes.length) throw new Error("Nenhum episódio encontrado para esta série.");
       body.replaceChildren(heading, blocoSinopse(item, "series"));
       const seasons = [...new Set(episodes.map(ep => ep.season))].sort((a,b)=>a-b);
       const select = document.createElement("select");
@@ -1697,7 +1702,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         const cores = [["#123a7a","#f97316"],["#3b1470","#d4af37"],["#0b4f4a","#38bdf8"],["#6d1230","#fb7185"],["#14532d","#a3e635"]];
         const soma = [...title].reduce((acc, letra) => acc + letra.charCodeAt(0), 0);
         const [c1, c2] = cores[soma % cores.length];
-        card.style.background = "linear-gradient(160deg," + c1 + "," + c2 + ")";
+        card.style.setProperty("background", "linear-gradient(160deg," + c1 + "," + c2 + ")", "important");
         const selo = document.createElement("span");
         selo.className = "home-poster-selo";
         selo.textContent = "▶ SÉRIE";

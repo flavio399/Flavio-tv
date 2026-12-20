@@ -1790,8 +1790,18 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       // A vitrine deve representar séries agrupadas, não episódios isolados.
       // Isso garante que o toque encontre a série pelo nome reconhecido no parser.
       const seriesChannels = channels.filter(channel => channel.contentType === "series" && !isAdultChannel(channel));
-      const groups = buildImportedSeriesGroups(seriesChannels).slice(0, 18);
-      appendHomePosterCards(target, groups.length ? groups : seriesChannels.slice(0, 18), kind);
+      const groups = buildImportedSeriesGroups(seriesChannels);
+      // Completa a fileira: séries agrupadas com capa primeiro e,
+      // depois, as demais séries ativas da lista.
+      const groupedNames = new Set(groups.map(group => normalizeHomeTitle(group.name)));
+      const extras = seriesChannels.filter(channel => {
+        const parsed = parseImportedEpisode(channel);
+        return !parsed || !groupedNames.has(normalizeHomeTitle(parsed.seriesName));
+      });
+      const items = [...groups, ...extras]
+        .sort((a, b) => Number(Boolean(b.posterUrl || b.logo)) - Number(Boolean(a.posterUrl || a.logo)))
+        .slice(0, 18);
+      appendHomePosterCards(target, items, kind);
       return;
     }
     // Fileira "Filmes mais novos": somente filmes ativos na lista

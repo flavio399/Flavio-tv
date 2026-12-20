@@ -2087,15 +2087,37 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const banner = document.querySelector(".home-feature-banner");
     if (banner) {
       banner.dataset.showcaseView = slide.view;
-      banner.style.backgroundImage = slide.art && /^https?:\/\//i.test(slide.art)
-        ? "linear-gradient(90deg, rgba(5,7,13,.94) 8%, rgba(5,7,13,.55) 55%, rgba(5,7,13,.18)), url('" +
-          String(slide.art).replace(/['\\\\]/g, "") + "')"
-        : "";
-      banner.style.backgroundSize = slide.art ? "cover" : "";
-      banner.style.backgroundPosition = slide.art ? "center" : "";
+      if (slide.art && /^https?:\/\//i.test(slide.art)) {
+        banner.style.setProperty("background-image",
+          "linear-gradient(90deg, rgba(5,7,13,.94) 8%, rgba(5,7,13,.55) 55%, rgba(5,7,13,.18)), url('" +
+          String(slide.art).replace(/['\\\\]/g, "") + "')", "important");
+        banner.style.setProperty("background-size", "cover", "important");
+        banner.style.setProperty("background-position", "center", "important");
+      } else {
+        banner.style.removeProperty("background-image");
+        banner.style.removeProperty("background-size");
+        banner.style.removeProperty("background-position");
+      }
     }
   }
   document.querySelectorAll("[data-showcase-slide]").forEach(dot => dot.addEventListener("click", () => showHomeShowcaseSlide(Number(dot.dataset.showcaseSlide))));
+  const homeBanner = document.querySelector(".home-feature-banner");
+  if (homeBanner) {
+    homeBanner.setAttribute("role", "button");
+    homeBanner.setAttribute("tabindex", "0");
+    homeBanner.setAttribute("aria-label", "Abrir conteúdo do banner");
+    homeBanner.style.cursor = "pointer";
+    homeBanner.addEventListener("click", event => {
+      if (event.target.closest("button")) return;
+      $("home-feature-play")?.click();
+    });
+    homeBanner.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        $("home-feature-play")?.click();
+      }
+    });
+  }
   $("showcase-lists")?.addEventListener("click", () => openDialog());
   document.querySelectorAll(".home-shortcuts [data-view]").forEach(button => button.addEventListener("click", () => {
     const view = button.dataset.view;

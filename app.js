@@ -1697,7 +1697,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (art && /^https?:\/\//i.test(art)) {
         const image = document.createElement("img");
         image.src = art; image.alt = ""; image.loading = "lazy"; image.decoding = "async";
-        image.onerror = () => card.remove();
+        image.onerror = () => {
+          image.remove();
+          card.classList.add("no-poster");
+          card.style.setProperty("background", "linear-gradient(160deg,#123a7a,#f97316)", "important");
+        };
         card.append(image);
       } else {
         card.classList.add("no-poster");
@@ -1848,6 +1852,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   function renderHomeLocalCatalog(kind) {
     const target = $(kind === "movie" ? "home-movie-posters" : "home-series-posters");
     if (!target) return;
+    if (kind === "series" && target.querySelector(".home-poster-action") &&
+        Date.now() - (target.dataset.renderedAt || 0) < 60000) return;
+    target.dataset.renderedAt = String(Date.now());
     // A página inicial precisa de poucas capas; não ordena centenas de milhares
     // de registros para depois descartar quase todos.
     if (kind === "series") {

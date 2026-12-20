@@ -1369,7 +1369,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const status = document.createElement("p");
     status.className = "detail-muted";
     status.textContent = "Carregando fontes do filme...";
-    body.append(heading, status);
+    body.append(heading, blocoSinopse(item, "movie"), status);
     dialog.showModal();
     try {
       const movie = await window.FlavioSaimoVOD.movie(item);
@@ -1387,11 +1387,18 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         language: /leg/i.test(version) ? "leg" : "dub",
         sources: urls.map(url => ({ url, sourceName: "SAIMO " + version }))
       };
-      status.textContent = "Iniciando " + (/leg/i.test(version) ? "versão legendada" : "versão dublada") + "...";
-      setView("library-movies");
-      dialog.close();
-      playChannel(channel);
-      focusMainPlayer();
+      status.textContent = "Versão " + (/leg/i.test(version) ? "legendada" : "dublada") + " pronta.";
+      const play = document.createElement("button");
+      play.type = "button";
+      play.className = "button button-primary";
+      play.textContent = "▶ Assistir filme";
+      play.addEventListener("click", () => {
+        setView("library-movies");
+        dialog.close();
+        playChannel(channel);
+        focusMainPlayer();
+      });
+      body.append(play);
     } catch (error) {
       status.textContent = error.message || "Falha ao carregar o filme.";
     }
@@ -1406,13 +1413,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const status = document.createElement("p");
     status.className = "detail-muted";
     status.textContent = "Carregando episódios...";
-    body.append(heading, status);
+    body.append(heading, blocoSinopse(item, "series"), status);
     dialog.showModal();
     try {
       const series = await window.FlavioSaimoVOD.seriesItem(item);
       if (!series) throw new Error("Dados da série não encontrados.");
       const episodes = await window.FlavioSaimoVOD.episodes(item.letter, series);
-      body.replaceChildren(heading);
+      body.replaceChildren(heading, blocoSinopse(item, "series"));
       const seasons = [...new Set(episodes.map(ep => ep.season))].sort((a,b)=>a-b);
       const select = document.createElement("select");
       select.setAttribute("aria-label", "Escolher temporada");
@@ -1767,11 +1774,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (kind === "movie") {
       const match = channels.find(channel => channel.contentType === "movie" &&
         normalizeHomeTitle(channel.name || channel.title || channel.nome) === normalized && !isAdultChannel(channel));
-      setView("library-movies");
       if (match) {
-        requestPlayerFullscreenFromGesture();
-        playChannel(match);
-        focusMainPlayer();
+        openImportedMoviePreview(match);
       } else if (els.message) {
         els.message.textContent = "Este destaque não foi encontrado nas listas de filmes importadas.";
       }
@@ -1779,12 +1783,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
     const groups = buildImportedSeriesGroups(channels.filter(channel => channel.contentType === "series" && !isAdultChannel(channel)));
     const match = groups.find(series => normalizeHomeTitle(series.name) === normalized);
-    setView("library-series");
     if (match?.episodes?.length) {
-      // A capa da série inicia o primeiro episódio disponível em ordem de temporada/episódio.
-      requestPlayerFullscreenFromGesture();
-      playChannel(match.episodes[0].channel);
-      focusMainPlayer();
+      openImportedSeriesDetails(match);
     } else if (els.message) {
       els.message.textContent = "Esta série não foi encontrada nas listas de séries importadas.";
     }
@@ -2274,6 +2274,52 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       els.channels.scrollTo({ top: Math.max(0, nextTop), behavior: "smooth" });
     });
   }
+
+  // Sinopse antes de abrir: usa a descrição da lista quando houver e,
+  // senão, procura um resumo público pelo título.
+  async function buscarSinopse(item, kind) {
+    const pronta = item?.synopsis || item?.overview || item?.description || item?.sinopse || "";
+    if (String(pronta).trim().length > 40) return String(pronta).trim();
+    const bruto = String(item?.title || item?.name || item?.nome || "").trim();
+    const ano = (bruto.match(/\b(19\d{2}|20\d{2})\b/) || [])[1] || item?.year || "";
+    const titulo = bruto
+      .replace(/\s*[-–—:]?\s*(?:T|S)\d{1,2}\s*E\d{1,3}.*$/i, "")
+      .replace(/\(\d{4}\)/g, "")
+      .replace(/\b(dublado|legendado|dub|leg|4k|hd|fhd)\b/gi, "")
+      .replace(/[\s\-–—:]+$/g, "").trim();
+    if (!titulo) return "Sinopse não encontrada para este título.";
+    const cacheKey = "flavio-tv-sinopse-" + kind + "-" + titulo.toLocaleLowerCase("pt-BR") + "-" + ano;
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) return cached;
+    } catch (_) {}
+    const busca = titulo + (ano ? " " + ano : "") + (kind === "series" ? " série" : " filme");
+    const url = "https://pt.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=" +
+      encodeURIComponent(busca) + "&gsrlimit=3&prop=extracts&exintro=1&explaintext=1&format=json&origin=*";
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("sinopse indisponível");
+    const data = await response.json();
+    const pages = Object.values(data?.query?.pages || {})
+      .sort((a, b) => (a.index || 99) - (b.index || 99));
+    const extract = pages.map(page => String(page.extract || "").trim())
+      .find(text => text.length > 80);
+    const sinopse = extract ? extract.slice(0, 900) : "Sinopse não encontrada para este título.";
+    try { localStorage.setItem(cacheKey, sinopse); } catch (_) {}
+    return sinopse;
+  }
+  function blocoSinopse(item, kind) {
+    const wrap = document.createElement("div");
+    const title = document.createElement("h3");
+    title.textContent = "Sinopse";
+    const text = document.createElement("p");
+    text.className = "detail-synopsis";
+    text.textContent = "Buscando sinopse...";
+    wrap.append(title, text);
+    buscarSinopse(item, kind)
+      .then(sinopse => { text.textContent = sinopse; })
+      .catch(() => { text.textContent = "Sinopse não encontrada para este título."; });
+    return wrap;
+  }
   function openImportedMoviePreview(channel) {
     const dialog = $("catalog-detail-dialog");
     const body = $("catalog-detail-body");
@@ -2300,8 +2346,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const facts = document.createElement("p");
     facts.className = "detail-facts";
     facts.textContent = [channel.group || "Filme", channel.language === "dub" ? "Dublado" : channel.language === "leg" ? "Legendado" : ""].filter(Boolean).join(" • ");
-    const description = document.createElement("p");
-    description.textContent = "Prévia do conteúdo importado. A reprodução utilizará o player principal do FLÁVIO TV.";
+    const description = blocoSinopse(channel, "movie");
     const play = document.createElement("button");
     play.type = "button";
     play.className = "button button-primary";
@@ -2354,8 +2399,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const info=document.createElement("div");info.className="detail-info";
     const heading=document.createElement("h2");heading.textContent=series.name;
     const facts=document.createElement("p");facts.className="detail-facts";facts.textContent=series.seasons.length+" temporada(s) • "+series.episodes.length+" episódio(s)"+(series.language==="dub"?" • Dublado":series.language==="leg"?" • Legendado":"");
-    const description=document.createElement("p");description.textContent="Escolha uma temporada e depois selecione o episódio que deseja assistir.";
-    info.append(heading,facts,description);layout.append(poster,info);body.append(layout);
+    const description=blocoSinopse(series, "series");
+    const hint=document.createElement("p");hint.textContent="Escolha uma temporada e depois selecione o episódio que deseja assistir.";
+    info.append(heading,facts,description,hint);layout.append(poster,info);body.append(layout);
     const section=document.createElement("section");section.className="detail-seasons";
     const title=document.createElement("h3");title.textContent="Temporadas";
     const select=document.createElement("select");select.setAttribute("aria-label","Escolher temporada");

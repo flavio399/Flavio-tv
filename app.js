@@ -1649,11 +1649,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       .filter(item => /^https?:\/\//i.test(item.posterUrl || item.capa || item.logo || item.image || ""))
       .slice(0, 18);
     const shelf = target.closest(".home-shelf");
+    if (shelf) shelf.hidden = false;
     if (!available.length) {
-      if (shelf) shelf.hidden = true;
+      const empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = kind === "series"
+        ? "Carregando séries em destaque..."
+        : "Nenhum filme com capa disponível agora.";
+      target.append(empty);
+      if (kind === "series") loadSaimoVOD("series");
       return;
     }
-    if (shelf) shelf.hidden = false;
     available.forEach(item => {
       const card = document.createElement("div");
       card.className = "home-image-banner home-fallback-poster home-poster-action";

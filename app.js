@@ -3526,7 +3526,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     els.listFilter.setAttribute("aria-label","Filtrar por listas — selecione uma ou mais; sem seleção mostra todas");
     renderListPickerCheckboxes();
   }
-  function showPlayerLoading(message = "Carregando canal...") {
+  function showPlayerLoading(message = "Carregando...") {
     const overlay = $("player-loading");
     if (overlay) {
       overlay.hidden = false;
@@ -3613,7 +3613,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     playbackFallbackTriggered = false;
     stopCurrentPlayback();
     els.title.textContent=channel.name; currentChannelId=channel.id; localStorage.setItem("flavio-tv-last-channel-id", channel.id); currentSourceIndex=sourceIndex;
-    updateChannelNavigation(); updateSourceButton(); els.empty.style.display="none"; showPlayerLoading("Carregando canal..."); updateActiveChannelCard(); updateFloatingPlayer();
+    updateChannelNavigation(); updateSourceButton(); els.empty.style.display="none";
+    showPlayerLoading(channel.contentType === "movie" || channelMode === "movie" ? "Carregando filme..."
+      : channel.contentType === "series" || channelMode === "series" ? "Carregando série..."
+      : "Carregando canal...");
+    updateActiveChannelCard(); updateFloatingPlayer();
     const source=sources[sourceIndex];
     registrarRecente(channel.name, source.url || channel.url);
     els.status.textContent=isFallback?"Tentando fonte alternativa...":"Conectando...";

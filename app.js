@@ -1820,6 +1820,19 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const match = groups.find(series => normalizeHomeTitle(series.name) === normalized);
     if (match?.episodes?.length) {
       openImportedSeriesDetails(match);
+      return;
+    }
+    // Série solta da lista: abre o próprio episódio em vez de não fazer nada.
+    const canal = (item.url || item.sources?.length) ? item :
+      channels.find(channel => channel.contentType === "series" && !isAdultChannel(channel) &&
+        normalizeHomeTitle(channel.name || channel.title || "").includes(normalized));
+    if (canal) {
+      openImportedSeriesDetails({
+        name: title,
+        posterUrl: canal.posterUrl || canal.logo || "",
+        seasons: [1],
+        episodes: [{ channel: canal, season: 1, number: 1 }]
+      });
     } else if (els.message) {
       els.message.textContent = "Esta série não foi encontrada nas listas de séries importadas.";
     }

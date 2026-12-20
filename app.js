@@ -3338,6 +3338,14 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       checkbox.checked = option.selected;
       checkbox.addEventListener("change", () => {
         option.selected = checkbox.checked;
+        // Salva na hora: sair da aba Filmes sem apertar OK
+        // não pode perder a lista escolhida.
+        try {
+          const selectedIds = [...els.listFilter.selectedOptions].map(item => String(item.value));
+          localStorage.setItem(listFilterStorageKey(), JSON.stringify(selectedIds));
+          localStorage.setItem("flavio-tv-selected-list-filter-last",
+            JSON.stringify({ section: channelMode, ids: selectedIds, savedAt: Date.now() }));
+        } catch (_) {}
         const summary = $("list-filter-summary");
         if (summary) {
           const chosen = [...els.listFilter.selectedOptions].map(item => item.textContent);
@@ -3942,7 +3950,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     return (async () => {
       // No PC, as caixas visíveis são a fonte principal da seleção.
       const checkboxHost = $("list-filter-checkboxes");
-      let selectedIds = checkboxHost
+      let selectedIds = desktopListPicker() && checkboxHost
         ? [...checkboxHost.querySelectorAll('input[type="checkbox"]:checked')].map(input => String(input.value))
         : [...els.listFilter.selectedOptions].map(option => String(option.value));
       const adultSelections = lists.filter(list => selectedIds.includes(String(list.id)) && list.adult === true);

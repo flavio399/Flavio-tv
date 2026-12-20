@@ -2013,22 +2013,87 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   globalSearchDialog?.addEventListener("click", event => {
     if (event.target === globalSearchDialog) globalSearchDialog.close();
   });
-  const homeShowcaseSlides = [
+  // Banners sempre ativos: procura na lista importada o filme mais
+  // novo, uma série e um canal ao vivo, com capa quando houver.
+  // Sem lista, mantém os banners padrão.
+  let homeShowcaseSlides = [
     {tag:"⚽ ESPORTES AO VIVO",title:"Emoção em Tempo Real",desc:"Acompanhe partidas, eventos e seus canais favoritos.",view:"live"},
     {tag:"🎬 CINEMA & LANÇAMENTOS",title:"Sua próxima sessão começa aqui",desc:"Explore filmes e descubra novos títulos no seu catálogo.",view:"library-movies"},
     {tag:"🍿 SÉRIES & ENTRETENIMENTO",title:"Escolha sua próxima maratona",desc:"Encontre séries e episódios nas suas listas importadas.",view:"library-series"}
   ];
   let homeShowcaseIndex = 0;
+  let bannersCacheKey = "";
+  let bannersCacheAt = 0;
+  function refreshActiveBanners() {
+    const key = channels.length + ":" + (channels[0]?.id || "") + ":" + (channels[channels.length - 1]?.id || "");
+    if (key === bannersCacheKey && Date.now() - bannersCacheAt < 60000) return;
+    bannersCacheKey = key;
+    bannersCacheAt = Date.now();
+    const ano = item => {
+      let maior = 0;
+      for (const fonte of [item?.releaseYear, item?.year, item?.name, item?.title, item?.group]) {
+        for (const achado of String(fonte || "").match(/\b(19\d{2}|20\d{2})\b/g) || []) {
+          const valor = Number(achado);
+          if (valor <= new Date().getFullYear() + 1) maior = Math.max(maior, valor);
+        }
+      }
+      return maior;
+    };
+    const arte = item => item?.posterUrl || item?.capa || item?.logo || item?.image || "";
+    const slides = [];
+    const filme = channels
+      .filter(item => item.contentType === "movie" && !isAdultChannel(item))
+      .sort((a, b) => ano(b) - ano(a))[0];
+    if (filme) slides.push({
+      tag: "🎬 FILME MAIS NOVO" + (ano(filme) ? " • " + ano(filme) : ""),
+      title: filme.name || filme.title || "Filme em destaque",
+      desc: "Ativo na sua lista. Toque em assistir para começar agora.",
+      view: "library-movies", art: arte(filme), channel: filme
+    });
+    const serie = buildImportedSeriesGroups(
+      channels.filter(item => item.contentType === "series" && !isAdultChannel(item))
+    ).find(group => group.episodes?.length);
+    if (serie) slides.push({
+      tag: "🍿 SÉRIE ATIVA NA SUA LISTA",
+      title: serie.title || serie.name || "Série em destaque",
+      desc: serie.seasons?.length ? serie.seasons.length + " temporada(s) disponível(is) para maratonar." : "Episódios disponíveis para maratonar.",
+      view: "library-series", art: arte(serie), channel: serie.episodes[0].channel
+    });
+    const aoVivo = channels.find(item => (!item.contentType || item.contentType === "live") &&
+      !isAdultChannel(item) && favorites.has(item.id)) ||
+      channels.find(item => (!item.contentType || item.contentType === "live") &&
+        !isAdultChannel(item) && /esporte|futebol|sport/i.test((item.name || "") + " " + (item.group || ""))) ||
+      channels.find(item => (!item.contentType || item.contentType === "live") && !isAdultChannel(item));
+    if (aoVivo) slides.push({
+      tag: "⚽ AO VIVO AGORA",
+      title: aoVivo.name || "Canal ao vivo",
+      desc: (aoVivo.group || "Canal ao vivo") + " • ativo na sua lista.",
+      view: "live", art: arte(aoVivo), channel: aoVivo
+    });
+    if (slides.length) homeShowcaseSlides = slides;
+  }
   function showHomeShowcaseSlide(index) {
+    refreshActiveBanners();
     homeShowcaseIndex = (index + homeShowcaseSlides.length) % homeShowcaseSlides.length;
     const slide = homeShowcaseSlides[homeShowcaseIndex];
     const tag = $("hero-tag"), title = $("home-feature-title"), subtitle = $("home-feature-subtitle");
     if (tag) tag.textContent = slide.tag;
     if (title) title.textContent = slide.title;
     if (subtitle) subtitle.textContent = slide.desc;
-    document.querySelectorAll("[data-showcase-slide]").forEach(dot => dot.classList.toggle("active", Number(dot.dataset.showcaseSlide) === homeShowcaseIndex));
+    document.querySelectorAll("[data-showcase-slide]").forEach((dot, i) => {
+      dot.hidden = i >= homeShowcaseSlides.length;
+      dot.classList.toggle("active", i === homeShowcaseIndex);
+    });
     const banner = document.querySelector(".home-feature-banner");
-    if (banner) banner.dataset.showcaseView = slide.view;
+    if (banner) {
+      banner.dataset.showcaseView = slide.view;
+      banner.style.backgroundImage = slide.art && /^https?:\/\//i.test(slide.art)
+        ? "linear-gradient(90deg, rgba(5,7,13,.94) 8%, rgba(5,7,13,.55) 55%, rgba(5,7,13,.18)), url('" +
+          String(slide.art).replace(/['\\\\]/g, "") + "')"
+        : "";
+      banner.style.backgroundSize = slide.art ? "cover" : "";
+      banner.style.backgroundPosition = slide.art ? "center" : "";
+    }
   }
   document.querySelectorAll("[data-showcase-slide]").forEach(dot => dot.addEventListener("click", () => showHomeShowcaseSlide(Number(dot.dataset.showcaseSlide))));
   $("showcase-lists")?.addEventListener("click", () => openDialog());
@@ -2049,9 +2114,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   showHomeShowcaseSlide(0);
   $("home-feature-play")?.addEventListener("click", () => {
     const view = document.querySelector(".home-feature-banner")?.dataset.showcaseView || "live";
-    let channel = null;
+    let channel = homeShowcaseSlides[homeShowcaseIndex]?.channel || null;
     let destination = view;
-    if (view === "library-movies") {
+    if (channel) {
+      destination = view;
+    } else if (view === "library-movies") {
       channel = channels.find(item => item.contentType === "movie" && !isAdultChannel(item));
     } else if (view === "library-series") {
       const groups = buildImportedSeriesGroups(channels.filter(item => item.contentType === "series" && !isAdultChannel(item)));

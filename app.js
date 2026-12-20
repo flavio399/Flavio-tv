@@ -1778,12 +1778,29 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       appendHomePosterCards(target, groups, kind);
       return;
     }
-    const items = [];
-    for (const channel of channels) {
-      if (channel.contentType !== "movie" || isAdultChannel(channel)) continue;
-      items.push(channel);
-      if (items.length >= 12) break;
-    }
+    // Fileira "Filmes mais novos": somente filmes ativos na lista
+    // importada, ordenados pelo ano mais recente encontrado nos
+    // metadados ou no título. Sem ano, o filme vai para o fim.
+    const anoDoFilme = channel => {
+      const fontes = [channel.releaseYear, channel.year, channel.releaseDate,
+        channel.release_date, channel.name, channel.title, channel.group];
+      let ano = 0;
+      for (const fonte of fontes) {
+        const achados = String(fonte || "").match(/\b(19\d{2}|20\d{2})\b/g) || [];
+        for (const achado of achados) {
+          const valor = Number(achado);
+          if (valor >= 1900 && valor <= new Date().getFullYear() + 1) ano = Math.max(ano, valor);
+        }
+      }
+      return ano;
+    };
+    const items = channels
+      .filter(channel => channel.contentType === "movie" && !isAdultChannel(channel))
+      .map(channel => ({ channel, ano: anoDoFilme(channel) }))
+      .sort((a, b) => b.ano - a.ano ||
+        String(a.channel.name || "").localeCompare(String(b.channel.name || ""), "pt-BR"))
+      .slice(0, 12)
+      .map(item => item.channel);
     appendHomePosterCards(target, items, kind);
   }
 

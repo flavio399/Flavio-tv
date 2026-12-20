@@ -5581,3 +5581,12 @@ main{width:min(1680px,calc(100% - 48px))}
     background:#000!important;
   }
 }
+
+/* Fileira inicial: Filmes mais novos. */
+#home-view #home-movie-posters::before{
+  content:"Filmes mais novos"!important;
+  flex:0 0 100%;
+  font-size:clamp(24px,2.6vw,34px);
+  font-weight:800;
+  margin:0 0 2px;
+}

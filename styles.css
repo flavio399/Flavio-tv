@@ -5609,3 +5609,36 @@ main{width:min(1680px,calc(100% - 48px))}
   }
   .home-feature-copy h1{font-size:clamp(28px,8vw,40px)!important}
 }
+
+/* Capas da tela inicial no tamanho certo, preenchendo o espaço. */
+#home-view .home-movie-posters>.home-image-banner{
+  flex:0 0 clamp(150px,42vw,210px)!important;
+  width:auto!important;
+  min-height:0!important;
+  aspect-ratio:2/3!important;
+  border-radius:12px!important;
+  overflow:hidden!important;
+}
+#home-view .home-movie-posters>.home-poster-empty{
+  flex:1 0 100%!important;
+  aspect-ratio:auto!important;
+  min-height:0!important;
+  padding:18px!important;
+  align-items:center!important;
+  text-align:center!important;
+  font-size:16px!important;
+  line-height:1.45!important;
+}
+#home-view #home-featured-live .home-channel-image{
+  aspect-ratio:16/9!important;
+  min-height:0!important;
+  border-radius:12px!important;
+  overflow:hidden!important;
+  background:#101827!important;
+}
+#home-view #home-featured-live .home-channel-image img{
+  width:100%!important;height:100%!important;object-fit:contain!important;padding:10px!important;
+}
+@media (max-width:700px){
+  #home-view .home-movie-posters>.home-image-banner{flex-basis:42vw!important}
+}

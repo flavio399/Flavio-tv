@@ -5582,11 +5582,30 @@ main{width:min(1680px,calc(100% - 48px))}
   }
 }
 
-/* Fileira inicial: Filmes mais novos. */
-#home-view #home-movie-posters::before{
-  content:"Filmes mais novos"!important;
-  flex:0 0 100%;
+/* Fileiras da tela inicial: título fora da área que rola. */
+.home-shelf-title{
   font-size:clamp(24px,2.6vw,34px);
   font-weight:800;
-  margin:0 0 2px;
+  letter-spacing:-.01em;
+  margin:0 0 4px;
+}
+/* Aviso de fileira vazia ocupa a largura toda, sem virar cartão estreito. */
+.home-movie-posters>.muted,
+.home-channel-grid>.muted{
+  flex:1 0 100%!important;
+  max-width:none!important;
+  padding:14px 4px!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  text-align:left!important;
+  font-size:16px!important;
+  line-height:1.45!important;
+}
+@media (max-width:700px){
+  .hero,.home-showcase,.home-feature-banner,.home-image-banner{
+    min-height:360px!important;
+    padding-top:56px!important;
+  }
+  .home-feature-copy h1{font-size:clamp(28px,8vw,40px)!important}
 }

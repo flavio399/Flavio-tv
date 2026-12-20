@@ -1423,7 +1423,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     status.className = "detail-muted";
     status.textContent = "Carregando episódios...";
     body.append(heading, blocoSinopse(item, "series"), status);
+    if (dialog.open) dialog.close();
     dialog.showModal();
+    loadSaimoVOD("series", true);
     try {
       const comLimite = promise => Promise.race([
         promise,

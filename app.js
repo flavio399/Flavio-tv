@@ -2288,19 +2288,29 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       .replace(/\b(dublado|legendado|dub|leg|4k|hd|fhd)\b/gi, "")
       .replace(/[\s\-–—:]+$/g, "").trim();
     if (!titulo) return "Sinopse não encontrada para este título.";
-    const cacheKey = "flavio-tv-sinopse-" + kind + "-" + titulo.toLocaleLowerCase("pt-BR") + "-" + ano;
+    const cacheKey = "flavio-tv-sinopse-v2-" + kind + "-" + titulo.toLocaleLowerCase("pt-BR") + "-" + ano;
     try {
       const cached = localStorage.getItem(cacheKey);
       if (cached) return cached;
     } catch (_) {}
-    const busca = titulo + (ano ? " " + ano : "") + (kind === "series" ? " série" : " filme");
+    const busca = '"' + titulo + '" ' + (kind === "series" ? "série" : "filme");
     const url = "https://pt.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=" +
-      encodeURIComponent(busca) + "&gsrlimit=3&prop=extracts&exintro=1&explaintext=1&format=json&origin=*";
+      encodeURIComponent(busca) + "&gsrlimit=5&prop=extracts&exintro=1&explaintext=1&format=json&origin=*";
     const response = await fetch(url);
     if (!response.ok) throw new Error("sinopse indisponível");
     const data = await response.json();
+    const normalizar = valor => String(valor || "").normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").replace(/[^a-z0-9]+/g, " ").trim();
+    const tituloNorm = normalizar(titulo);
     const pages = Object.values(data?.query?.pages || {})
-      .sort((a, b) => (a.index || 99) - (b.index || 99));
+      .sort((a, b) => (a.index || 99) - (b.index || 99))
+      // Só aceita página do próprio título: nada de lista de eventos do ano.
+      .filter(page => {
+        const pageTitle = normalizar(page.title);
+        if (/^(lista|ano|eventos?)\b/.test(pageTitle)) return false;
+        return pageTitle.includes(tituloNorm) ||
+          normalizar(page.extract).includes(tituloNorm);
+      });
     const extract = pages.map(page => String(page.extract || "").trim())
       .find(text => text.length > 80);
     const sinopse = extract ? extract.slice(0, 900) : "Sinopse não encontrada para este título.";

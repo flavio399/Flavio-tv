@@ -57,6 +57,8 @@
 
   function writeStoredValue(key, value) {
     saveQueue = saveQueue.catch(() => {}).then(async () => {
+      // Pede ao navegador para não apagar as listas salvas.
+      try { await navigator.storage?.persist?.(); } catch (_) {}
       const db = await openChannelDB();
       try {
         await new Promise((resolve, reject) => {

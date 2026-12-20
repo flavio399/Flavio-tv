@@ -5656,3 +5656,9 @@ main{width:min(1680px,calc(100% - 48px))}
   cursor:pointer;
 }
 .showcase-nav button:active{background:rgba(255,255,255,.85);color:#000}
+
+.home-poster-selo{
+  position:absolute;top:14px;left:14px;z-index:2;
+  background:rgba(0,0,0,.55);color:#fff;border-radius:999px;
+  padding:6px 12px;font-size:13px;font-weight:800;letter-spacing:.06em;
+}

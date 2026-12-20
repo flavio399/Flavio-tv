@@ -1655,7 +1655,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     target.replaceChildren();
     // Sem capa, sem cartão: nada de banner escuro sem informação.
     const available = (items || [])
-      .filter(item => /^https?:\/\//i.test(item.posterUrl || item.capa || item.logo || item.image || ""))
+      .filter(item => item.saimo ||
+        /^https?:\/\//i.test(item.posterUrl || item.capa || item.logo || item.image || ""))
       .slice(0, 18);
     const shelf = target.closest(".home-shelf");
     if (shelf) shelf.hidden = false;
@@ -1691,7 +1692,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         image.src = art; image.alt = ""; image.loading = "lazy"; image.decoding = "async";
         image.onerror = () => card.remove();
         card.append(image);
-      } else card.classList.add("no-poster");
+      } else {
+        card.classList.add("no-poster");
+        const cores = [["#123a7a","#f97316"],["#3b1470","#d4af37"],["#0b4f4a","#38bdf8"],["#6d1230","#fb7185"],["#14532d","#a3e635"]];
+        const soma = [...title].reduce((acc, letra) => acc + letra.charCodeAt(0), 0);
+        const [c1, c2] = cores[soma % cores.length];
+        card.style.background = "linear-gradient(160deg," + c1 + "," + c2 + ")";
+        const selo = document.createElement("span");
+        selo.className = "home-poster-selo";
+        selo.textContent = "▶ SÉRIE";
+        card.append(selo);
+      }
       const caption = document.createElement("span");
       caption.className = "home-poster-caption"; caption.textContent = title; card.append(caption);
       const open = () => openHomePosterItem(item, kind);
@@ -1838,7 +1849,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         if (saimoSeriesItems.length) {
           const known = new Set(items.map(item => normalizeHomeTitle(item.title || item.name)));
           const catalogo = saimoSeriesItems
-            .filter(item => item.posterUrl && !known.has(normalizeHomeTitle(item.title)))
+            .filter(item => !known.has(normalizeHomeTitle(item.title)))
             .sort((a, b) => (b.year || 0) - (a.year || 0))
             .slice(0, 18 - items.length)
             .map(item => ({...item, saimo: true}));

@@ -524,5 +524,41 @@
   <script src="./saimo-vod.js?v=20261214-vod5"></script>
   <script src="./app.js?v=20261218-list-metadata-idb"></script>
   <script src="./tv-remote.js?v=20261213-filepicker2"></script>
+  <script>
+    /* FLÁVIO TV: ao virar o celular para horizontal assistindo,
+       o player entra em tela cheia; ao voltar para vertical, sai.
+       Navegadores podem exigir um toque ou o play antes da primeira vez. */
+    (() => {
+      const wrap = document.getElementById("player-wrap");
+      const video = document.getElementById("player");
+      if (!wrap || !video) return;
+      let interagiu = false;
+      let timer = 0;
+      const horizontal = () => window.matchMedia("(orientation: landscape) and (pointer: coarse)").matches;
+      const playerVisivel = () => {
+        const r = wrap.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && !wrap.hidden && Boolean(video.currentSrc || video.src || !video.paused);
+      };
+      const entrar = () => {
+        if (!interagiu || !horizontal() || !playerVisivel() || document.fullscreenElement) return;
+        const pedido = wrap.requestFullscreen ? wrap.requestFullscreen({ navigationUI: "hide" }) : null;
+        if (pedido && pedido.catch) pedido.catch(() => {
+          if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+        });
+        else if (!wrap.requestFullscreen && video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+      };
+      const sair = () => {
+        if (!horizontal() && document.fullscreenElement === wrap && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      };
+      const verificar = () => { clearTimeout(timer); timer = setTimeout(() => { entrar(); sair(); }, 250); };
+      window.addEventListener("pointerdown", () => { interagiu = true; verificar(); }, { passive: true });
+      window.addEventListener("keydown", () => { interagiu = true; });
+      window.addEventListener("orientationchange", verificar);
+      window.addEventListener("resize", verificar);
+      video.addEventListener("play", () => { interagiu = true; verificar(); });
+    })();
+  </script>
 </body>
 </html>

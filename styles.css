@@ -5563,3 +5563,21 @@ main{width:min(1680px,calc(100% - 48px))}
   .catalog-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
   .channel-grid,.list-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
 }
+
+/* Celular na horizontal: player em tela cheia sem cortar a imagem. */
+@media (orientation:landscape) and (pointer:coarse){
+  #player-wrap:fullscreen,#player-wrap:-webkit-full-screen{
+    width:100dvw!important;
+    height:100dvh!important;
+    max-width:none!important;
+    max-height:none!important;
+    aspect-ratio:auto!important;
+    background:#000!important;
+  }
+  #player-wrap:fullscreen video,#player-wrap:-webkit-full-screen video{
+    width:100%!important;
+    height:100%!important;
+    object-fit:contain!important;
+    background:#000!important;
+  }
+}

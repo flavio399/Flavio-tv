@@ -4994,6 +4994,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       updateActiveChannelCard();
     }
     activeView = view;
+    document.body.dataset.view = view;
     if (["movies","series","library-movies","library-series"].includes(view)) {
       catalogSort = "newest";
       if ($("catalog-sort")) $("catalog-sort").value = "newest";

@@ -1643,9 +1643,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       appendBatch();
     }
     renderVodFeaturedShelf(remoteItems, channelMode);
-    enrichLibraryPosters(visible,channelMode);
-    if (channelMode === "movie" || channelMode === "series") enrichSaimoPosters(remoteItems, channelMode);
-    updateActiveChannelCard(); renderLists(); renderFilters(); updateChannelNavigation();
+    if (!options.deferSecondary) {
+      enrichLibraryPosters(visible,channelMode);
+      if (channelMode === "movie" || channelMode === "series") enrichSaimoPosters(remoteItems, channelMode);
+      renderLists(); renderFilters();
+    }
+    updateActiveChannelCard(); updateChannelNavigation();
     // Em uma simples troca de aba, não reconstrói painéis secundários ocultos.
     // Eles continuam sendo atualizados normalmente em operações de dados (render() sem opções).
     if (!options.deferSecondary) {

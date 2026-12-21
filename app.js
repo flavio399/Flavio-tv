@@ -1182,7 +1182,16 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     } finally {
       saimoVodLoading[kind] = false;
       render();
-      if (activeView === "home") renderHomeLocalCatalog(kind);
+      if (activeView === "home") {
+        renderHomeLocalCatalog(kind);
+        if (kind === "series" && window.FlavioSaimoVOD) {
+          saimoSeriesItems.slice(0, 6).forEach(item => {
+            window.FlavioSaimoVOD.seriesItem(item)
+              .then(series => series && window.FlavioSaimoVOD.episodes(item.letter, series))
+              .catch(() => {});
+          });
+        }
+      }
     }
   }
 

@@ -2476,39 +2476,75 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     dialog?.classList.remove("imported-series-preview");
     dialog?.classList.add("imported-movie-preview");
     if (!dialog || !body) {
-      setView("live");
+      setView("library-movies");
       playChannel(channel);
       return;
     }
     body.replaceChildren();
-    const layout = document.createElement("div");
-    layout.className = "detail-layout";
+    const artworkUrl = channel.posterUrl || channel.logo || "";
+    const backdrop = document.createElement("div");
+    backdrop.className = "movie-detail-backdrop";
+    if (artworkUrl) {
+      const background = document.createElement("img");
+      background.src = artworkUrl;
+      background.alt = "";
+      background.setAttribute("aria-hidden", "true");
+      background.onerror = () => background.remove();
+      backdrop.append(background);
+    }
+    const content = document.createElement("section");
+    content.className = "movie-detail-content";
     const artwork = document.createElement("img");
     artwork.className = "detail-poster";
-    artwork.alt = "Capa de " + (channel.name || "filme");
-    const artworkUrl = channel.posterUrl || channel.logo || "";
+    artwork.alt = "Pôster de " + (channel.name || "filme");
     if (artworkUrl) artwork.src = artworkUrl;
     else artwork.hidden = true;
-    const info = document.createElement("div");
-    info.className = "detail-info";
+    artwork.onerror = () => { artwork.hidden = true; };
+    const label = document.createElement("p");
+    label.className = "movie-detail-kicker";
+    label.textContent = "FILME";
     const heading = document.createElement("h2");
     heading.textContent = channel.name || "Filme";
-    const facts = document.createElement("p");
-    facts.className = "detail-facts";
-    facts.textContent = [channel.group || "Filme", channel.language === "dub" ? "Dublado" : channel.language === "leg" ? "Legendado" : ""].filter(Boolean).join(" • ");
-    const description = blocoSinopse(channel, "movie");
+    const year = String(channel.name || "").match(/\b(?:19|20)\d{2}\b/);
+    const facts = document.createElement("div");
+    facts.className = "movie-detail-facts";
+    [year?.[0], channel.language === "dub" ? "Dublado" : channel.language === "leg" ? "Legendado" : "", channel.group && channel.group !== "Filmes" ? channel.group : ""]
+      .filter(Boolean).forEach(value => {
+        const chip = document.createElement("span");
+        chip.textContent = value;
+        facts.append(chip);
+      });
+    const actions = document.createElement("div");
+    actions.className = "movie-detail-actions";
     const play = document.createElement("button");
     play.type = "button";
     play.className = "button button-primary";
-    play.textContent = "▶ Assistir filme";
+    play.textContent = "▶ Assistir";
     play.addEventListener("click", () => {
       dialog.close();
-      // A reprodução de filmes permanece na biblioteca de filmes; não muda para Ao Vivo.
       setView("library-movies");
       playChannel(channel);
-      focusMainPlayer();    });    info.append(heading, facts, description, play);
-    layout.append(artwork, info);
-    body.append(layout);
+      focusMainPlayer();
+    });
+    const favorite = document.createElement("button");
+    favorite.type = "button";
+    const updateFavoriteLabel = () => {
+      const active = favorites.has(channel.id);
+      favorite.className = "button button-outline movie-detail-favorite" + (active ? " active" : "");
+      favorite.textContent = active ? "♥ Favoritado" : "♡ Favoritar";
+      favorite.setAttribute("aria-pressed", String(active));
+    };
+    updateFavoriteLabel();
+    favorite.addEventListener("click", () => {
+      favorites.has(channel.id) ? favorites.delete(channel.id) : favorites.add(channel.id);
+      save();
+      updateFavoriteLabel();
+    });
+    actions.append(play, favorite);
+    const description = blocoSinopse(channel, "movie");
+    description.classList.add("movie-detail-description");
+    content.append(artwork, label, heading, facts, actions, description);
+    body.append(backdrop, content);
     dialog.showModal();
   }
   function parseImportedEpisode(channel) {

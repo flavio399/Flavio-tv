@@ -1947,14 +1947,28 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       }
       return ano;
     };
-    const items = channels
-      .filter(channel => channel.contentType === "movie" && !isAdultChannel(channel))
-      .map(channel => ({ channel, ano: anoDoFilme(channel) }))
-      .sort((a, b) => b.ano - a.ano ||
-        String(a.channel.name || "").localeCompare(String(b.channel.name || ""), "pt-BR"))
-      .slice(0, 18)
-      .map(item => item.channel);
-    appendHomePosterCards(target, items, kind);
+    // Mantém apenas os 18 melhores enquanto percorre a lista uma única vez.
+    // Evita criar e ordenar centenas de milhares de objetos em listas grandes.
+    const topMovies = [];
+    for (const channel of channels) {
+      if (channel.contentType !== "movie" || isAdultChannel(channel)) continue;
+      const candidate = { channel, ano: anoDoFilme(channel), name: String(channel.name || "") };
+      let low = 0;
+      let high = topMovies.length;
+      while (low < high) {
+        const middle = (low + high) >>> 1;
+        const current = topMovies[middle];
+        const comesBefore = candidate.ano > current.ano ||
+          (candidate.ano === current.ano && candidate.name.localeCompare(current.name, "pt-BR") < 0);
+        if (comesBefore) high = middle;
+        else low = middle + 1;
+      }
+      if (low < 18) {
+        topMovies.splice(low, 0, candidate);
+        if (topMovies.length > 18) topMovies.pop();
+      }
+    }
+    appendHomePosterCards(target, topMovies.map(item => item.channel), kind);
   }
 
   let homeMoviesLoaded = false;

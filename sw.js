@@ -1,14 +1,9 @@
-const CACHE = "flavio-tv-shell-v282";;
+const CACHE = "flavio-tv-shell-v283";
 const FILES = ["./", "./index.html", "./styles.css", "./app.js", "./tv-remote.js", "./platform.js", "./storage.js", "./lists.js", "./manifest.webmanifest", "./icons/flavio-tv.svg", "./assets/banner-entretenimento.svg"];
-
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE)
-      .then(cache => cache.addAll(FILES))
-      .then(() => undefined)
-  );
+  self.skipWaiting();
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).catch(() => undefined));
 });
-
 self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
@@ -16,12 +11,10 @@ self.addEventListener("activate", event => {
       .then(() => self.clients.claim())
   );
 });
-
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-
   const isAppShell = ["index.html", "app.js", "styles.css", "manifest.webmanifest"].some(file => url.pathname.endsWith("/" + file));
   if (isAppShell || url.pathname.endsWith("/")) {
     event.respondWith(
@@ -37,10 +30,8 @@ self.addEventListener("fetch", event => {
     );
     return;
   }
-
   event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request)));
 });
-
 self.addEventListener("message", event => {
   if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });

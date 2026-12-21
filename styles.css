@@ -5723,3 +5723,14 @@ body[data-view="library-series"] .toolbar input,
 body[data-view="library-movies"] .toolbar input{grid-column:1/-1!important}
 body[data-view="library-series"] .toolbar select,
 body[data-view="library-movies"] .toolbar select{min-height:44px!important;font-size:14px!important}
+
+/* Design novo streaming (vermelho/preto), ligado na lista salva */
+:root{--bg:#0b0b0f!important;--panel:#16161d!important;--panel2:#20202b!important;--line:#2a2a35!important;--blue:#e50914!important;--orange:#e50914!important}
+body{background:#0b0b0f!important;font-family:Inter,system-ui,-apple-system,sans-serif!important}
+.brand b,.home-brand b{color:#e50914!important}
+.button-primary{background:#e50914!important;box-shadow:none!important}
+.home-feature-banner{border-radius:0!important;min-height:52vh!important}
+.home-poster-action,.channel-card{border-radius:10px!important}
+.home-poster-action:hover,.channel-card:hover{transform:scale(1.05);border-color:#fff!important}
+button:focus-visible{outline:3px solid #fff!important;outline-offset:3px!important}
+.home-shelf-title{font-size:20px!important;font-weight:800!important}

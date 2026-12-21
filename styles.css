@@ -5707,3 +5707,19 @@ body[data-view="library-series"] .category-actions,
 body[data-view="library-movies"] .category-actions{display:flex!important}
 body[data-view="library-series"] #channels,
 body[data-view="library-movies"] #channels{grid-template-columns:repeat(2,minmax(0,1fr))!important;height:clamp(280px,58vh,480px)!important;max-height:480px!important;overflow-y:auto!important}
+
+/* Play aparecendo: player visível no topo de Filmes/Séries */
+body[data-view="library-series"] .watch-layout,
+body[data-view="library-movies"] .watch-layout{display:flex!important;flex-direction:column!important;gap:10px!important}
+body[data-view="library-series"] .player-section,
+body[data-view="library-movies"] .player-section{order:-1!important;display:flex!important;flex-direction:column!important;position:static!important}
+body[data-view="library-series"] .player-wrap,
+body[data-view="library-movies"] .player-wrap{order:-1!important;width:100%!important;aspect-ratio:16/9!important;max-height:260px!important}
+body[data-view="library-series"] .player-section .section-heading,
+body[data-view="library-movies"] .player-section .section-heading{display:none!important}
+body[data-view="library-series"] .toolbar,
+body[data-view="library-movies"] .toolbar{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
+body[data-view="library-series"] .toolbar input,
+body[data-view="library-movies"] .toolbar input{grid-column:1/-1!important}
+body[data-view="library-series"] .toolbar select,
+body[data-view="library-movies"] .toolbar select{min-height:44px!important;font-size:14px!important}

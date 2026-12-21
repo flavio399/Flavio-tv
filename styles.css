@@ -5857,3 +5857,68 @@ button:focus-visible{outline:3px solid #fff!important;outline-offset:3px!importa
   #home-view .home-poster-action,
   #home-view #home-featured-live .home-channel-image{transition:none!important}
 }
+
+
+/* Detalhes de filme — apresentação cinematográfica inspirada na referência SAIMO */
+#catalog-detail-dialog.imported-movie-preview{
+  position:fixed!important;inset:50% auto auto 50%!important;transform:translate(-50%,-50%)!important;
+  width:min(650px,calc(100vw - 24px))!important;max-width:650px!important;
+  height:min(88dvh,900px)!important;max-height:88dvh!important;margin:0!important;padding:0!important;
+  overflow:hidden!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:28px!important;
+  color:#fff!important;background:#090c14!important;isolation:isolate;
+}
+#catalog-detail-dialog.imported-movie-preview .catalog-detail-content{position:relative;height:100%;overflow-y:auto;padding:0!important;background:transparent!important}
+#catalog-detail-dialog.imported-movie-preview .detail-close{
+  position:sticky!important;top:14px!important;float:right!important;z-index:5!important;
+  width:48px!important;min-width:48px!important;height:48px!important;margin:14px 14px -62px 0!important;
+  padding:0!important;border:0!important;border-radius:50%!important;background:rgba(4,7,14,.78)!important;
+  color:#fff!important;font-size:0!important;backdrop-filter:blur(12px);
+}
+#catalog-detail-dialog.imported-movie-preview .detail-close::after{content:"×";font-size:30px;line-height:1}
+#catalog-detail-dialog.imported-movie-preview #catalog-detail-body{position:relative;min-height:100%;overflow:hidden}
+#catalog-detail-dialog.imported-movie-preview .movie-detail-backdrop{position:absolute;inset:0;z-index:-1;overflow:hidden;background:#0a0d16}
+#catalog-detail-dialog.imported-movie-preview .movie-detail-backdrop img{
+  width:100%;height:100%;object-fit:cover;object-position:center;filter:blur(2px) brightness(.34) saturate(1.15);transform:scale(1.08)
+}
+#catalog-detail-dialog.imported-movie-preview .movie-detail-backdrop::after{
+  content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,8,15,.35),rgba(5,8,15,.72) 42%,#080b13 100%)
+}
+#catalog-detail-dialog.imported-movie-preview .movie-detail-content{
+  position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;
+  min-height:100%;padding:42px clamp(20px,7vw,54px) 34px!important;
+}
+#catalog-detail-dialog.imported-movie-preview .detail-poster{
+  display:block;width:clamp(150px,42vw,220px);max-width:220px;height:auto;max-height:36vh;
+  aspect-ratio:2/3;object-fit:cover;border-radius:14px;margin:0 auto 22px;
+  box-shadow:0 18px 44px rgba(0,0,0,.55)
+}
+#catalog-detail-dialog.imported-movie-preview .movie-detail-kicker{
+  margin:0 0 10px;color:#53e5d1;font-size:14px;font-weight:850;letter-spacing:.2em
+}
+#catalog-detail-dialog.imported-movie-preview .movie-detail-content h2{
+  margin:0 auto 14px;max-width:100%;font-size:clamp(28px,6vw,42px);line-height:1.12;font-weight:850;letter-spacing:-.035em
+}
+#catalog-detail-dialog.imported-movie-preview .movie-detail-facts{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+#catalog-detail-dialog.imported-movie-preview .movie-detail-facts span{
+  padding:7px 12px;border:1px solid rgba(255,255,255,.16);border-radius:12px;
+  background:rgba(255,255,255,.1);font-size:14px;font-weight:750;color:#f4f6fa
+}
+#catalog-detail-dialog.imported-movie-preview .movie-detail-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;width:100%;margin:4px 0 24px}
+#catalog-detail-dialog.imported-movie-preview .movie-detail-actions .button{
+  min-width:150px;min-height:54px;border-radius:15px;font-size:17px;font-weight:800
+}
+#catalog-detail-dialog.imported-movie-preview .movie-detail-actions .button-primary{background:#fff!important;color:#111!important;border-color:#fff!important}
+#catalog-detail-dialog.imported-movie-preview .movie-detail-favorite.active{border-color:#e65a9c!important;color:#ff8cbd!important}
+#catalog-detail-dialog.imported-movie-preview .movie-detail-description{width:100%;max-width:540px;text-align:left;color:#e6e9f0}
+#catalog-detail-dialog.imported-movie-preview .movie-detail-description h3{font-size:17px;margin:0 0 8px}
+#catalog-detail-dialog.imported-movie-preview .movie-detail-description .detail-synopsis{font-size:15px;line-height:1.65;color:#d2d7e1;margin:0}
+#catalog-detail-dialog.imported-movie-preview::backdrop{background:rgba(0,0,0,.86);backdrop-filter:blur(8px)}
+@media(max-width:600px){
+  #catalog-detail-dialog.imported-movie-preview{width:calc(100vw - 20px)!important;height:86dvh!important;max-height:86dvh!important;border-radius:24px!important}
+  #catalog-detail-dialog.imported-movie-preview .movie-detail-content{padding:44px 24px 28px!important}
+  #catalog-detail-dialog.imported-movie-preview .detail-poster{width:clamp(150px,44vw,205px);max-height:34vh;margin-bottom:18px}
+  #catalog-detail-dialog.imported-movie-preview .movie-detail-content h2{font-size:clamp(27px,7vw,36px)}
+  #catalog-detail-dialog.imported-movie-preview .movie-detail-actions{gap:10px}
+  #catalog-detail-dialog.imported-movie-preview .movie-detail-actions .button{min-width:130px;flex:1}
+}
+@media(prefers-reduced-motion:reduce){#catalog-detail-dialog.imported-movie-preview *{scroll-behavior:auto!important;transition:none!important}}

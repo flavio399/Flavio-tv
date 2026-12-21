@@ -2578,30 +2578,140 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     return [...groups.values()].map(group=>{group.episodes.sort((a,b)=>a.season-b.season||a.number-b.number);group.seasons=[...new Set(group.episodes.map(item=>item.season))].sort((a,b)=>a-b);return group;}).sort((a,b)=>a.name.localeCompare(b.name,"pt-BR",{sensitivity:"base"}));
   }
   function openImportedSeriesDetails(series) {
-    const dialog=$("catalog-detail-dialog"),body=$("catalog-detail-body");if(!dialog||!body)return;
-    dialog.classList.remove("imported-movie-preview");dialog.classList.add("imported-series-preview");body.replaceChildren();
-    const layout=document.createElement("div");layout.className="detail-layout";
-    const poster=document.createElement("img");poster.className="detail-poster";poster.alt="Capa de "+series.name;if(series.posterUrl)poster.src=series.posterUrl;else poster.hidden=true;
-    const info=document.createElement("div");info.className="detail-info";
-    const heading=document.createElement("h2");heading.textContent=series.name;
-    const facts=document.createElement("p");facts.className="detail-facts";facts.textContent=series.seasons.length+" temporada(s) • "+series.episodes.length+" episódio(s)"+(series.language==="dub"?" • Dublado":series.language==="leg"?" • Legendado":"");
-    const description=blocoSinopse(series, "series");
-    const hint=document.createElement("p");hint.textContent="Escolha uma temporada e depois selecione o episódio que deseja assistir.";
-    info.append(heading,facts,description,hint);layout.append(poster,info);body.append(layout);
-    const section=document.createElement("section");section.className="detail-seasons";
-    const title=document.createElement("h3");title.textContent="Temporadas";
-    const select=document.createElement("select");select.setAttribute("aria-label","Escolher temporada");
-    series.seasons.forEach(number=>select.add(new Option(number===0?"Especiais":"Temporada "+number,String(number))));
-    const episodeList=document.createElement("div");episodeList.className="episode-list";
-    const renderEpisodes=()=>{episodeList.replaceChildren();series.episodes.filter(item=>item.season===Number(select.value)).forEach(item=>{
-      const row=document.createElement("article");row.className="episode-row";const label=document.createElement("div");
-      const name=document.createElement("strong");name.textContent="E"+String(item.number).padStart(2,"0")+" · "+(item.channel.name||series.name);
-      const sourceInfo=document.createElement("p");sourceInfo.className="detail-muted";sourceInfo.textContent=(item.channel.sources||[]).length+" fonte(s) disponível(is)";
-      label.append(name,sourceInfo);const play=document.createElement("button");play.type="button";play.className="button button-primary";play.textContent="▶ Assistir";
-      play.addEventListener("click",()=>{dialog.close();setView("library-series");playChannel(item.channel);focusMainPlayer();});row.append(label,play);episodeList.append(row);
-    });if(!episodeList.children.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Nenhum episódio encontrado nesta temporada.";episodeList.append(empty);}};
-    select.addEventListener("change",renderEpisodes);section.append(title,select,episodeList);body.append(section);renderEpisodes();dialog.showModal();
+    const dialog = $("catalog-detail-dialog"), body = $("catalog-detail-body");
+    if (!dialog || !body) return;
+    dialog.classList.remove("imported-movie-preview");
+    dialog.classList.add("imported-series-preview");
+    body.replaceChildren();
+    const firstEpisode = [...(series.episodes || [])].sort((a,b) =>
+      a.season - b.season || a.number - b.number
+    )[0];
+    const posterUrl = series.posterUrl || firstEpisode?.channel?.posterUrl || firstEpisode?.channel?.logo || "";
+    const backdrop = document.createElement("div");
+    backdrop.className = "movie-detail-backdrop";
+    if (posterUrl) {
+      const background = document.createElement("img");
+      background.src = posterUrl;
+      background.alt = "";
+      background.setAttribute("aria-hidden", "true");
+      background.onerror = () => background.remove();
+      backdrop.append(background);
+    }
+    const content = document.createElement("section");
+    content.className = "movie-detail-content series-detail-content";
+    const poster = document.createElement("img");
+    poster.className = "detail-poster";
+    poster.alt = "Pôster de " + series.name;
+    if (posterUrl) poster.src = posterUrl; else poster.hidden = true;
+    poster.onerror = () => { poster.hidden = true; };
+    const kicker = document.createElement("p");
+    kicker.className = "movie-detail-kicker";
+    kicker.textContent = "SÉRIE";
+    const heading = document.createElement("h2");
+    heading.textContent = series.name || "Série";
+    const facts = document.createElement("div");
+    facts.className = "movie-detail-facts";
+    const factValues = [
+      series.year || (String(series.name || "").match(/\b(?:19|20)\d{2}\b/) || [])[0],
+      (series.seasons || []).length + " temporada(s)",
+      String(series.episodes?.length || 0) + " episódio(s)",
+      series.language === "dub" ? "Dublado" : series.language === "leg" ? "Legendado" : ""
+    ].filter(Boolean);
+    factValues.forEach(value => {
+      const chip = document.createElement("span");
+      chip.textContent = value;
+      facts.append(chip);
+    });
+    const actions = document.createElement("div");
+    actions.className = "movie-detail-actions";
+    const playFirst = document.createElement("button");
+    playFirst.type = "button";
+    playFirst.className = "button button-primary";
+    playFirst.textContent = firstEpisode
+      ? "▶ Assistir T" + String(firstEpisode.season).padStart(2,"0") + " E" + String(firstEpisode.number).padStart(2,"0")
+      : "Episódios indisponíveis";
+    playFirst.disabled = !firstEpisode;
+    playFirst.addEventListener("click", () => {
+      dialog.close();
+      setView("library-series");
+      playChannel(firstEpisode.channel);
+      focusMainPlayer();
+    });
+    const favoriteId = firstEpisode?.channel?.id || series.id;
+    const favorite = document.createElement("button");
+    favorite.type = "button";
+    const updateFavorite = () => {
+      const active = favorites.has(favoriteId);
+      favorite.className = "button button-outline movie-detail-favorite" + (active ? " active" : "");
+      favorite.textContent = active ? "♥ Favoritado" : "♡ Favoritar";
+      favorite.setAttribute("aria-pressed", String(active));
+    };
+    updateFavorite();
+    favorite.addEventListener("click", () => {
+      favorites.has(favoriteId) ? favorites.delete(favoriteId) : favorites.add(favoriteId);
+      save();
+      updateFavorite();
+    });
+    actions.append(playFirst, favorite);
+    const description = blocoSinopse(series, "series");
+    description.classList.add("movie-detail-description");
+    content.append(poster, kicker, heading, facts, actions, description);
+    body.append(backdrop, content);
+
+    const section = document.createElement("section");
+    section.className = "detail-seasons series-detail-seasons";
+    const seasonTitle = document.createElement("h3");
+    seasonTitle.textContent = "Temporadas e episódios";
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", "Escolher temporada");
+    (series.seasons || []).forEach(number => select.add(new Option(
+      number === 0 ? "Especiais" : "Temporada " + number, String(number)
+    )));
+    const episodeList = document.createElement("div");
+    episodeList.className = "episode-list";
+    const renderEpisodes = () => {
+      episodeList.replaceChildren();
+      (series.episodes || []).filter(item => item.season === Number(select.value)).forEach(item => {
+        const row = document.createElement("article");
+        row.className = "episode-row";
+        const label = document.createElement("div");
+        const name = document.createElement("strong");
+        name.textContent = "T" + String(item.season).padStart(2,"0") +
+          " E" + String(item.number).padStart(2,"0") + " · " + (item.channel.name || series.name);
+        const sourceInfo = document.createElement("p");
+        sourceInfo.className = "detail-muted";
+        sourceInfo.textContent = (item.channel.sources || []).length + " fonte(s) disponível(is)";
+        label.append(name, sourceInfo);
+        const play = document.createElement("button");
+        play.type = "button";
+        play.className = "button button-primary";
+        play.textContent = "▶ Assistir";
+        play.addEventListener("click", () => {
+          dialog.close();
+          setView("library-series");
+          playChannel(item.channel);
+          focusMainPlayer();
+        });
+        row.append(label, play);
+        episodeList.append(row);
+      });
+      if (!episodeList.children.length) {
+        const empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "Nenhum episódio encontrado nesta temporada.";
+        episodeList.append(empty);
+      }
+    };
+    if (select.options.length) {
+      select.value = String(firstEpisode?.season ?? series.seasons[0]);
+      select.addEventListener("change", renderEpisodes);
+      section.append(seasonTitle, select, episodeList);
+      body.append(section);
+      renderEpisodes();
+    }
+    dialog.showModal();
   }
+
   function importedSeriesCard(series) {
     const card=document.createElement("div");card.className="channel-card imported-series-card";
     card.dataset.seriesKey=series.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR")+"|"+(series.language||"");

@@ -5008,24 +5008,25 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     $("language-filter").value = "";
     $("home-view").hidden = view !== "home";
     if (view === "home") {
+      // Fluindo igual streaming: fileiras guardadas aparecem na hora,
+      // o resto atualiza em segundo plano sem travar a tela.
       renderHomeLocalCatalog("movie");
+      renderHomeLocalCatalog("series");
       updateHomeFeature();
       startHomeArtworkCarousel();
-      // O resto da tela inicial carrega depois, para a página abrir rápido.
+      loadSaimoVOD("series");
       window.setTimeout(() => {
         if (activeView !== "home") return;
         loadHomeFeaturedLive();
-        renderHomeLocalCatalog("series");
         renderHomeFavorites();
         renderHomeChannels();
-      }, 350);
-      // Consultas externas ficam para depois da primeira pintura da página.
+      }, 120);
       window.setTimeout(() => {
         if (activeView === "home") {
           loadHomeMoviePosters();
           loadHomeSeriesPosters();
         }
-      }, 1800);
+      }, 600);
     }
     $("live-view").hidden = !live;
     $("catalog-view").hidden = !catalog;

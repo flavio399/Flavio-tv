@@ -1488,6 +1488,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
 
   let channelRenderToken = 0;
+  const catalogoPronto = {};
   function render(options = {}) {
     const term = els.search.value.trim().toLocaleLowerCase("pt-BR");
     const category = els.category.value;
@@ -1588,8 +1589,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     navigationChannels = visible;
     const showSaimo = !selectedListIds.length || saimoSelected;
     const remoteItems = !showSaimo ? [] : channelMode === "movie" ? saimoMovieItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : channelMode === "series" ? saimoSeriesItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : [];
-    const seriesGroups=channelMode==="series"?buildImportedSeriesGroups(visible):[];
-    const displayItems=channelMode==="series"?[...seriesGroups,...remoteItems]:channelMode==="movie"?[...visible,...remoteItems]:visible;
+    const chaveCatalogo = channelMode + ":" + channels.length + ":" + saimoSeriesItems.length + ":" + saimoMovieItems.length;
+    let displayItems;
+    if (!term && !category && catalogoPronto[chaveCatalogo]) {
+      displayItems = catalogoPronto[chaveCatalogo];
+    } else {
+      const seriesGroups=channelMode==="series"?buildImportedSeriesGroups(visible):[];
+      displayItems=channelMode==="series"?[...seriesGroups,...remoteItems]:channelMode==="movie"?[...visible,...remoteItems]:visible;
+      if (!term && !category && (channelMode === "series" || channelMode === "movie")) catalogoPronto[chaveCatalogo] = displayItems;
+    }
     // Ordena em conjunto os catálogos importados e SAIMO; itens sem ano ficam no final.
     if (catalogSort === "newest" && (channelMode === "movie" || channelMode === "series")) displayItems.sort(newestFirst);
     els.count.textContent=channelMode==="series"?displayItems.length+" séries":channelMode==="movie"?displayItems.length+" filmes":visible.length+" canais";

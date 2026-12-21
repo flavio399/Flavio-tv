@@ -5662,3 +5662,16 @@ main{width:min(1680px,calc(100% - 48px))}
   background:rgba(0,0,0,.55);color:#fff;border-radius:999px;
   padding:6px 12px;font-size:13px;font-weight:800;letter-spacing:.06em;
 }
+
+/* Aba Séries/Filmes: player em cima, catálogo dinâmico embaixo */
+main{display:flex;flex-direction:column}
+body[data-view="library-series"] .player-section,
+body[data-view="library-movies"] .player-section{order:-1;position:sticky;top:0;z-index:30;background:#05070d;padding-bottom:8px}
+body[data-view="library-series"] .channel-grid,
+body[data-view="library-movies"] .channel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px}
+body[data-view="library-series"] .filters,
+body[data-view="library-movies"] .filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+body[data-view="library-series"] .filters select,
+body[data-view="library-series"] .filters input,
+body[data-view="library-movies"] .filters select,
+body[data-view="library-movies"] .filters input{min-height:44px;font-size:15px}

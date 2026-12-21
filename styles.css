@@ -5976,3 +5976,112 @@ button:focus-visible{outline:3px solid #fff!important;outline-offset:3px!importa
  #catalog-detail-dialog.imported-series-preview .episode-row{align-items:flex-start;flex-direction:column}
  #catalog-detail-dialog.imported-series-preview .episode-row .button{width:100%}
 }
+
+
+/* TV ao Vivo — catálogo mobile em coluna, inspirado na referência SAIMO.
+   Preserva os filtros, ações, listas e o motor de reprodução existentes. */
+@media(max-width:760px){
+  #live-view.watch-layout:not([hidden]){
+    display:flex!important;flex-direction:column!important;gap:18px!important;
+    width:100%!important;max-width:100%!important;margin:0!important;padding:0 0 92px!important;
+    background:#090a12!important;
+  }
+  #live-view.watch-layout>.player-section{
+    display:flex!important;flex-direction:column!important;position:relative!important;top:auto!important;
+    width:100%!important;min-width:0!important;margin:0!important;padding:0!important;gap:0!important;
+    background:#090a12!important;
+  }
+  #live-view .player-section>#player-wrap{
+    order:1!important;position:relative!important;top:auto!important;left:auto!important;right:auto!important;
+    transform:none!important;width:100%!important;height:auto!important;min-height:0!important;
+    max-height:none!important;aspect-ratio:16/9!important;margin:0!important;border:0!important;
+    border-radius:0!important;box-shadow:none!important;overflow:hidden!important;background:#000!important;
+  }
+  #live-view .player-section>#player-wrap>video{
+    display:block!important;width:100%!important;height:100%!important;min-height:0!important;
+    max-height:none!important;object-fit:contain!important;background:#000!important;
+  }
+  #live-view .player-section>.section-heading{
+    order:2!important;display:flex!important;align-items:center!important;justify-content:space-between!important;
+    margin:0!important;padding:14px 20px 8px!important;
+  }
+  #live-view .player-section>.section-heading h2{font-size:19px!important;font-weight:850!important}
+  #live-view .player-section>.section-heading .eyebrow{display:none!important}
+  #live-view .player-section>.section-heading .status{font-size:12px!important;color:#5be0cf!important}
+  #live-view .player-section>.channel-navigation{order:3!important;padding:0 20px!important}
+  #live-view .player-section>.player-actions{order:4!important;padding:0 20px!important;gap:6px!important}
+  #live-view .player-section>#player-message{order:5!important;padding:0 20px!important}
+  #live-view .player-section>.live-dashboard{display:none!important}
+  #live-view.watch-layout>.channels-section{
+    display:flex!important;flex-direction:column!important;width:100%!important;min-width:0!important;
+    max-height:none!important;height:auto!important;overflow:visible!important;margin:0!important;
+    padding:0 16px 20px!important;background:#090a12!important;
+  }
+  #live-view .channels-section>.public-playlists-panel{display:none!important}
+  #live-view .channels-section>.section-heading{order:1!important;margin:0 4px 12px!important}
+  #live-view .channels-section>.section-heading h2{font-size:24px!important;font-weight:850!important}
+  #live-view .channels-section .toolbar{
+    order:2!important;display:flex!important;flex-wrap:nowrap!important;gap:9px!important;
+    margin:0 0 18px!important;padding:0 0 5px!important;overflow-x:auto!important;
+    scrollbar-width:none!important;align-items:center!important;
+  }
+  #live-view .channels-section .toolbar::-webkit-scrollbar{display:none!important}
+  #live-view .channels-section .toolbar input[type="search"]{
+    flex:1 0 100%!important;min-width:100%!important;min-height:48px!important;
+    border-radius:16px!important;background:#1b1c26!important;border:1px solid #343542!important;
+    color:#fff!important;font-size:16px!important;padding:0 16px!important;
+  }
+  #live-view .channels-section .toolbar select{
+    flex:0 0 auto!important;min-width:fit-content!important;width:auto!important;max-width:180px!important;
+    min-height:42px!important;padding:0 14px!important;border-radius:24px!important;
+    background:#242530!important;border:1px solid #333541!important;color:#f5f6fb!important;
+    font-size:13px!important;
+  }
+  #live-view .channels-section .toolbar #category{border:1px solid rgba(82,224,207,.5)!important}
+  #live-view .channels-section .category-actions{order:4!important;display:flex!important;flex-wrap:wrap!important;gap:7px!important;margin:0 0 12px!important}
+  #live-view .channels-section .category-actions .button{min-height:34px!important;padding:7px 10px!important;font-size:11px!important}
+  #live-view .channels-section #channels{
+    order:3!important;display:flex!important;flex-direction:column!important;gap:5px!important;
+    width:100%!important;max-height:none!important;overflow:visible!important;padding:0!important;
+    background:transparent!important;
+  }
+  #live-view #channels .channel-card{
+    display:flex!important;align-items:center!important;gap:8px!important;width:100%!important;
+    min-height:88px!important;padding:10px 9px!important;margin:0!important;border:1px solid transparent!important;
+    border-radius:16px!important;background:transparent!important;box-shadow:none!important;
+  }
+  #live-view #channels .channel-card.active{
+    border:2px solid #55dfcf!important;background:rgba(255,255,255,.09)!important;
+    box-shadow:0 0 0 1px rgba(85,223,207,.12)!important;
+  }
+  #live-view #channels .channel-play-button{
+    min-height:64px!important;gap:12px!important;flex:1 1 auto!important;
+    display:flex!important;align-items:center!important;text-align:left!important;
+  }
+  #live-view #channels .channel-logo{
+    flex:0 0 58px!important;width:58px!important;height:58px!important;
+    min-width:58px!important;max-width:58px!important;object-fit:contain!important;
+    border-radius:13px!important;background:#252631!important;padding:5px!important;
+  }
+  #live-view #channels .channel-info{min-width:0!important;display:flex!important;flex-direction:column!important;gap:4px!important}
+  #live-view #channels .channel-name{
+    color:#f5f6fb!important;font-size:15px!important;font-weight:750!important;
+    white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+  }
+  #live-view #channels .channel-meta{
+    color:#aeb2c0!important;font-size:12px!important;white-space:nowrap!important;
+    overflow:hidden!important;text-overflow:ellipsis!important;
+  }
+  #live-view #channels .channel-card-actions{display:flex!important;align-items:center!important;gap:4px!important}
+  #live-view #channels .channel-card-actions .favorite{
+    width:38px!important;height:42px!important;min-width:38px!important;padding:0!important;
+    color:#9699a7!important;background:transparent!important;border:0!important;font-size:25px!important;
+  }
+  #live-view #channels .channel-card-actions .favorite.active{color:#5be0cf!important}
+  #live-view #channels .channel-card-actions .remove-channel{display:none!important}
+  #live-view .channels-section #channel-count{color:#aeb2c0!important;font-size:14px!important}
+  #live-view .channels-section #channel-count::first-letter{color:#5be0cf!important}
+}
+@media(min-width:761px){
+  #live-view .channels-section #channels .channel-card.active{border-color:#55dfcf!important}
+}

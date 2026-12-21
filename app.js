@@ -5043,8 +5043,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (mainHero) mainHero.hidden = true;
     $("settings-view").hidden = view !== "settings";
     document.querySelectorAll("[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));
-    if (view === "library-movies") loadSaimoVOD("movie", true);
-    if (view === "library-series") loadSaimoVOD("series", true);
+    if (view === "library-movies") loadSaimoVOD("movie");
+    if (view === "library-series") loadSaimoVOD("series");
     if (view === "favorites") {
       $("now-title").textContent = "Meus Favoritos";
       $("search").value = "";
@@ -5056,7 +5056,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       $("search").value = "";
       $("category").value = "";
       $("list-filter").value = "";
-      render({ deferSecondary: true });
+      requestAnimationFrame(() => render({ deferSecondary: true }));
 
       // Não iniciar automaticamente: a logo FLÁVIO TV permanece no player
       // até o usuário selecionar um canal nesta seção.

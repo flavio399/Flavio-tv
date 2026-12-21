@@ -5675,3 +5675,23 @@ body[data-view="library-series"] .filters select,
 body[data-view="library-series"] .filters input,
 body[data-view="library-movies"] .filters select,
 body[data-view="library-movies"] .filters input{min-height:44px;font-size:15px}
+
+/* Player em cima de verdade + catálogo dinâmico + abas rápidas */
+body[data-view="library-series"] .watch-layout,
+body[data-view="library-movies"] .watch-layout{display:flex!important;flex-direction:column!important;gap:14px!important;margin-top:8px!important}
+body[data-view="library-series"] .player-section,
+body[data-view="library-movies"] .player-section{order:-1!important;position:sticky!important;top:0!important;z-index:40!important;background:#05070d!important}
+body[data-view="library-series"] .channels-section,
+body[data-view="library-movies"] .channels-section{order:1!important}
+body[data-view="library-series"] .public-playlists-panel,
+body[data-view="library-movies"] .public-playlists-panel,
+body[data-view="library-series"] .category-actions,
+body[data-view="library-movies"] .category-actions,
+body[data-view="library-series"] .live-dashboard,
+body[data-view="library-movies"] .live-dashboard{display:none!important}
+body[data-view="library-series"] .toolbar,
+body[data-view="library-movies"] .toolbar{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
+body[data-view="library-series"] .toolbar input,
+body[data-view="library-movies"] .toolbar input{grid-column:1/-1!important}
+body[data-view="library-series"] #channels,
+body[data-view="library-movies"] #channels{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(104px,1fr))!important;gap:10px!important;height:auto!important;max-height:none!important;overflow:visible!important}

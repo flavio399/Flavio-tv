@@ -29,7 +29,7 @@
     const button = event.target.closest(".home-see-all[data-view], .main-nav [data-view], .home-menu-drawer [data-view], .home-shortcuts [data-view]");
     if (!button) return;
     const view = button.dataset.view;
-    if (!["home","live","events","radio","library-movies","library-series","favorites","settings","movies","series","play-extra","services","megaflix"].includes(view)) return;
+    if (!["home","live","events","radio","my-list","library-movies","library-series","favorites","settings","movies","series","play-extra","services","megaflix"].includes(view)) return;
     event.preventDefault();
     try {
       setView(view);
@@ -324,6 +324,8 @@
   }
   let quarantinedChannels = load("flavio-tv-quarantine", []);
   let favorites = new Set(load("flavio-tv-favorites", []));
+  // Minha Lista guarda somente IDs dos canais escolhidos; não duplica URLs nem altera as fontes originais.
+  let myListChannelIds = new Set((load("flavio-tv-my-list-ids", []) || []).map(String));
   let catalogSort = load("flavio-tv-catalog-sort", "newest");
   const sortControl = $("catalog-sort");
   if (sortControl) { sortControl.value = catalogSort; sortControl.addEventListener("change",()=>{catalogSort=sortControl.value;save();render({deferSecondary:true});}); }
@@ -1580,7 +1582,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       return typeMatch && modeMatch && (!languageFilter || c.language === languageFilter) &&
         (!term || c.name.toLocaleLowerCase("pt-BR").includes(term)) &&
         (!favoriteOnly || favorites.has(c.id)) && (!category || c.group === category) &&
-        belongsToActiveLists(c) && belongsToSelectedList(c);
+        belongsToActiveLists(c) && belongsToSelectedList(c) &&
+        (channelMode !== "my-list" || myListChannelIds.has(String(c.id)));
     });
     const byName = (a,b) => (a.name || a.title || "").localeCompare(b.name || b.title || "", "pt-BR", {sensitivity:"base"});
     const catalogYear = item => {
@@ -2660,10 +2663,25 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         els.message.textContent=error?.message || "Tente novamente.";
       }
     });
-    const actions=document.createElement("div"); actions.className="channel-card-actions";    const fav=document.createElement("button"); fav.type="button"; fav.className="favorite"+(favorites.has(channel.id)?" active":""); fav.textContent=favorites.has(channel.id)?"★":"☆"; fav.setAttribute("aria-label","Favoritar "+channel.name);
+    const actions=document.createElement("div"); actions.className="channel-card-actions";
+    const inMyList = myListChannelIds.has(String(channel.id));
+    const myListButton = document.createElement("button"); myListButton.type="button";
+    myListButton.className="button button-outline my-list-toggle" + (inMyList ? " active" : "");
+    myListButton.textContent = inMyList ? "✓ Minha lista" : "＋ Minha lista";
+    myListButton.title = inMyList ? "Retirar da Minha Lista" : "Adicionar à Minha Lista";
+    myListButton.setAttribute("aria-label", myListButton.title + ": " + channel.name);
+    myListButton.addEventListener("click", event => {
+      event.preventDefault(); event.stopPropagation();
+      if (myListChannelIds.has(String(channel.id))) myListChannelIds.delete(String(channel.id));
+      else myListChannelIds.add(String(channel.id));
+      try { localStorage.setItem("flavio-tv-my-list-ids", JSON.stringify([...myListChannelIds])); }
+      catch (_) { els.message.textContent = "Não foi possível salvar Minha Lista: espaço local insuficiente."; }
+      render();
+    });
+    const fav=document.createElement("button"); fav.type="button"; fav.className="favorite"+(favorites.has(channel.id)?" active":""); fav.textContent=favorites.has(channel.id)?"★":"☆"; fav.setAttribute("aria-label","Favoritar "+channel.name);
     fav.addEventListener("click",()=>{favorites.has(channel.id)?favorites.delete(channel.id):favorites.add(channel.id);save();render();});    const remove=document.createElement("button"); remove.type="button"; remove.className="remove-channel"; remove.textContent="🗑"; remove.title="Mover para quarentena"; remove.setAttribute("aria-label","Mover "+channel.name+" para quarentena");
     remove.addEventListener("click",()=>quarantineChannel(channel));
-    actions.append(fav,remove); card.append(play,actions); return card;
+    actions.append(myListButton,fav,remove); card.append(play,actions); return card;
   }
   function removeChannel(channel) {
     if (!confirm("Excluir \"" + channel.name + "\" da sua grade? Essa ação remove o canal de todas as listas deste dispositivo.")) return;
@@ -5133,9 +5151,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
     const catalog = view==="movies" || view==="series";
     const playExtra = view === "play-extra";
-    const live = view==="live" || view==="favorites" || view==="events" || view==="radio" || libraryView;
+    const live = view==="live" || view==="favorites" || view==="events" || view==="radio" || view==="my-list" || libraryView;
     favoriteOnly = view === "favorites";
-    channelMode = view === "events" ? "events" : view === "radio" ? "radio" : view === "library-movies" ? "movie" : view === "library-series" ? "series" : view === "live" ? "live" : "all";
+    channelMode = view === "events" ? "events" : view === "radio" ? "radio" : view === "my-list" ? "my-list" : view === "library-movies" ? "movie" : view === "library-series" ? "series" : view === "live" ? "live" : "all";
     $("language-filter").hidden = !(channelMode === "movie" || channelMode === "series");
     $("language-filter").value = "";
     $("home-view").hidden = view !== "home";
@@ -5183,7 +5201,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       $("list-filter").value = "";
       render({ deferSecondary: true });
     } else if (live) {
-      $("now-title").textContent = view === "events" ? "Eventos e esportes" : view === "radio" ? "Rádios" : view === "favorites" ? "Meus Favoritos" : view === "library-movies" ? "Filmes importados" : view === "library-series" ? "Séries importadas" : currentChannelId ? $("now-title").textContent : "Selecione um canal";
+      $("now-title").textContent = view === "events" ? "Eventos e esportes" : view === "radio" ? "Rádios" : view === "my-list" ? "Minha Lista" : view === "favorites" ? "Meus Favoritos" : view === "library-movies" ? "Filmes importados" : view === "library-series" ? "Séries importadas" : currentChannelId ? $("now-title").textContent : "Selecione um canal";
       $("search").value = "";
       $("category").value = "";
       $("list-filter").value = "";

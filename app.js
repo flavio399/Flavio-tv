@@ -2610,14 +2610,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     info.append(name,meta);play.append(artwork,info);play.setAttribute("aria-label","Abrir série "+series.name);play.addEventListener("click",()=>openImportedSeriesDetails(series));card.append(play);return card;
   }
   function channelCard(channel) {
-    const card=document.createElement("div"); card.className="channel-card"+(String(channel.id)===String(currentChannelId)?" active":""); card.dataset.channelId=String(channel.id);
+    const card=document.createElement("div"); card.className="channel-card"+(String(channel.id)===String(currentChannelId)?" active":"")+(channelMode==="radio"?" radio-channel-card":""); card.dataset.channelId=String(channel.id);
     card.draggable = catalogSort === "custom";
     card.addEventListener("dragstart", event=>{event.dataTransfer.setData("text/plain",String(channel.id));event.dataTransfer.effectAllowed="move";card.classList.add("dragging");});
     card.addEventListener("dragend",()=>card.classList.remove("dragging"));
     card.addEventListener("dragover",event=>{if(catalogSort==="custom"){event.preventDefault();event.dataTransfer.dropEffect="move";}});
     card.addEventListener("drop",event=>{if(catalogSort!=="custom")return;event.preventDefault();const from=event.dataTransfer.getData("text/plain"),to=String(channel.id);if(!from||from===to)return;const ids=channelOrder.length? [...channelOrder]:channels.map(c=>String(c.id));const fromIndex=ids.indexOf(from),toIndex=ids.indexOf(to);if(fromIndex<0||toIndex<0)return;ids.splice(toIndex,0,ids.splice(fromIndex,1)[0]);channelOrder=ids;save();render();});
-    let logo=document.createElement("div"); logo.className="channel-logo channel-placeholder"; logo.textContent="▶";
-    const artwork = channel.posterUrl || channel.logo;
+    const isRadioCard = channelMode === "radio";
+    let logo=document.createElement("div");
+    logo.className="channel-logo channel-placeholder" + (isRadioCard ? " radio-channel-art" : "");
+    logo.textContent = isRadioCard ? "📻" : "▶";
+    const artwork = isRadioCard ? "" : (channel.posterUrl || channel.logo);
     if (artwork) {
       const img=document.createElement("img"); img.className="channel-logo" + (channel.posterUrl ? " library-poster" : ""); img.alt=channel.posterUrl ? "Capa de "+channel.name : ""; img.loading = "lazy"; img.decoding = "async"; img.src=artwork;
       img.onerror=()=>img.replaceWith(logo); logo=img;

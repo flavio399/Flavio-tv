@@ -1134,7 +1134,39 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   function updatePlayerWelcome(items) {
     if (!els.empty) return;
-    const mode = channelMode === "movie" ? "movie" : channelMode === "series" ? "series" : "live";
+    const mode = channelMode === "movie" ? "movie" : channelMode === "series" ? "series" : channelMode === "radio" ? "radio" : "live";
+    if (mode === "radio") {
+      const heading = document.createElement("strong");
+      heading.className = "player-welcome-title radio-welcome-title";
+      heading.textContent = "RÁDIOS";
+      const caption = document.createElement("p");
+      caption.className = "player-welcome-caption";
+      caption.textContent = "Escolha uma estação para ouvir";
+      const grid = document.createElement("div");
+      grid.className = "radio-welcome-grid";
+      const stations = (items || []).slice(0, 12);
+      stations.forEach((station, index) => {
+        const tile = document.createElement("div");
+        tile.className = "radio-welcome-tile";
+        const icon = document.createElement("span");
+        icon.className = "radio-welcome-icon";
+        icon.textContent = "📻";
+        const name = document.createElement("span");
+        name.className = "radio-welcome-name";
+        name.textContent = station.name || "Rádio";
+        tile.append(icon, name);
+        grid.append(tile);
+      });
+      if (!stations.length) {
+        const fallback = document.createElement("div");
+        fallback.className = "radio-welcome-empty";
+        fallback.textContent = "📻";
+        grid.append(fallback);
+      }
+      els.empty.replaceChildren(heading, caption, grid);
+      els.empty.setAttribute("aria-label", "Estações de rádio disponíveis");
+      return;
+    }
     if (mode === "live") {
       const banner = document.createElement("img");
       banner.className = "player-live-channel-banner";
@@ -3790,6 +3822,18 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     stopCurrentPlayback();
     els.title.textContent=channel.name; currentChannelId=channel.id; localStorage.setItem("flavio-tv-last-channel-id", channel.id); currentSourceIndex=sourceIndex;
     updateChannelNavigation(); updateSourceButton(); els.empty.style.display="none";
+    const playerWrap = $("player-wrap");
+    let radioFallback = $("radio-player-fallback");
+    if (!radioFallback && playerWrap) {
+      radioFallback = document.createElement("div");
+      radioFallback.id = "radio-player-fallback";
+      radioFallback.className = "radio-player-fallback";
+      radioFallback.setAttribute("aria-hidden", "true");
+      radioFallback.textContent = "📻";
+      playerWrap.append(radioFallback);
+    }
+    const isRadioWithoutLogo = channelMode === "radio" && !(channel.logo || channel.posterUrl);
+    if (radioFallback) radioFallback.hidden = !isRadioWithoutLogo;
     showPlayerLoading(channel.contentType === "movie" || channelMode === "movie" ? "Carregando filme..."
       : channel.contentType === "series" || channelMode === "series" ? "Carregando série..."
       : "Carregando canal...");
@@ -5055,6 +5099,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     // O conteúdo anterior só é carregado novamente quando o usuário escolhe um item
     // na seção atual; isso evita deixar o destino anterior tocando ao trocar de aba.
     if (activeView !== view) {
+      const radioFallback = $("radio-player-fallback");
+      if (radioFallback) radioFallback.hidden = true;
       playbackAttempt++;
       // Só desmonta e recarrega o elemento de vídeo quando existe reprodução/fonte ativa.
       // Evita chamar player.load() desnecessariamente em cada toque nas abas.

@@ -28,7 +28,7 @@
       <img src="./logo-flavio-tv.svg" alt="FLÁVIO TV" class="splash-logo">
       <p class="splash-tagline">Sua diversão começa aqui</p>
     </div>
-    <button id="splash-skip" class="splash-skip" type="button">▶ Ouvir vinheta e entrar</button>
+    <button id="splash-skip" class="splash-skip" type="button">Entrar no FLÁVIO TV</button>
   </div>
   <script>
     (() => {
@@ -80,68 +80,8 @@
         raf = requestAnimationFrame(draw);
       };
 
-      // Vinheta oficial: 5 s, instrumental, sem voz, impacto
-      // cinematográfico interestelar com a batida só no final.
-      let vinhetaTocou = false;
-      const tocarVinheta = () => {
-        if (vinhetaTocou) return;
-        try {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          const ac = new AudioCtx();
-          if (ac.state === "suspended") { ac.resume().catch(() => {}); if (ac.state === "suspended") return; }
-          vinhetaTocou = true;
-          const master = ac.createGain(); master.gain.value = 0.5;
-          master.connect(ac.destination);
-          const t0 = ac.currentTime + 0.05;
-          const acorde = (inicio, notas, duracao) => notas.forEach(f => {
-            [1, 2, 3].forEach((h, i) => {
-              const osc = ac.createOscillator(); const g = ac.createGain();
-              osc.type = "sine"; osc.frequency.value = f * h;
-              const amp = 0.11 / (i + 1);
-              g.gain.setValueAtTime(0, t0 + inicio);
-              g.gain.linearRampToValueAtTime(amp, t0 + inicio + 0.6);
-              g.gain.setValueAtTime(amp, t0 + inicio + duracao - 0.4);
-              g.gain.linearRampToValueAtTime(0, t0 + inicio + duracao);
-              osc.connect(g); g.connect(master);
-              osc.start(t0 + inicio); osc.stop(t0 + inicio + duracao + 0.1);
-            });
-          });
-          acorde(0, [130.81, 196, 261.63], 4.4);
-          acorde(1.1, [146.83, 220, 293.66], 3.3);
-          acorde(2.2, [174.61, 261.63, 349.23], 2.2);
-          acorde(3.2, [196, 293.66, 392], 1.2);
-          const subida = ac.createOscillator(); const sg = ac.createGain();
-          subida.type = "sine";
-          subida.frequency.setValueAtTime(90, t0 + 0.2);
-          subida.frequency.exponentialRampToValueAtTime(940, t0 + 4.0);
-          sg.gain.setValueAtTime(0, t0 + 0.2);
-          sg.gain.linearRampToValueAtTime(0.05, t0 + 4.0);
-          sg.gain.linearRampToValueAtTime(0, t0 + 4.15);
-          subida.connect(sg); sg.connect(master);
-          subida.start(t0 + 0.2); subida.stop(t0 + 4.2);
-          // Batida só no final.
-          const boom = ac.createOscillator(); const bg = ac.createGain();
-          boom.type = "sine";
-          boom.frequency.setValueAtTime(78, t0 + 4.0);
-          boom.frequency.exponentialRampToValueAtTime(42, t0 + 4.9);
-          bg.gain.setValueAtTime(0.85, t0 + 4.0);
-          bg.gain.exponentialRampToValueAtTime(0.001, t0 + 5.0);
-          boom.connect(bg); bg.connect(master);
-          boom.start(t0 + 4.0); boom.stop(t0 + 5.05);
-          acorde(4.0, [130.81, 196, 261.63, 392, 523.25], 1.0);
-          [1567.98, 2093, 2637].forEach((f, i) => {
-            const osc = ac.createOscillator(); const g = ac.createGain();
-            osc.type = "sine"; osc.frequency.value = f;
-            g.gain.setValueAtTime(0.05, t0 + 4.25 + i * 0.25);
-            g.gain.exponentialRampToValueAtTime(0.001, t0 + 4.95);
-            osc.connect(g); g.connect(master);
-            osc.start(t0 + 4.25 + i * 0.25); osc.stop(t0 + 5.0);
-          });
-        } catch (_) {}
-      };
-      tocarVinheta();
-      window.addEventListener("pointerdown", tocarVinheta, { once: true });
+      // A abertura visual é silenciosa. A assinatura sonora será opcional
+      // e só poderá tocar após uma ação explícita do usuário.
       const close = () => {
         if (closed) return;
         closed = true;
@@ -170,17 +110,7 @@
       }
 
       document.addEventListener("visibilitychange", onVisibilityChange);
-      document.getElementById("splash-skip")?.addEventListener("click", () => {
-        if (!vinhetaTocou) {
-          tocarVinheta();
-          window.clearTimeout(autoCloseTimer);
-          autoCloseTimer = window.setTimeout(close, 5000);
-          const botao = document.getElementById("splash-skip");
-          if (botao) botao.textContent = "Entrar agora";
-          return;
-        }
-        close();
-      });
+      document.getElementById("splash-skip")?.addEventListener("click", close);
       window.addEventListener("pageshow", event => {
         if (event.persisted) close();
       }, { once: true });

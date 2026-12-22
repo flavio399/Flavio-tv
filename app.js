@@ -23,21 +23,8 @@
     toggle.setAttribute("aria-label", menu.hidden ? "Abrir menu" : "Fechar menu");
   }, true);
 
-  // Navegação principal registrada imediatamente, antes da inicialização assíncrona.
-  // Evita que uma falha tardia ao carregar listas/catálogos deixe as abas sem clique.
-  document.addEventListener("click", event => {
-    const button = event.target.closest(".home-see-all[data-view], .main-nav [data-view], .home-menu-drawer [data-view], .home-shortcuts [data-view]");
-    if (!button) return;
-    const view = button.dataset.view;
-    if (!["home","live","events","radio","library-movies","library-series","favorites","settings","movies","series","play-extra","services","megaflix"].includes(view)) return;
-    event.preventDefault();
-    try {
-      setView(view);
-      window.scrollTo({top:0,behavior:"auto"});
-    } catch (error) {
-      console.error("Falha ao trocar de aba:", error);
-    }
-  }, true);
+  // A navegação é registrada depois da inicialização e da declaração de setView.
+
 
   const els = {
     dialog:$("list-dialog"), form:$("list-form"), name:$("list-name"), url:$("list-url"), file:$("list-file"), proxy:$("proxy-url"),
@@ -5326,6 +5313,21 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       loadCatalog();
     }
   }
+  // Navegação centralizada: instalada somente quando setView e os dados do app já existem.
+  document.addEventListener("click", event => {
+    const button = event.target.closest(".home-see-all[data-view], .main-nav [data-view], .home-menu-drawer [data-view], .home-shortcuts [data-view]");
+    if (!button) return;
+    const view = button.dataset.view;
+    if (!["home","live","events","radio","library-movies","library-series","favorites","settings","movies","series","play-extra","services","megaflix"].includes(view)) return;
+    event.preventDefault();
+    try {
+      setView(view);
+      window.scrollTo({ top: 0, behavior: "auto" });
+    } catch (error) {
+      console.error("Falha ao trocar de aba:", error);
+    }
+  }, true);
+
   // O botão de abertura do MegaFlix tem destinos diferentes por sistema.
   document.addEventListener("click", event => {
     const launch = event.target.closest("#megaflix-launch");

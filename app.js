@@ -4098,33 +4098,29 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   document.addEventListener("pointerdown", () => showFullscreenControls(), true);
   document.addEventListener("mousemove", () => showFullscreenControls(), true);
   document.addEventListener("keydown", event => { if (isPlayerFullscreen() && ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter"," "].includes(event.key)) showFullscreenControls(); }, true);
-  $("fullscreen-open").addEventListener("click", async () => {
-    // Desktop Chrome/Edge/Firefox: tenta o contêiner para manter os controles.
-    // Se o navegador rejeitar o contêiner, tenta diretamente o elemento de vídeo.
-    setFullscreenFrameClean(true);
-    const attempts = [
-      () => playerWrap?.requestFullscreen?.({ navigationUI: "hide" }),
-      () => playerWrap?.webkitRequestFullscreen?.(),
-      () => playerVideo?.requestFullscreen?.({ navigationUI: "hide" }),
-      () => playerVideo?.webkitRequestFullscreen?.()
-    ];
-    let lastError = null;
-    for (const requestFullscreen of attempts) {
-      try {
-        const request = requestFullscreen();
-        if (!request) continue;
-        await request;
-        await lockPlayerLandscape();
-        return;
-      } catch (error) {
-        lastError = error;
-      }
+  $("fullscreen-open").addEventListener("click", () => {
+    // No desktop, solicitar tela cheia diretamente no vídeo evita limitações
+    // de alguns navegadores com contêineres dentro de layouts complexos.
+    const request = playerVideo?.requestFullscreen || playerVideo?.webkitRequestFullscreen;
+    if (typeof request !== "function") {
+      els.message.textContent = "Este navegador não oferece tela cheia para o vídeo.";
+      return;
     }
-    if (!isPlayerFullscreen()) setFullscreenFrameClean(false);
-    els.message.textContent = lastError?.name === "NotAllowedError"
-      ? "O navegador bloqueou a tela cheia. Clique novamente no botão diretamente no player."
-      : "Não foi possível abrir a tela cheia. Verifique se o navegador permite tela cheia neste site.";
-    console.warn("[FLÁVIO TV] Falha ao abrir tela cheia:", lastError);
+    try {
+      const result = request.call(playerVideo);
+      Promise.resolve(result).then(() => {
+        setFullscreenFrameClean(true);
+        showFullscreenControls();
+      }).catch(error => {
+        setFullscreenFrameClean(false);
+        els.message.textContent = "O navegador recusou a tela cheia. Verifique se o FLÁVIO TV está aberto em uma aba normal do navegador.";
+        console.warn("[FLÁVIO TV] Não foi possível abrir tela cheia:", error);
+      });
+    } catch (error) {
+      setFullscreenFrameClean(false);
+      els.message.textContent = "Não foi possível abrir a tela cheia neste navegador.";
+      console.warn("[FLÁVIO TV] Erro ao solicitar tela cheia:", error);
+    }
   });
   $("fs-exit").addEventListener("click", async () => {
     try {

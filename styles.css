@@ -5730,3 +5730,35 @@ body{background:#0b0b0f!important;font-family:Inter,system-ui,-apple-system,sans
 .home-poster-action:hover,.channel-card:hover{transform:scale(1.05);border-color:#fff!important}
 button:focus-visible{outline:3px solid #fff!important;outline-offset:3px!important}
 .home-shelf-title{font-size:20px!important;font-weight:800!important}
+
+/* Ao Vivo: player visível imediatamente ao entrar na aba */
+@media (max-width: 900px){
+  body:not(.library-view-active) #live-view.watch-layout:not([hidden]){
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    gap:14px!important;
+  }
+  body:not(.library-view-active) #live-view.watch-layout:not([hidden])>.player-section{
+    order:0!important;
+    display:flex!important;
+    flex-direction:column!important;
+    width:100%!important;
+    min-width:0!important;
+    visibility:visible!important;
+  }
+  body:not(.library-view-active) #live-view.watch-layout:not([hidden])>.player-section #player-wrap{
+    display:block!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    aspect-ratio:16/9!important;
+    max-height:none!important;
+    visibility:visible!important;
+  }
+  body:not(.library-view-active) #live-view.watch-layout:not([hidden])>.channels-section{
+    order:1!important;
+    width:100%!important;
+    min-width:0!important;
+  }
+}

@@ -2238,15 +2238,25 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     };
     const arte = item => item?.posterUrl || item?.capa || item?.logo || item?.image || "";
     const slides = [];
-    const filme = channels
-      .filter(item => item.contentType === "movie" && !isAdultChannel(item))
-      .sort((a, b) => ano(b) - ano(a))[0];
-    if (filme) slides.push({
-      tag: "🎬 FILME MAIS NOVO" + (ano(filme) ? " • " + ano(filme) : ""),
+    // Testa vários títulos reais da lista importada, em vez de repetir
+    // somente o filme mais recente. Prioriza itens com capa válida para que
+    // cada banner seja visível e abra o próprio filme selecionado.
+    const filmesDestaque = channels
+      .filter(item => item.contentType === "movie" && !isAdultChannel(item) &&
+        (item.name || item.title) && /^https?:\\/\\//i.test(arte(item)))
+      .sort((a, b) => ano(b) - ano(a) ||
+        String(a.name || a.title).localeCompare(String(b.name || b.title), "pt-BR"))
+      .filter((item, index, array) =>
+        array.findIndex(other => normalizeHomeTitle(other.name || other.title) ===
+          normalizeHomeTitle(item.name || item.title)) === index)
+      .slice(0, 4);
+    filmesDestaque.forEach((filme, index) => slides.push({
+      tag: "🎬 FILME DA SUA LISTA" + (ano(filme) ? " • " + ano(filme) : "") +
+        " • " + (index + 1) + "/" + filmesDestaque.length,
       title: filme.name || filme.title || "Filme em destaque",
-      desc: "Ativo na sua lista. Toque em assistir para começar agora.",
+      desc: "Filme encontrado na sua lista. Toque em assistir para testar a abertura.",
       view: "library-movies", art: arte(filme), channel: filme
-    });
+    }));
     const serie = buildImportedSeriesGroups(
       channels.filter(item => item.contentType === "series" && !isAdultChannel(item))
     ).find(group => group.episodes?.length);

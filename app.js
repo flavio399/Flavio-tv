@@ -4293,11 +4293,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       // Isso impede que a renderização continue incluindo todas as listas ativas.
       [...els.listFilter.options].forEach(option => { option.selected = selectedIds.includes(String(option.value)); });
       const confirmedM3UIds = selectedIds.filter(id => id !== "__saimo__");
-      if (selectedIds.length) {
-        activeListIds = new Set(confirmedM3UIds);
-        lists.forEach(list => { list.active = activeListIds.has(String(list.id)); });
-        save();
-      }
+      // A seleção confirmada em "Escolher listas" passa a ser a seleção ativa
+      // desta área e fica salva para a próxima abertura do aplicativo.
+      activeListIds = new Set(confirmedM3UIds);
+      lists.forEach(list => { list.active = activeListIds.has(String(list.id)); });
+      save();
       try {
         localStorage.setItem(listFilterStorageKey(), JSON.stringify(selectedIds));
         localStorage.setItem("flavio-tv-selected-list-filter-last", JSON.stringify({ section: channelMode, ids: selectedIds, savedAt: Date.now() }));
@@ -5623,93 +5623,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         console.warn("FLÁVIO TV: não foi possível verificar atualizações", error);
       }
     });
-  }
-  // Confirma as listas de TV ao Vivo a cada abertura completa do aplicativo.
-  function confirmLiveListsOnEntry() {
-    const liveLists = lists.filter(list => !list.adult && !["movie", "series"].includes(String(list.contentType || "live")));
-    if (!liveLists.length) return;
-
-    const dialog = document.createElement("dialog");
-    dialog.className = "live-entry-confirm-dialog";
-    dialog.setAttribute("aria-labelledby", "live-entry-confirm-title");
-    const form = document.createElement("form");
-    form.method = "dialog";
-    const heading = document.createElement("div");
-    heading.className = "live-entry-confirm-heading";
-    const title = document.createElement("h2");
-    title.id = "live-entry-confirm-title";
-    title.textContent = "Confirmar listas ao vivo";
-    const intro = document.createElement("p");
-    intro.textContent = "Confira quais listas de TV ao Vivo deseja carregar nesta entrada do FLÁVIO TV.";
-    heading.append(title, intro);
-
-    const hasActiveLiveList = liveLists.some(list => activeListIds.has(String(list.id)));
-    const listHost = document.createElement("div");
-    listHost.className = "live-entry-confirm-list";
-    const summary = document.createElement("p");
-    summary.className = "live-entry-confirm-summary";
-    const checks = [];
-    liveLists.forEach((list, index) => {
-      const label = document.createElement("label");
-      label.className = "live-entry-confirm-item";
-      const checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.value = String(list.id);
-      checkbox.checked = activeListIds.has(String(list.id)) || (!hasActiveLiveList && index === 0);
-      const name = document.createElement("span");
-      name.textContent = list.name || "Lista sem nome";
-      const count = document.createElement("small");
-      count.textContent = Number(list.count || 0).toLocaleString("pt-BR") + " canais";
-      const details = document.createElement("span");
-      details.className = "live-entry-confirm-details";
-      details.append(name, count);
-      label.append(checkbox, details);
-      listHost.append(label);
-      checks.push(checkbox);
-      checkbox.addEventListener("change", updateSummary);
-    });
-    function updateSummary() {
-      const selected = checks.filter(input => input.checked).length;
-      summary.textContent = selected + " de " + liveLists.length + " listas selecionadas";
-    }
-    updateSummary();
-
-    const error = document.createElement("p");
-    error.className = "live-entry-confirm-error";
-    error.setAttribute("role", "alert");
-    const actions = document.createElement("div");
-    actions.className = "live-entry-confirm-actions";
-    const confirmButton = document.createElement("button");
-    confirmButton.type = "submit";
-    confirmButton.className = "button button-primary";
-    confirmButton.textContent = "Confirmar e iniciar";
-    confirmButton.addEventListener("click", event => {
-      event.preventDefault();
-      const selectedIds = checks.filter(input => input.checked).map(input => input.value);
-      if (!selectedIds.length) {
-        error.textContent = "Marque pelo menos uma lista ao vivo para continuar.";
-        return;
-      }
-      const liveIds = new Set(liveLists.map(list => String(list.id)));
-      activeListIds = new Set([...activeListIds].filter(id => !liveIds.has(id)));
-      selectedIds.forEach(id => activeListIds.add(id));
-      save();
-      dialog.close("confirmed");
-      dialog.remove();
-      render();
-    });
-    actions.append(confirmButton);
-    form.append(heading, listHost, summary, error, actions);
-    dialog.append(form);
-    document.body.append(dialog);
-    dialog.addEventListener("cancel", event => event.preventDefault());
-    dialog.showModal();
-    confirmButton.focus();
-  }
-
-  // Ao iniciar uma nova carga do aplicativo, sempre abrir na página Início.
+  }  // Ao iniciar uma nova carga do aplicativo, sempre abrir na página Início.
   setView("home");
   render();
-  confirmLiveListsOnEntry();
   enrichMissingChannelLogos();
 })();

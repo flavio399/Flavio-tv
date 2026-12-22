@@ -5889,3 +5889,9 @@ button:focus-visible{outline:3px solid #fff!important;outline-offset:3px!importa
 
 /* Minha Lista personalizada: ação compacta nos cartões de conteúdo. */
 .channel-card-actions .my-list-toggle{font-size:11px;padding:6px 8px;white-space:nowrap;min-height:32px}.channel-card-actions .my-list-toggle.active{border-color:#2787f5;color:#9dccff;background:#12345a}
+
+#shared-playlists-admin{margin:24px 0;padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+#shared-playlists-admin input{width:100%;margin:6px 0 14px;padding:12px;border:1px solid var(--line);border-radius:9px;background:#07111f;color:var(--text)}
+#shared-playlists-admin label{display:block;font-weight:700;font-size:13px}
+#shared-playlists-login{margin-top:8px}
+#shared-playlists-status[data-state="error"]{color:#ff9a9a}

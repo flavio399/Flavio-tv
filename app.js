@@ -1535,18 +1535,31 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (linkedIds.some(id => selectedM3UIds.includes(id))) return true;
       return (channel.sources || []).some(source => selectedLists.some(list => source.listName && source.listName === list.name));
     };
-    const radioPattern = /radio|rádio|\bfm\b|\bam\b/i;
-    const eventPattern = /evento|eventos|esporte|esportes|sport|sports|\bppv\b|pay.?per.?view|futebol/i;
+    // Identificação conservadora de rádios usando nome, categoria e metadados disponíveis.
+    const normalizeRadioText = value => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR");
+    const radioPattern = /(?:\\bradios?\\b|\\bfm\\b|\\bam\\s*(?:\\d{2,4}(?:[.,]\\d)?|\\b)|\\bwebradio\\b|\\bweb radio\\b|\\bradio online\\b|\\bradio ao vivo\\b)/i;
+    const isRadioChannel = channel => {
+      if (!channel || channel.contentType === "movie" || channel.contentType === "series") return false;
+      const metadata = [
+        channel.name, channel.title, channel.group, channel.category,
+        channel.tvgName, channel.tvgGroup, channel.type, channel.mediaType,
+        ...(Array.isArray(channel.tags) ? channel.tags : [])
+      ].map(normalizeRadioText).join(" ");
+      return radioPattern.test(metadata);
+    };
+    const eventPattern = /evento|eventos|esporte|esportes|sport|sports|\\bppv\\b|pay.?per.?view|futebol/i;
     const languageFilter = $("language-filter")?.value || "";
     let visible = channels.filter(c => {
       if (adultUnlocked ? !isAdultChannel(c) : isAdultChannel(c)) return false;
       const searchable = (c.name || "") + " " + (c.group || "");
-      const isLive = !c.contentType || c.contentType === "live";
+      const isRadio = isRadioChannel(c);
+      const isLive = (!c.contentType || c.contentType === "live") && !isRadio;
       const typeMatch = channelMode === "movie" ? c.contentType === "movie"
         : channelMode === "series" ? c.contentType === "series"
-        : channelMode === "live" || channelMode === "radio" || channelMode === "events" ? isLive : true;
-      const modeMatch = channelMode === "radio" ? radioPattern.test(searchable)
-        : channelMode === "events" ? eventPattern.test(searchable) : true;
+        : channelMode === "radio" ? isRadio
+        : channelMode === "live" ? isLive
+        : channelMode === "events" ? isLive : true;
+      const modeMatch = channelMode === "events" ? eventPattern.test(searchable) : true;
       return typeMatch && modeMatch && (!languageFilter || c.language === languageFilter) &&
         (!term || c.name.toLocaleLowerCase("pt-BR").includes(term)) &&
         (!favoriteOnly || favorites.has(c.id)) && (!category || c.group === category) &&
@@ -1620,7 +1633,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
     // Ordena em conjunto os catálogos importados e SAIMO; itens sem ano ficam no final.
     if (catalogSort === "newest" && (channelMode === "movie" || channelMode === "series")) displayItems.sort(newestFirst);
-    els.count.textContent=channelMode==="series"?displayItems.length+" séries":channelMode==="movie"?displayItems.length+" filmes":visible.length+" canais";
+    els.count.textContent=channelMode==="series"?displayItems.length+" séries":channelMode==="movie"?displayItems.length+" filmes":channelMode==="radio"?visible.length+" rádios":visible.length+" canais";
     const sectionTitle=$("channel-section-title");
     if(sectionTitle)sectionTitle.textContent=channelMode==="radio"?"Estações de rádio":channelMode==="events"?"Eventos e esportes":channelMode==="movie"?"Filmes":channelMode==="series"?"Séries":favoriteOnly?"Meus Favoritos":"Canais";
     const renderToken = ++channelRenderToken;

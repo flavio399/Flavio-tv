@@ -3832,8 +3832,29 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       radioFallback.textContent = "📻";
       playerWrap.append(radioFallback);
     }
-    const isRadioWithoutLogo = channelMode === "radio" && !(channel.logo || channel.posterUrl);
-    if (radioFallback) radioFallback.hidden = !isRadioWithoutLogo;
+    const isRadioPlayback = channelMode === "radio";
+    if (radioFallback) {
+      radioFallback.replaceChildren();
+      radioFallback.hidden = !isRadioPlayback;
+      if (isRadioPlayback && (channel.logo || channel.posterUrl)) {
+        const logo = document.createElement("img");
+        logo.className = "radio-player-logo";
+        logo.alt = "Logo de " + (channel.name || "rádio");
+        logo.src = channel.logo || channel.posterUrl;
+        logo.onerror = () => {
+          logo.remove();
+          radioFallback.textContent = "📻";
+          radioFallback.classList.add("is-fallback");
+        };
+        radioFallback.classList.remove("is-fallback");
+        radioFallback.append(logo);
+      } else if (isRadioPlayback) {
+        radioFallback.textContent = "📻";
+        radioFallback.classList.add("is-fallback");
+      } else {
+        radioFallback.classList.remove("is-fallback");
+      }
+    }
     showPlayerLoading(channel.contentType === "movie" || channelMode === "movie" ? "Carregando filme..."
       : channel.contentType === "series" || channelMode === "series" ? "Carregando série..."
       : "Carregando canal...");

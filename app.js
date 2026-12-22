@@ -1969,10 +1969,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     };
     const chaveFilmeUnico = channel => normalizeHomeTitle(
       String(channel.name || channel.title || channel.nome || "")
-        .replace(/\\[[^\\]]*\\]/g, " ")
-        .replace(/\\((?:19|20)\\d{2}\\)/g, " ")
-        .replace(/\\b(19|20)\\d{2}\\b/g, " ")
-        .replace(/\\b(4k|uhd|fhd|hd|sd|h264|h265|hevc|dublado|legendado|dual audio|lançamento|lancamento)\\b/gi, " ")
+        .replace(/\[[^\]]*\]/g, " ")
+        .replace(/\((?:19|20)\d{2}\)/g, " ")
+        .replace(/\b(19|20)\d{2}\b/g, " ")
+        .replace(/\b(4k|uhd|fhd|hd|sd|h264|h265|hevc|dublado|legendado|dual audio|lançamento|lancamento)\b/gi, " ")
     );
     const titulosVistos = new Set();
     const capasVistas = new Set();

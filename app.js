@@ -552,6 +552,7 @@
         render();
         if (publicPlaylistStatus) publicPlaylistStatus.textContent = (existingPublicList ? "Atualização concluída: " : "Importação concluída: ") + parsed.length + " canais processados de " + source.name + ". Os canais podem ficar indisponíveis conforme a emissora.";
         button.textContent = "✓ " + (existingPublicList ? "Atualizada" : "Adicionada") + " (" + parsed.length + ")";
+        button.disabled = false;
       } catch (error) {
         if (publicPlaylistStatus) publicPlaylistStatus.textContent = "Não foi possível importar " + source.name + ": " + (error.message || "erro de conexão");
         button.disabled = false;

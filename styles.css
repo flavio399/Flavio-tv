@@ -1375,7 +1375,6 @@ body.library-view-active #live-view .player-section .channel-navigation,
 body.library-view-active #live-view .player-section .player-actions,
 body.library-view-active #live-view .player-section #player-message,
 body.library-view-active #live-view .player-section #live-dashboard,
-body.library-view-active #live-view .channels-section .public-playlists-panel,
 body.library-view-active #live-view .channels-section #adult-mode,
 body.library-view-active #live-view .channels-section #verify-channels,
 body.library-view-active #live-view .channels-section #cancel-verify-channels,
@@ -1405,8 +1404,7 @@ body.library-view-active #live-view .channels-section .toolbar{margin:12px 0 16p
 #live-view.watch-layout{display:flex!important;flex-direction:column!important;gap:18px!important;align-items:stretch!important}
 #live-view.watch-layout .channels-section{order:1!important;width:100%!important;min-width:0!important}
 #live-view.watch-layout .player-section{order:2!important;width:100%!important;min-width:0!important}
-#live-view.watch-layout .live-dashboard,
-#live-view.watch-layout .public-playlists-panel{display:none!important}
+#live-view.watch-layout .live-dashboard{display:none!important}
 #live-view.watch-layout .channels-section .section-heading{margin-top:0!important}
 @media(max-width:900px){#live-view.watch-layout{gap:16px!important}}
 
@@ -1414,8 +1412,7 @@ body.library-view-active #live-view .channels-section .toolbar{margin:12px 0 16p
 body.library-view-active #live-view.watch-layout{display:flex!important;flex-direction:column!important;gap:18px!important;align-items:stretch!important}
 body.library-view-active #live-view.watch-layout .channels-section{order:1!important;width:100%!important;min-width:0!important}
 body.library-view-active #live-view.watch-layout .player-section{order:2!important;width:100%!important;min-width:0!important}
-body.library-view-active #live-view.watch-layout .live-dashboard,
-body.library-view-active #live-view.watch-layout .public-playlists-panel{display:none!important}
+body.library-view-active #live-view.watch-layout .live-dashboard{display:none!important}
 
 /* Ao Vivo: abrir primeiro em Sua programação e deixar a reprodução abaixo */
 #live-view.watch-layout:not([hidden]){display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:22px!important}
@@ -3384,7 +3381,6 @@ body.library-view-active #live-view .player-section>.channel-navigation,
 body.library-view-active #live-view .player-section>.player-actions,
 body.library-view-active #live-view .player-section>#player-message,
 body.library-view-active #live-view .player-section>.live-dashboard{display:none!important;}
-body.library-view-active #live-view .channels-section>.public-playlists-panel,
 body.library-view-active #live-view .channels-section>.category-actions,
 body.library-view-active #live-view .channels-section>#export-m3u-status,
 body.library-view-active #live-view .channels-section>#quarantine-panel{display:none!important;}

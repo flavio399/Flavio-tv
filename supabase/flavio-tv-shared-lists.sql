@@ -1,6 +1,6 @@
 -- FLÁVIO TV — listas centralizadas
 -- Execute no Supabase SQL Editor do projeto xoozoafuwfymchvfdoms.
--- Antes de executar, substitua SEU_EMAIL_ADMIN pelo e-mail que será usado no FLÁVIO TV.
+-- Antes de executar, substitua flaviolcm3@gmail.com pelo e-mail que será usado no FLÁVIO TV.
 
 create table if not exists public.flavio_tv_admins (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -60,7 +60,7 @@ using (user_id = (select auth.uid()));
 insert into public.flavio_tv_admins (user_id)
 select id
 from auth.users
-where lower(email) = lower('SEU_EMAIL_ADMIN')
+where lower(email) = lower('flaviolcm3@gmail.com')
 on conflict (user_id) do nothing;
 
 grant select on public.flavio_tv_shared_lists to anon, authenticated;

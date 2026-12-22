@@ -15,7 +15,20 @@
   const status = $("shared-playlists-status");
   const auth = $("shared-playlists-auth");
   const editor = $("shared-playlists-editor");
+  const resetPanel = $("shared-playlists-reset");
+  let recoveryAccessToken = null;
   if (!status || !auth || !editor) return;
+
+  // O Supabase redireciona o link de recuperação com access_token e type=recovery no fragmento.
+  const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  if (hashParams.get("type") === "recovery" && hashParams.get("access_token")) {
+    recoveryAccessToken = hashParams.get("access_token");
+    auth.hidden = true;
+    editor.hidden = true;
+    if (resetPanel) resetPanel.hidden = false;
+    message("Link de recuperação reconhecido. Defina sua nova senha abaixo.");
+  }
+
 
   function message(text, error = false) {
     status.textContent = text;
@@ -94,6 +107,31 @@
     }, token);
     message("As três listas foram salvas no Supabase. O painel já pode consultá-las em outros dispositivos.");
   }
+  $("shared-playlists-update-password")?.addEventListener("click", async () => {
+    const password = $("shared-playlists-new-password")?.value || "";
+    const confirmation = $("shared-playlists-confirm-password")?.value || "";
+    if (!recoveryAccessToken) { message("O link de recuperação não está mais disponível. Solicite um novo e-mail.", true); return; }
+    if (password.length < 8) { message("A nova senha deve ter pelo menos 8 caracteres.", true); return; }
+    if (password !== confirmation) { message("As senhas não conferem. Digite novamente.", true); return; }
+    const button = $("shared-playlists-update-password");
+    button.disabled = true;
+    message("Atualizando sua senha...");
+    try {
+      await request("/auth/v1/user", { method: "PUT", body: JSON.stringify({ password }) }, recoveryAccessToken);
+      recoveryAccessToken = null;
+      sessionStorage.removeItem(SESSION_KEY);
+      session = null;
+      if (resetPanel) resetPanel.hidden = true;
+      auth.hidden = false;
+      editor.hidden = true;
+      history.replaceState(null, document.title, window.location.pathname + window.location.search);
+      $("shared-playlists-password").value = password;
+      message("Senha atualizada com sucesso. Agora clique em Entrar como administrador.");
+    } catch (error) {
+      message(error.message || "Não foi possível atualizar a senha. Solicite um novo link.", true);
+    } finally { button.disabled = false; }
+  });
+
   $("shared-playlists-login").addEventListener("click", async () => {
     message("Verificando a conta...");
     try { await login(); } catch (error) { message(error.message, true); }

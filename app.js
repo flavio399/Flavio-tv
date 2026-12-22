@@ -2245,7 +2245,52 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       desc: (aoVivo.group || "Canal ao vivo") + " • ativo na sua lista.",
       view: "live", art: arte(aoVivo), channel: aoVivo
     });
-    if (slides.length) homeShowcaseSlides = slides;
+    // Evita banners repetidos por título ou pela mesma arte, inclusive entre categorias.
+    const chaveTituloBanner = valor => String(valor || "")
+      .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+      .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const chaveArteBanner = valor => {
+      try {
+        const url = new URL(String(valor || ""));
+        return (url.origin + url.pathname).toLowerCase().replace(/\\/$/, "");
+      } catch { return ""; }
+    };
+    const slideFilmeAtual = slides.find(slide => slide.tag?.startsWith("🎬"));
+    const outrosSlides = slides.filter(slide => slide !== slideFilmeAtual);
+    const titulosUsados = new Set(outrosSlides.map(slide => chaveTituloBanner(slide.title)).filter(Boolean));
+    const artesUsadas = new Set(outrosSlides.map(slide => chaveArteBanner(slide.art)).filter(Boolean));
+    const filmesOrdenados = channels
+      .filter(item => item.contentType === "movie" && !isAdultChannel(item))
+      .sort((a, b) => ano(b) - ano(a));
+    const filmeSemRepeticao = filmesOrdenados.find(item => {
+      const titulo = chaveTituloBanner(item.name || item.title);
+      const imagem = chaveArteBanner(arte(item));
+      return titulo && !titulosUsados.has(titulo) && (!imagem || !artesUsadas.has(imagem));
+    });
+    const filmeIndex = slides.findIndex(slide => slide === slideFilmeAtual);
+    if (filmeIndex >= 0) {
+      if (filmeSemRepeticao) {
+        slides[filmeIndex] = {
+          tag: "🎬 FILME MAIS NOVO" + (ano(filmeSemRepeticao) ? " • " + ano(filmeSemRepeticao) : ""),
+          title: filmeSemRepeticao.name || filmeSemRepeticao.title || "Filme em destaque",
+          desc: "Ativo na sua lista. Toque em assistir para começar agora.",
+          view: "library-movies", art: arte(filmeSemRepeticao), channel: filmeSemRepeticao
+        };
+      } else {
+        slides.splice(filmeIndex, 1);
+      }
+    }
+    const titulosFinais = new Set();
+    const artesFinais = new Set();
+    const slidesSemRepeticao = slides.filter(slide => {
+      const titulo = chaveTituloBanner(slide.title);
+      const imagem = chaveArteBanner(slide.art);
+      if ((titulo && titulosFinais.has(titulo)) || (imagem && artesFinais.has(imagem))) return false;
+      if (titulo) titulosFinais.add(titulo);
+      if (imagem) artesFinais.add(imagem);
+      return true;
+    });
+    if (slidesSemRepeticao.length) homeShowcaseSlides = slidesSemRepeticao;
   }
   function showHomeShowcaseSlide(index) {
     refreshActiveBanners();

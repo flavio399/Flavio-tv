@@ -28,7 +28,9 @@
       <img src="./logo-flavio-tv.svg" alt="FLÁVIO TV" class="splash-logo">
       <p class="splash-tagline">Sua diversão começa aqui</p>
     </div>
+    <button id="splash-audio-play" class="splash-audio-play" type="button">▶ Ouvir assinatura (5s)</button>
     <button id="splash-skip" class="splash-skip" type="button">Entrar no FLÁVIO TV</button>
+    <audio id="splash-audio" preload="auto" src="./FLAVIO-TV-assinatura-5-segundos.wav"></audio>
   </div>
   <script>
     (() => {
@@ -111,12 +113,35 @@
 
       document.addEventListener("visibilitychange", onVisibilityChange);
       document.getElementById("splash-skip")?.addEventListener("click", close);
+      const splashAudio = document.getElementById("splash-audio");
+      const splashAudioButton = document.getElementById("splash-audio-play");
+      splashAudioButton?.addEventListener("click", async () => {
+        if (!splashAudio) return;
+        try {
+          window.clearTimeout(autoCloseTimer);
+          splashAudio.currentTime = 0;
+          await splashAudio.play();
+          splashAudioButton.textContent = "♪ Tocando assinatura...";
+          autoCloseTimer = window.setTimeout(() => {
+            splashAudio.pause();
+            splashAudio.currentTime = 0;
+            close();
+          }, 5300);
+          splashAudio.addEventListener("ended", () => {
+            if (closed) return;
+            splashAudioButton.textContent = "▶ Ouvir novamente";
+          }, { once: true });
+        } catch (error) {
+          splashAudioButton.textContent = "Áudio indisponível";
+          console.warn("[FLÁVIO TV] Não foi possível reproduzir a assinatura sonora:", error);
+        }
+      });
       window.addEventListener("pageshow", event => {
         if (event.persisted) close();
       }, { once: true });
 
       // Vinheta de 5 s: a abertura acompanha o áudio até a batida final.
-      let autoCloseTimer = window.setTimeout(close, 2800);
+      let autoCloseTimer = window.setTimeout(close, 5400);
     })();
   </script>  <header class="topbar">
     <a class="brand" href="#" aria-label="FLÁVIO TV início"><span class="brand-mark">▶</span><span>FLÁVIO <b>TV</b></span></a>

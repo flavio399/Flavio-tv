@@ -445,6 +445,14 @@
       <section class="sync-panel" id="shared-playlists-admin">
         <div class="section-heading"><div><p class="eyebrow">CATÁLOGO CENTRAL</p><h2>Listas oficiais do FLÁVIO TV</h2></div><span class="count">Supabase</span></div>
         <p class="muted small">Cadastre um endereço para cada categoria. O painel exige autenticação e somente a conta autorizada pode alterar os links.</p>
+        <div id="shared-playlists-reset" hidden>
+          <p class="muted small">Você abriu um link de recuperação. Defina uma nova senha para sua conta administradora.</p>
+          <label for="shared-playlists-new-password">Nova senha</label>
+          <input id="shared-playlists-new-password" type="password" autocomplete="new-password" minlength="8" placeholder="Mínimo de 8 caracteres">
+          <label for="shared-playlists-confirm-password">Confirmar nova senha</label>
+          <input id="shared-playlists-confirm-password" type="password" autocomplete="new-password" minlength="8" placeholder="Digite novamente a nova senha">
+          <button id="shared-playlists-update-password" class="button button-primary" type="button">Salvar nova senha</button>
+        </div>
         <div id="shared-playlists-auth">
           <label for="shared-playlists-email">E-mail do administrador</label>
           <input id="shared-playlists-email" type="email" autocomplete="username" placeholder="E-mail cadastrado no Supabase">

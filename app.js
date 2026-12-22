@@ -5709,7 +5709,53 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         console.warn("FLÁVIO TV: não foi possível verificar atualizações", error);
       }
     });
-  }  // Ao iniciar uma nova carga do aplicativo, sempre abrir na página Início.
+  }  // Carrega as três listas oficiais do Supabase em cada dispositivo.
+  async function loadCentralizedPlaylists() {
+    const endpoint = "https://xoozoafuwfymchvfdoms.supabase.co/rest/v1/flavio_tv_shared_lists?select=category,title,playlist_url,enabled&enabled=eq.true";
+    const publicKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhvb3pvYWZ1d2Z5bWNodmZkb21zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1OTkyNTUsImV4cCI6MjExMjE3NTI1NX0.Dq-WwCEiGZvoTXicErLHhgZRqLxFhGljf40dThZObDg";
+    try {
+      const response = await fetch(endpoint, {headers:{apikey:publicKey,Authorization:"Bearer "+publicKey},cache:"no-store"});
+      if (!response.ok) throw new Error("Supabase respondeu HTTP " + response.status);
+      const rows = await response.json();
+      const config = {live:{id:"flavio-shared-live",type:"live"},movies:{id:"flavio-shared-movies",type:"movie"},series:{id:"flavio-shared-series",type:"series"}};
+      let changed = false;
+      for (const row of rows) {
+        const item = config[row.category];
+        if (!item || !row.playlist_url) continue;
+        const id = item.id;
+        const existing = lists.find(list => String(list.id) === id);
+        const url = String(row.playlist_url).trim();
+        if (existing?.source === url && existing.count > 0) continue;
+        const body = await fetchText(url, 60000);
+        let parsed = await parseM3UInChunks(body, id, row.title || row.category);
+        if (!parsed.length) throw new Error("A lista " + row.title + " não contém entradas M3U reconhecíveis.");
+        parsed = parsed.map(channel => ({...channel,contentType:item.type,listId:id,listIds:[id],sources:(channel.sources||[{url:channel.url,listId:id,listName:row.title}]).map(source=>({...source,listId:id,listName:row.title}))}));
+        channels = window.FlavioLists.removeListSources(channels, id);
+        mergeChannels(parsed);
+        if (existing) {
+          existing.name = row.title;
+          existing.source = url;
+          existing.count = parsed.length;
+          existing.updatedAt = new Date().toISOString();
+          existing.publicSource = true;
+        } else {
+          lists.push({id,name:row.title,source:url,count:parsed.length,format:"m3u",publicSource:true,active:true});
+        }
+        activeListIds.add(id);
+        changed = true;
+      }
+      if (changed) {
+        await save();
+        render({deferSecondary:true});
+        console.info("[FLÁVIO TV] Listas centralizadas atualizadas.");
+      }
+    } catch (error) {
+      console.warn("[FLÁVIO TV] Não foi possível atualizar as listas centralizadas:", error);
+    }
+  }
+  window.setTimeout(loadCentralizedPlaylists, 900);
+
+  // Ao iniciar uma nova carga do aplicativo, sempre abrir na página Início.
   setView("home");
   render();
   enrichMissingChannelLogos();

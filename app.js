@@ -1676,19 +1676,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         .map(item => item.channel);
     }
     navigationChannels = visible;
-    const showSaimo = !selectedListIds.length || saimoSelected;
+    const showSaimo = channelMode === "my-list" || !selectedListIds.length || saimoSelected;
     const remoteItems = !showSaimo ? [] : channelMode === "movie" ? saimoMovieItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : channelMode === "series" ? saimoSeriesItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : [];
     const chaveCatalogo = channelMode + ":" + channels.length + ":" + saimoSeriesItems.length + ":" + saimoMovieItems.length;
     let displayItems;
     if (channelMode === "my-list") {
-      const importedMovies = channels.filter(c => c.contentType === "movie" && myListChannelIds.has(String(c.id)));
       const importedSeries = buildImportedSeriesGroups(channels.filter(c => c.contentType === "series"))
         .filter(series => myListContentKeys.has(importedSeriesKey(series)));
       const selectedSaimoMovies = saimoMovieItems.filter(item => myListContentKeys.has(saimoContentKey("movie",item)));
       const selectedSaimoSeries = saimoSeriesItems.filter(item => myListContentKeys.has(saimoContentKey("series",item)));
       displayItems = [
         ...visible,
-        ...importedMovies,
         ...importedSeries.map(item => ({myListType:"imported-series",item})),
         ...selectedSaimoMovies.map(item => ({myListType:"saimo-movie",item})),
         ...selectedSaimoSeries.map(item => ({myListType:"saimo-series",item}))
@@ -1702,12 +1700,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
     // Ordena em conjunto os catálogos importados e SAIMO; itens sem ano ficam no final.
     if (catalogSort === "newest" && (channelMode === "movie" || channelMode === "series")) displayItems.sort(newestFirst);
-    els.count.textContent=channelMode==="series"?displayItems.length+" séries":channelMode==="movie"?displayItems.length+" filmes":channelMode==="radio"?visible.length+" rádios":visible.length+" canais";
+    els.count.textContent=channelMode==="my-list"?displayItems.length+" itens":channelMode==="series"?displayItems.length+" séries":channelMode==="movie"?displayItems.length+" filmes":channelMode==="radio"?visible.length+" rádios":visible.length+" canais";
     const sectionTitle=$("channel-section-title");
-    if(sectionTitle)sectionTitle.textContent=channelMode==="radio"?"Estações de rádio":channelMode==="events"?"Eventos e esportes":channelMode==="movie"?"Filmes":channelMode==="series"?"Séries":favoriteOnly?"Meus Favoritos":"Canais";
+    if(sectionTitle)sectionTitle.textContent=channelMode==="my-list"?"Minha Lista":channelMode==="radio"?"Estações de rádio":channelMode==="events"?"Eventos e esportes":channelMode==="movie"?"Filmes":channelMode==="series"?"Séries":favoriteOnly?"Meus Favoritos":"Canais";
     const renderToken = ++channelRenderToken;
     els.channels.replaceChildren();updatePlayerWelcome(visible);
-    if(!displayItems.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent=channels.length?(channelMode==="series"?"Nenhuma série com episódios T01E01 foi encontrada nesta lista.":"Nenhum canal corresponde aos filtros."):"Adicione uma lista M3U para carregar seus canais.";els.channels.append(empty);}
+    if(!displayItems.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent=channelMode==="my-list"?"Sua Minha Lista está vazia. Adicione canais, filmes ou séries pelos cartões das respectivas abas.":channels.length?(channelMode==="series"?"Nenhuma série com episódios T01E01 foi encontrada nesta lista.":"Nenhum canal corresponde aos filtros."):"Adicione uma lista M3U para carregar seus canais.";els.channels.append(empty);}
     else {
       // Modo automático: adapta o tamanho dos lotes aos recursos informados pelo navegador.
       // Valores ausentes não impedem o funcionamento; nesse caso usa um lote equilibrado.

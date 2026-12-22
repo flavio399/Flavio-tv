@@ -2217,7 +2217,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       tag: "🍿 SÉRIE ATIVA NA SUA LISTA",
       title: serie.title || serie.name || "Série em destaque",
       desc: serie.seasons?.length ? serie.seasons.length + " temporada(s) disponível(is) para maratonar." : "Episódios disponíveis para maratonar.",
-      view: "library-series", art: arte(serie), channel: serie.episodes[0].channel
+      view: "library-series", art: arte(serie), channel: serie.episodes[0].channel, series: serie
     });
     else {
       const serieAtiva = channels.find(item => item.contentType === "series" && !isAdultChannel(item));
@@ -2344,7 +2344,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (channel && destination === "library-movies") {
       openImportedMoviePreview(channel);
     } else if (channel && destination === "library-series") {
-      openHomePosterItem(channel, "series");
+      const series = homeShowcaseSlides[homeShowcaseIndex]?.series;
+      if (series?.episodes?.length) openImportedSeriesDetails(series);
+      else openHomePosterItem(channel, "series");
     } else if (channel) {
       setView(destination);
       requestPlayerFullscreenFromGesture();

@@ -5643,6 +5643,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     intro.textContent = "Confira quais listas de TV ao Vivo deseja carregar nesta entrada do FLÁVIO TV.";
     heading.append(title, intro);
 
+    const hasActiveLiveList = liveLists.some(list => activeListIds.has(String(list.id)));
     const listHost = document.createElement("div");
     listHost.className = "live-entry-confirm-list";
     const summary = document.createElement("p");
@@ -5654,7 +5655,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const checkbox = document.createElement("input");
       checkbox.type = "checkbox";
       checkbox.value = String(list.id);
-      checkbox.checked = activeListIds.has(String(list.id)) || (!activeListIds.size && index === 0);
+      checkbox.checked = activeListIds.has(String(list.id)) || (!hasActiveLiveList && index === 0);
       const name = document.createElement("span");
       name.textContent = list.name || "Lista sem nome";
       const count = document.createElement("small");

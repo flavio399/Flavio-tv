@@ -5842,3 +5842,20 @@ button:focus-visible{outline:3px solid #fff!important;outline-offset:3px!importa
   #flavio-splash .splash-audio-play{left:12px;bottom:14px;padding:9px 12px;font-size:11px}
   #flavio-splash .splash-skip{right:12px;bottom:14px;padding:9px 12px;font-size:11px}
 }
+
+/* Confirmação das listas de TV ao Vivo em toda abertura do aplicativo. */
+.live-entry-confirm-dialog{width:min(540px,calc(100% - 28px));max-height:min(82vh,760px);padding:0;border:1px solid #31506f;border-radius:20px;background:#0d1b2c;color:#f4f7fb;box-shadow:0 28px 90px #000c}
+.live-entry-confirm-dialog::backdrop{background:#020711d9;backdrop-filter:blur(5px)}
+.live-entry-confirm-dialog form{display:grid;gap:14px;padding:24px}
+.live-entry-confirm-heading h2{margin:0 0 6px;font-size:22px}
+.live-entry-confirm-heading p{margin:0;color:#a9bad0;font-size:13px}
+.live-entry-confirm-list{display:grid;gap:8px;max-height:42vh;overflow:auto;padding:2px}
+.live-entry-confirm-item{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #ffffff20;border-radius:12px;background:#14263b;cursor:pointer}
+.live-entry-confirm-item input{width:19px;height:19px;flex:none;accent-color:#2787f5}
+.live-entry-confirm-details{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
+.live-entry-confirm-details span{font-weight:750;overflow-wrap:anywhere}
+.live-entry-confirm-details small{color:#9aabc0;font-size:11px}
+.live-entry-confirm-summary{margin:0;color:#9fcaff;font-size:12px}
+.live-entry-confirm-error{margin:0;color:#ff9d9d;font-size:12px;min-height:0}
+.live-entry-confirm-actions{display:flex;justify-content:flex-end}
+.live-entry-confirm-actions .button{min-width:190px}

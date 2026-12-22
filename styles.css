@@ -5886,3 +5886,6 @@ button:focus-visible{outline:3px solid #fff!important;outline-offset:3px!importa
 #live-view .player-empty .radio-promo-world{animation-delay:8s}
 @keyframes radioPromoCrossfade{0%,44%{opacity:1}50%,94%{opacity:0}100%{opacity:1}}
 @media(prefers-reduced-motion:reduce){#live-view .player-empty .radio-promo-slide{animation:none;opacity:0}#live-view .player-empty .radio-promo-brazil{opacity:1}}
+
+/* Minha Lista personalizada: ação compacta nos cartões de conteúdo. */
+.channel-card-actions .my-list-toggle{font-size:11px;padding:6px 8px;white-space:nowrap;min-height:32px}.channel-card-actions .my-list-toggle.active{border-color:#2787f5;color:#9dccff;background:#12345a}

@@ -227,11 +227,18 @@
       }
       document.body.classList.add("mobile-app-player-landscape");
     } else if (mobileAppMode && mobileAppViewport.matches) {
-      // No celular, manter o player na seção de reprodução, acima do catálogo.
-      // Não mover para channelsSection nem ocultar enquanto a aba Ao Vivo estiver aberta.
-      if (playerWrap.parentElement !== playerActions.parentElement || playerWrap.previousElementSibling !== playerActions) {
+      // No celular, manter o player na seção de reprodução, logo após os controles.
+      if (playerWrap.parentElement !== playerSection || playerWrap.previousElementSibling !== playerActions) {
         playerActions.insertAdjacentElement("afterend", playerWrap);
       }
+      playerWrap.hidden = false;
+      playerWrap.style.setProperty("display","block","important");
+      playerWrap.style.setProperty("visibility","visible","important");
+      playerWrap.style.setProperty("width","100%","important");
+      playerWrap.style.setProperty("height","auto","important");
+      playerWrap.style.setProperty("min-height","220px","important");
+      playerWrap.style.setProperty("aspect-ratio","16 / 9","important");
+      playerWrap.style.setProperty("max-height","none","important");
     } else {
       if (playerWrap.parentElement !== playerActions.parentElement || playerWrap.previousElementSibling !== playerActions) playerActions.insertAdjacentElement("afterend", playerWrap);
     }

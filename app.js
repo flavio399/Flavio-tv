@@ -3932,15 +3932,17 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           const errorOverlay = $("player-error-overlay");
           if (errorOverlay) {
             errorOverlay.hidden = false;
-            $("player-error-retry")?.addEventListener("click", () => {
+            const retryButton = $("player-error-retry");
+            const homeButton = $("player-error-home");
+            if (retryButton) retryButton.onclick = () => {
               errorOverlay.hidden = true;
               playChannel(channel, 0, true, [], allowChannelFallback);
-            }, { once: true });
-            $("player-error-home")?.addEventListener("click", () => {
+            };
+            if (homeButton) homeButton.onclick = () => {
               errorOverlay.hidden = true;
               setView("home");
               window.scrollTo({ top: 0, behavior: "auto" });
-            }, { once: true });
+            };
           }
         
         }

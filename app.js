@@ -1136,35 +1136,20 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (!els.empty) return;
     const mode = channelMode === "movie" ? "movie" : channelMode === "series" ? "series" : channelMode === "radio" ? "radio" : "live";
     if (mode === "radio") {
-      const heading = document.createElement("strong");
-      heading.className = "player-welcome-title radio-welcome-title";
-      heading.textContent = "RÁDIOS";
-      const caption = document.createElement("p");
-      caption.className = "player-welcome-caption";
-      caption.textContent = "Escolha uma estação para ouvir";
-      const grid = document.createElement("div");
-      grid.className = "radio-welcome-grid";
-      const stations = (items || []).slice(0, 12);
-      stations.forEach((station, index) => {
-        const tile = document.createElement("div");
-        tile.className = "radio-welcome-tile";
-        const icon = document.createElement("span");
-        icon.className = "radio-welcome-icon";
-        icon.textContent = "📻";
-        const name = document.createElement("span");
-        name.className = "radio-welcome-name";
-        name.textContent = station.name || "Rádio";
-        tile.append(icon, name);
-        grid.append(tile);
-      });
-      if (!stations.length) {
-        const fallback = document.createElement("div");
-        fallback.className = "radio-welcome-empty";
-        fallback.textContent = "📻";
-        grid.append(fallback);
-      }
-      els.empty.replaceChildren(heading, caption, grid);
-      els.empty.setAttribute("aria-label", "Estações de rádio disponíveis");
+      const gallery = document.createElement("div");
+      gallery.className = "radio-promo-gallery";
+      gallery.setAttribute("aria-label", "Rádios do Brasil e do Mundo");
+      const brazil = document.createElement("img");
+      brazil.className = "radio-promo-slide radio-promo-brazil";
+      brazil.src = "assets/radios-brasil.svg";
+      brazil.alt = "Rádios do Brasil — estações AM, FM e Web";
+      const world = document.createElement("img");
+      world.className = "radio-promo-slide radio-promo-world";
+      world.src = "assets/radios-mundo.svg";
+      world.alt = "Rádios do Mundo — estações internacionais AM, FM e Web";
+      gallery.append(brazil, world);
+      els.empty.replaceChildren(gallery);
+      els.empty.setAttribute("aria-label", "Rádios do Brasil e do Mundo");
       return;
     }
     if (mode === "live") {

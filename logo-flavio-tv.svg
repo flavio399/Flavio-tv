@@ -10,6 +10,6 @@
  <path d="m94 82 76 48-76 48Z" fill="#fff"/>
 </g>
 <text x="260" y="158" font-family="Arial,Helvetica,sans-serif" font-size="112" font-weight="800" letter-spacing="2" fill="#f4f8ff">FLÁVIO</text>
-<text x="680" y="158" font-family="Arial,Helvetica,sans-serif" font-size="112" font-weight="900" fill="url(#orange)">TV</text>
+<text x="680" y="158" font-family="Arial,Helvetica,sans-serif" font-size="112" font-weight="900" fill="#ff3038">TV</text>
 <path d="M265 190H840" stroke="url(#blue)" stroke-width="7" stroke-linecap="round"/>
 </svg>

@@ -2241,15 +2241,29 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     // Testa vários títulos reais da lista importada, em vez de repetir
     // somente o filme mais recente. Prioriza itens com capa válida para que
     // cada banner seja visível e abra o próprio filme selecionado.
-    const filmesDestaque = channels
-      .filter(item => item.contentType === "movie" && !isAdultChannel(item) &&
-        (item.name || item.title) && /^https?:\\/\\//i.test(arte(item)))
-      .sort((a, b) => ano(b) - ano(a) ||
-        String(a.name || a.title).localeCompare(String(b.name || b.title), "pt-BR"))
-      .filter((item, index, array) =>
-        array.findIndex(other => normalizeHomeTitle(other.name || other.title) ===
-          normalizeHomeTitle(item.name || item.title)) === index)
-      .slice(0, 4);
+    const filmesDestaque = [];
+    const titulosVistos = new Set();
+    const capasVistas = new Set();
+    // Percorre o catálogo sem ordenar centenas de milhares de registros.
+    // Elimina títulos repetidos e também entradas diferentes que reutilizam a mesma capa.
+    for (const item of channels) {
+      if (item.contentType !== "movie" || isAdultChannel(item) ||
+          !(item.name || item.title) || !/^https?:\\/\\//i.test(arte(item))) continue;
+      const titulo = normalizeHomeTitle(item.name || item.title);
+      const capa = String(arte(item)).split("?")[0].replace(/\\/g, "/").toLowerCase();
+      if (!titulo || titulosVistos.has(titulo) || capasVistas.has(capa)) continue;
+      titulosVistos.add(titulo);
+      capasVistas.add(capa);
+      const candidate = item;
+      let position = filmesDestaque.findIndex(existing =>
+        ano(candidate) > ano(existing) ||
+        (ano(candidate) === ano(existing) &&
+          String(candidate.name || candidate.title).localeCompare(
+            String(existing.name || existing.title), "pt-BR") < 0));
+      if (position < 0) position = filmesDestaque.length;
+      filmesDestaque.splice(position, 0, candidate);
+      if (filmesDestaque.length > 4) filmesDestaque.pop();
+    }
     filmesDestaque.forEach((filme, index) => slides.push({
       tag: "🎬 FILME DA SUA LISTA" + (ano(filme) ? " • " + ano(filme) : "") +
         " • " + (index + 1) + "/" + filmesDestaque.length,
@@ -2296,10 +2310,19 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (tag) tag.textContent = slide.tag;
     if (title) title.textContent = slide.title;
     if (subtitle) subtitle.textContent = slide.desc;
-    document.querySelectorAll("[data-showcase-slide]").forEach((dot, i) => {
-      dot.hidden = i >= homeShowcaseSlides.length;
-      dot.classList.toggle("active", i === homeShowcaseIndex);
-    });
+    const dotsHost = document.querySelector(".showcase-dots");
+    if (dotsHost) {
+      dotsHost.replaceChildren();
+      homeShowcaseSlides.forEach((item, i) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.dataset.showcaseSlide = String(i);
+        dot.classList.toggle("active", i === homeShowcaseIndex);
+        dot.setAttribute("aria-label", "Abrir banner " + (i + 1) + ": " + (item.title || "Destaque"));
+        dot.addEventListener("click", () => mudarBannerManualmente(i));
+        dotsHost.append(dot);
+      });
+    }
     const banner = document.querySelector(".home-feature-banner");
     if (banner) {
       banner.dataset.showcaseView = slide.view;
@@ -2316,7 +2339,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       }
     }
   }
-  document.querySelectorAll("[data-showcase-slide]").forEach(dot => dot.addEventListener("click", () => mudarBannerManualmente(Number(dot.dataset.showcaseSlide))));
   $("showcase-prev")?.addEventListener("click", () => mudarBannerManualmente(homeShowcaseIndex - 1));
   $("showcase-next")?.addEventListener("click", () => mudarBannerManualmente(homeShowcaseIndex + 1));
   const homeBanner = document.querySelector(".home-feature-banner");

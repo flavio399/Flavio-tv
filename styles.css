@@ -5800,3 +5800,30 @@ button:focus-visible{outline:3px solid #fff!important;outline-offset:3px!importa
 #live-view.watch-layout:not([hidden])>.player-section #player-wrap{order:2!important;display:block!important;visibility:visible!important;width:100%!important;height:auto!important;min-height:220px!important;aspect-ratio:16/9!important;max-height:none!important}
 #live-view.watch-layout:not([hidden])>.player-section .channel-navigation{order:3!important}
 #live-view.watch-layout:not([hidden])>.player-section #player-message{order:4!important}
+
+
+/* FLÁVIO TV — tela cheia nativa do vídeo em computadores.
+   O vídeo é o elemento solicitado pelo botão; ocupa a viewport sem depender
+   das regras de layout do player e mantém os controles nativos do navegador. */
+#player-wrap > video:fullscreen,
+#player-wrap > video:-webkit-full-screen {
+  position: fixed !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  max-height: none !important;
+  min-width: 100vw !important;
+  min-height: 100vh !important;
+  object-fit: contain !important;
+  background: #000 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+#player-wrap > video:fullscreen::backdrop,
+#player-wrap > video:-webkit-full-screen::backdrop {
+  background: #000 !important;
+}

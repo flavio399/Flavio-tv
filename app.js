@@ -286,10 +286,22 @@
     lists = load("flavio-tv-lists", []);
     console.warn("FLÁVIO TV: metadados das listas continuam na cópia local até o IndexedDB ficar disponível.", error);
   }
-  if (!Array.isArray(storedActiveListIds)) {
+  // Reconcilia a seleção persistida com as listas realmente carregadas.
+  // Um array vazio ou com IDs antigos não deve desativar listas que continuam
+  // marcadas como ativas nos metadados salvos.
+  const currentListIds = new Set(lists.map(list => String(list.id)));
+  const validStoredActiveIds = Array.isArray(storedActiveListIds)
+    ? storedActiveListIds.map(String).filter(id => currentListIds.has(id))
+    : [];
+  if (!Array.isArray(storedActiveListIds) || (
+    validStoredActiveIds.length === 0 && lists.some(list => list.active !== false)
+  )) {
     activeListIds = new Set(lists.filter(list => list.active !== false).map(list => String(list.id)));
+  } else {
+    activeListIds = new Set(validStoredActiveIds);
   }
-  knownListIds = new Set(lists.map(list => String(list.id)));
+  lists.forEach(list => { list.active = activeListIds.has(String(list.id)); });
+  knownListIds = currentListIds;
   let channels;
   try { channels = await comTempoLimite(readStoredChannels(), 12000); } catch (_) { channels = null; }
   // Migra o catálogo legado para IndexedDB e só remove a cópia antiga

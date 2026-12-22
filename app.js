@@ -227,8 +227,11 @@
       }
       document.body.classList.add("mobile-app-player-landscape");
     } else if (mobileAppMode && mobileAppViewport.matches) {
-      if (channelsGrid && (playerWrap.parentElement !== channelsSection || playerWrap.nextElementSibling !== channelsGrid)) channelsSection.insertBefore(playerWrap, channelsGrid);
-      document.body.classList.add("mobile-app-player-sticky");
+      // No celular, manter o player na seção de reprodução, acima do catálogo.
+      // Não mover para channelsSection nem ocultar enquanto a aba Ao Vivo estiver aberta.
+      if (playerWrap.parentElement !== playerActions.parentElement || playerWrap.previousElementSibling !== playerActions) {
+        playerActions.insertAdjacentElement("afterend", playerWrap);
+      }
     } else {
       if (playerWrap.parentElement !== playerActions.parentElement || playerWrap.previousElementSibling !== playerActions) playerActions.insertAdjacentElement("afterend", playerWrap);
     }

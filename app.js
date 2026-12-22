@@ -1967,11 +1967,29 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       }
       return ano;
     };
+    const chaveFilmeUnico = channel => normalizeHomeTitle(
+      String(channel.name || channel.title || channel.nome || "")
+        .replace(/\\[[^\\]]*\\]/g, " ")
+        .replace(/\\((?:19|20)\\d{2}\\)/g, " ")
+        .replace(/\\b(19|20)\\d{2}\\b/g, " ")
+        .replace(/\\b(4k|uhd|fhd|hd|sd|h264|h265|hevc|dublado|legendado|dual audio|lançamento|lancamento)\\b/gi, " ")
+    );
+    const titulosVistos = new Set();
+    const capasVistas = new Set();
     const items = channels
       .filter(channel => channel.contentType === "movie" && !isAdultChannel(channel))
       .map(channel => ({ channel, ano: anoDoFilme(channel) }))
       .sort((a, b) => b.ano - a.ano ||
         String(a.channel.name || "").localeCompare(String(b.channel.name || ""), "pt-BR"))
+      .filter(({channel}) => {
+        const titulo = chaveFilmeUnico(channel);
+        const capa = String(channel.posterUrl || channel.capa || channel.logo || channel.image || "")
+          .split("?")[0].replace(/\\/$/, "").toLowerCase();
+        if (!titulo || titulosVistos.has(titulo) || (capa && capasVistas.has(capa))) return false;
+        titulosVistos.add(titulo);
+        if (capa) capasVistas.add(capa);
+        return true;
+      })
       .slice(0, 18)
       .map(item => item.channel);
     appendHomePosterCards(target, items, kind);

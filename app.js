@@ -2247,12 +2247,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     });
     // Evita banners repetidos por título ou pela mesma arte, inclusive entre categorias.
     const chaveTituloBanner = valor => String(valor || "")
-      .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
       .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
     const chaveArteBanner = valor => {
       try {
         const url = new URL(String(valor || ""));
-        return (url.origin + url.pathname).toLowerCase().replace(/\\/$/, "");
+        return (url.origin + url.pathname).toLowerCase().replace(/\/$/, "");
       } catch { return ""; }
     };
     const slideFilmeAtual = slides.find(slide => slide.tag?.startsWith("🎬"));

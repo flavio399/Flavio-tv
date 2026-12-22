@@ -4098,21 +4098,43 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   document.addEventListener("pointerdown", () => showFullscreenControls(), true);
   document.addEventListener("mousemove", () => showFullscreenControls(), true);
   document.addEventListener("keydown", event => { if (isPlayerFullscreen() && ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter"," "].includes(event.key)) showFullscreenControls(); }, true);
-  $("fullscreen-open").addEventListener("click",async()=>{
-    // Remove a moldura sticky imediatamente no toque, antes da transição do WebView.
-    // Alguns Androids não disparam fullscreenchange de forma consistente.
+  $("fullscreen-open").addEventListener("click", async () => {
+    // Desktop Chrome/Edge/Firefox: tenta o contêiner para manter os controles.
+    // Se o navegador rejeitar o contêiner, tenta diretamente o elemento de vídeo.
     setFullscreenFrameClean(true);
+    const attempts = [
+      () => playerWrap?.requestFullscreen?.({ navigationUI: "hide" }),
+      () => playerWrap?.webkitRequestFullscreen?.(),
+      () => playerVideo?.requestFullscreen?.({ navigationUI: "hide" }),
+      () => playerVideo?.webkitRequestFullscreen?.()
+    ];
+    let lastError = null;
+    for (const requestFullscreen of attempts) {
+      try {
+        const request = requestFullscreen();
+        if (!request) continue;
+        await request;
+        await lockPlayerLandscape();
+        return;
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    if (!isPlayerFullscreen()) setFullscreenFrameClean(false);
+    els.message.textContent = lastError?.name === "NotAllowedError"
+      ? "O navegador bloqueou a tela cheia. Clique novamente no botão diretamente no player."
+      : "Não foi possível abrir a tela cheia. Verifique se o navegador permite tela cheia neste site.";
+    console.warn("[FLÁVIO TV] Falha ao abrir tela cheia:", lastError);
+  });
+  $("fs-exit").addEventListener("click", async () => {
     try {
-      if (playerWrap.requestFullscreen) await playerWrap.requestFullscreen();
-      else if (playerWrap.webkitRequestFullscreen) playerWrap.webkitRequestFullscreen();
-      else throw new Error("Fullscreen indisponível");
-      await lockPlayerLandscape();
-    } catch(error) {
-      if (!isPlayerFullscreen()) setFullscreenFrameClean(false);
-      els.message.textContent="A tela cheia não está disponível neste navegador.";
+      if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
+      else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+      else if (playerVideo?.webkitDisplayingFullscreen && playerVideo.webkitExitFullscreen) playerVideo.webkitExitFullscreen();
+    } catch (error) {
+      console.warn("[FLÁVIO TV] Falha ao sair da tela cheia:", error);
     }
   });
-  $("fs-exit").addEventListener("click",()=>{if(document.fullscreenElement)document.exitFullscreen?.();else playerWrap.webkitExitFullscreen?.();});
   $("fs-previous").addEventListener("click",()=>$("previous-channel").click());
   $("fs-next").addEventListener("click",()=>$("next-channel").click());
   $("fs-source").addEventListener("click",()=>$("switch-source").click());

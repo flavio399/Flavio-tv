@@ -328,7 +328,7 @@
   let myListChannelIds = new Set((load("flavio-tv-my-list-ids", []) || []).map(String));
   // Chaves tipadas mantêm filmes e séries SAIMO/importados sem copiar URLs ou catálogos para o armazenamento.
   let myListContentKeys = new Set((load("flavio-tv-my-list-content-keys", []) || []).map(String));
-  const normalizeMyListTitle = value => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("pt-BR").trim();
+  const normalizeMyListTitle = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR").trim();
   const importedSeriesKey = series => "imported-series:" + normalizeMyListTitle(series.name) + "|" + (series.language || "");
   const saimoContentKey = (kind,item) => "saimo:" + kind + ":" + String(item.letter || "") + ":" + normalizeMyListTitle(item.title);
   function toggleMyListContent(key, button, title) {

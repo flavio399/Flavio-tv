@@ -5875,3 +5875,6 @@ button:focus-visible{outline:3px solid #fff!important;outline-offset:3px!importa
 .radio-player-fallback{position:absolute;inset:0;z-index:2;display:grid;place-items:center;pointer-events:none;background:#02060c;color:#fff;font-size:clamp(72px,13vw,150px);text-shadow:0 0 35px #168cff99}
 .radio-player-fallback[hidden]{display:none!important}
 @media(max-width:600px){#live-view .player-empty .radio-welcome-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#live-view .player-empty .radio-welcome-tile{padding:7px 4px}}
+
+.radio-player-fallback .radio-player-logo{display:block;width:min(42%,220px);height:min(58%,220px);object-fit:contain;padding:12px;border-radius:18px;background:#0b1b30;border:1px solid #245b96;box-shadow:0 0 34px #168cff33}
+.radio-player-fallback.is-fallback{font-size:clamp(72px,13vw,150px)}

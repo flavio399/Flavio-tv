@@ -326,6 +326,40 @@
   let favorites = new Set(load("flavio-tv-favorites", []));
   // Minha Lista guarda somente IDs dos canais escolhidos; não duplica URLs nem altera as fontes originais.
   let myListChannelIds = new Set((load("flavio-tv-my-list-ids", []) || []).map(String));
+  // Chaves tipadas mantêm filmes e séries SAIMO/importados sem copiar URLs ou catálogos para o armazenamento.
+  let myListContentKeys = new Set((load("flavio-tv-my-list-content-keys", []) || []).map(String));
+  const normalizeMyListTitle = value => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("pt-BR").trim();
+  const importedSeriesKey = series => "imported-series:" + normalizeMyListTitle(series.name) + "|" + (series.language || "");
+  const saimoContentKey = (kind,item) => "saimo:" + kind + ":" + String(item.letter || "") + ":" + normalizeMyListTitle(item.title);
+  function toggleMyListContent(key, button, title) {
+    const selected = myListContentKeys.has(key);
+    if (selected) myListContentKeys.delete(key); else myListContentKeys.add(key);
+    try {
+      localStorage.setItem("flavio-tv-my-list-content-keys", JSON.stringify([...myListContentKeys]));
+      button.textContent = selected ? "＋ Minha lista" : "✓ Minha lista";
+      button.classList.toggle("active", !selected);
+      button.title = selected ? "Adicionar à Minha Lista" : "Retirar da Minha Lista";
+      button.setAttribute("aria-label", button.title + ": " + title);
+    } catch (_) {
+      if (!selected) myListContentKeys.delete(key);
+      els.message.textContent = "Não foi possível salvar Minha Lista: espaço local insuficiente.";
+    }
+    render();
+  }
+  function makeMyListContentButton(key,title) {
+    const selected = myListContentKeys.has(key);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "button button-outline my-list-toggle" + (selected ? " active" : "");
+    button.textContent = selected ? "✓ Minha lista" : "＋ Minha lista";
+    button.title = selected ? "Retirar da Minha Lista" : "Adicionar à Minha Lista";
+    button.setAttribute("aria-label", button.title + ": " + title);
+    button.addEventListener("click", event => {
+      event.preventDefault(); event.stopPropagation();
+      toggleMyListContent(key,button,title);
+    });
+    return button;
+  }
   let catalogSort = load("flavio-tv-catalog-sort", "newest");
   const sortControl = $("catalog-sort");
   if (sortControl) { sortControl.value = catalogSort; sortControl.addEventListener("change",()=>{catalogSort=sortControl.value;save();render({deferSecondary:true});}); }
@@ -1317,7 +1351,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     info.append(title, meta);
     button.append(art, info);
     button.addEventListener("click", () => kind === "movie" ? openSaimoMovie(item) : openSaimoSeries(item));
-    card.append(button);
+    const actions=document.createElement("div");actions.className="channel-card-actions";
+    actions.append(makeMyListContentButton(saimoContentKey(kind,item),item.title));
+    card.append(button,actions);
     return card;
   }
 
@@ -1644,7 +1680,20 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const remoteItems = !showSaimo ? [] : channelMode === "movie" ? saimoMovieItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : channelMode === "series" ? saimoSeriesItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : [];
     const chaveCatalogo = channelMode + ":" + channels.length + ":" + saimoSeriesItems.length + ":" + saimoMovieItems.length;
     let displayItems;
-    if (!term && !category && catalogoPronto[chaveCatalogo]) {
+    if (channelMode === "my-list") {
+      const importedMovies = channels.filter(c => c.contentType === "movie" && myListChannelIds.has(String(c.id)));
+      const importedSeries = buildImportedSeriesGroups(channels.filter(c => c.contentType === "series"))
+        .filter(series => myListContentKeys.has(importedSeriesKey(series)));
+      const selectedSaimoMovies = saimoMovieItems.filter(item => myListContentKeys.has(saimoContentKey("movie",item)));
+      const selectedSaimoSeries = saimoSeriesItems.filter(item => myListContentKeys.has(saimoContentKey("series",item)));
+      displayItems = [
+        ...visible,
+        ...importedMovies,
+        ...importedSeries.map(item => ({myListType:"imported-series",item})),
+        ...selectedSaimoMovies.map(item => ({myListType:"saimo-movie",item})),
+        ...selectedSaimoSeries.map(item => ({myListType:"saimo-series",item}))
+      ];
+    } else if (!term && !category && catalogoPronto[chaveCatalogo]) {
       displayItems = catalogoPronto[chaveCatalogo];
     } else {
       const seriesGroups=channelMode==="series"?buildImportedSeriesGroups(visible):[];
@@ -1682,7 +1731,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         const endIndex = Math.min(renderIndex + batchSize, displayItems.length);
         for (; renderIndex < endIndex; renderIndex++) {
           const item = displayItems[renderIndex];
-          if (channelMode === "series") fragment.append(item.letter ? saimoTitleCard(item, "series") : importedSeriesCard(item));
+          if (item.myListType === "imported-series") fragment.append(importedSeriesCard(item.item));
+          else if (item.myListType === "saimo-movie") fragment.append(saimoTitleCard(item.item,"movie"));
+          else if (item.myListType === "saimo-series") fragment.append(saimoTitleCard(item.item,"series"));
+          else if (channelMode === "series") fragment.append(item.letter ? saimoTitleCard(item, "series") : importedSeriesCard(item));
           else fragment.append(item.letter ? saimoTitleCard(item, "movie") : channelCard(item));
         }
         if (renderIndex < displayItems.length) {
@@ -2627,7 +2679,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     artwork.className="channel-logo"+(series.posterUrl?" library-poster":" channel-placeholder");
     const info=document.createElement("div");info.className="channel-info";const name=document.createElement("div");name.className="channel-name";name.textContent=series.name;
     const meta=document.createElement("div");meta.className="channel-meta";meta.textContent=series.seasons.length+" temporada(s) • "+series.episodes.length+" episódio(s)";
-    info.append(name,meta);play.append(artwork,info);play.setAttribute("aria-label","Abrir série "+series.name);play.addEventListener("click",()=>openImportedSeriesDetails(series));card.append(play);return card;
+    info.append(name,meta);play.append(artwork,info);play.setAttribute("aria-label","Abrir série "+series.name);play.addEventListener("click",()=>openImportedSeriesDetails(series));
+    const actions=document.createElement("div");actions.className="channel-card-actions";
+    actions.append(makeMyListContentButton(importedSeriesKey(series),series.name));
+    card.append(play,actions);return card;
   }
   function channelCard(channel) {
     const card=document.createElement("div"); card.className="channel-card"+(String(channel.id)===String(currentChannelId)?" active":"")+(channelMode==="radio"?" radio-channel-card":""); card.dataset.channelId=String(channel.id);
@@ -5157,6 +5212,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     $("language-filter").hidden = !(channelMode === "movie" || channelMode === "series");
     $("language-filter").value = "";
     $("home-view").hidden = view !== "home";
+    if (view === "my-list") {
+      loadSaimoVOD("movie");
+      loadSaimoVOD("series");
+    }
     if (view === "home") {
       // Fluindo igual streaming: fileiras guardadas aparecem na hora,
       // o resto atualiza em segundo plano sem travar a tela.

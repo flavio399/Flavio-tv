@@ -5762,3 +5762,27 @@ button:focus-visible{outline:3px solid #fff!important;outline-offset:3px!importa
     min-width:0!important;
   }
 }
+
+/* Correção final móvel: quadro do player sempre visível e controles compactos */
+@media(max-width:760px){
+  body:not(.library-view-active) #live-view:not([hidden]) .player-section #player-wrap{
+    display:block!important;visibility:visible!important;position:relative!important;
+    width:100%!important;height:auto!important;min-height:220px!important;
+    max-height:none!important;aspect-ratio:16/9!important;flex:none!important;
+    margin:8px 0 12px!important;overflow:hidden!important;background:#02060c!important;
+  }
+  body:not(.library-view-active) #live-view:not([hidden]) .player-section #player-wrap>video{
+    display:block!important;width:100%!important;height:100%!important;
+    min-height:220px!important;max-height:none!important;object-fit:contain!important;
+  }
+  body:not(.library-view-active) #live-view:not([hidden]) .player-section .player-actions{
+    display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:7px!important;width:100%!important;margin:0 0 8px!important;
+  }
+  body:not(.library-view-active) #live-view:not([hidden]) .player-section .player-actions .button{
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    width:100%!important;min-width:0!important;min-height:44px!important;
+    padding:7px 5px!important;font-size:12px!important;line-height:1.2!important;
+    white-space:normal!important;text-align:center!important;
+  }
+}

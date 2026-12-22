@@ -5878,3 +5878,11 @@ button:focus-visible{outline:3px solid #fff!important;outline-offset:3px!importa
 
 .radio-player-fallback .radio-player-logo{display:block;width:min(42%,220px);height:min(58%,220px);object-fit:contain;padding:12px;border-radius:18px;background:#0b1b30;border:1px solid #245b96;box-shadow:0 0 34px #168cff33}
 .radio-player-fallback.is-fallback{font-size:clamp(72px,13vw,150px)}
+
+/* Alternância automática das artes promocionais Brasil/Mundo na área do player. */
+#live-view .player-empty .radio-promo-gallery{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:hidden;background:#020b20}
+#live-view .player-empty .radio-promo-slide{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;padding:0;margin:0;border:0;border-radius:0;opacity:0;animation:radioPromoCrossfade 16s infinite;pointer-events:none}
+#live-view .player-empty .radio-promo-brazil{animation-delay:0s}
+#live-view .player-empty .radio-promo-world{animation-delay:8s}
+@keyframes radioPromoCrossfade{0%,44%{opacity:1}50%,94%{opacity:0}100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){#live-view .player-empty .radio-promo-slide{animation:none;opacity:0}#live-view .player-empty .radio-promo-brazil{opacity:1}}

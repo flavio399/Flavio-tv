@@ -5863,3 +5863,15 @@ button:focus-visible{outline:3px solid #fff!important;outline-offset:3px!importa
 /* Identidade visual da aba Rádios: ícone de rádio em vez do logotipo da emissora. */
 .radio-channel-card .radio-channel-art{display:grid;place-items:center;width:48px;height:48px;min-width:48px;border-radius:13px;background:linear-gradient(145deg,#173f70,#0a1c36);border:1px solid #398bd4;color:#fff;font-size:27px;box-shadow:inset 0 0 16px #2787f544,0 4px 12px #0004}
 .radio-channel-card .channel-play-button{gap:12px}
+
+/* Tema da aba Rádios: grade visual no player em espera. */
+#live-view .player-empty .radio-welcome-title{color:#f4f7fb;letter-spacing:.18em;font-size:clamp(20px,3vw,30px);margin-bottom:2px;text-shadow:0 0 18px #2787f588}
+#live-view .player-empty .radio-welcome-caption{margin:0 0 18px;color:#9db9dc;font-size:13px}
+#live-view .player-empty .radio-welcome-grid{width:min(92%,680px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch}
+#live-view .player-empty .radio-welcome-tile{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:10px 6px;border:1px solid #245b96;border-radius:13px;background:linear-gradient(145deg,#102c50,#08172b);box-shadow:inset 0 0 18px #168cff18}
+#live-view .player-empty .radio-welcome-icon{width:clamp(38px,5vw,58px);height:clamp(38px,5vw,58px);display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#174d82,#0b2342);border:1px solid #398bd4;font-size:clamp(23px,3vw,34px);color:#fff}
+#live-view .player-empty .radio-welcome-name{max-width:100%;font-size:clamp(9px,1vw,12px);font-weight:750;color:#e8f2ff;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#live-view .player-empty .radio-welcome-empty{font-size:clamp(64px,10vw,110px);filter:drop-shadow(0 0 24px #168cff66)}
+.radio-player-fallback{position:absolute;inset:0;z-index:2;display:grid;place-items:center;pointer-events:none;background:#02060c;color:#fff;font-size:clamp(72px,13vw,150px);text-shadow:0 0 35px #168cff99}
+.radio-player-fallback[hidden]{display:none!important}
+@media(max-width:600px){#live-view .player-empty .radio-welcome-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#live-view .player-empty .radio-welcome-tile{padding:7px 4px}}

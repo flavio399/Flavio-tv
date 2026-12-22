@@ -441,7 +441,33 @@
         <p id="sync-status" class="sync-status" role="status">Entre com seu e-mail para começar.</p>
       </section>
 
-      <input id="backup-file" type="file" accept="application/json,.json" hidden>
+      
+      <section class="sync-panel" id="shared-playlists-admin">
+        <div class="section-heading"><div><p class="eyebrow">CATÁLOGO CENTRAL</p><h2>Listas oficiais do FLÁVIO TV</h2></div><span class="count">Supabase</span></div>
+        <p class="muted small">Cadastre um endereço para cada categoria. O painel exige autenticação e somente a conta autorizada pode alterar os links.</p>
+        <div id="shared-playlists-auth">
+          <label for="shared-playlists-email">E-mail do administrador</label>
+          <input id="shared-playlists-email" type="email" autocomplete="username" placeholder="E-mail cadastrado no Supabase">
+          <label for="shared-playlists-password">Senha da conta</label>
+          <input id="shared-playlists-password" type="password" autocomplete="current-password" placeholder="Senha do Supabase">
+          <button id="shared-playlists-login" class="button button-primary" type="button">Entrar como administrador</button>
+        </div>
+        <div id="shared-playlists-editor" hidden>
+          <div class="sync-account-label" id="shared-playlists-account"></div>
+          <div class="sync-form">
+            <label for="shared-live-url">Ao Vivo — link da lista M3U</label>
+            <input id="shared-live-url" type="url" placeholder="https://.../ao-vivo.m3u">
+            <label for="shared-movies-url">Filmes — link da lista</label>
+            <input id="shared-movies-url" type="url" placeholder="https://.../filmes.m3u">
+            <label for="shared-series-url">Séries — link da lista</label>
+            <input id="shared-series-url" type="url" placeholder="https://.../series.m3u">
+            <div class="sync-buttons"><button id="shared-playlists-save" class="button button-primary" type="button">Salvar as três listas</button><button id="shared-playlists-logout" class="button button-outline" type="button">Sair</button></div>
+          </div>
+        </div>
+        <p id="shared-playlists-status" class="sync-status" role="status">Entre com a conta administradora para gerenciar os links.</p>
+      </section>
+
+<input id="backup-file" type="file" accept="application/json,.json" hidden>
       <p class="muted small">Para levar seus canais a outro celular, exporte o backup aqui e importe o arquivo no outro aparelho.</p>
       <div id="lists" class="list-grid"><div class="empty-state">Nenhuma lista adicionada.</div></div>
       <section class="addon-settings" id="m3u-link-tester">
@@ -561,6 +587,7 @@
   <script src="./lists.js?v=20261212-lists2"></script>
   <script src="./saimo-vod.js?v=20261214-vod5"></script>
   <script src="./app.js?v=20261222-layout-programacao"></script>
+  <script src="./shared-playlists.js?v=20261222-1"></script>
   <script src="./tv-remote.js?v=20261213-filepicker2"></script>
   <script>
     /* FLÁVIO TV: ao virar o celular para horizontal assistindo,

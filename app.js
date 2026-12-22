@@ -1536,8 +1536,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       return (channel.sources || []).some(source => selectedLists.some(list => source.listName && source.listName === list.name));
     };
     // Identificação conservadora de rádios usando nome, categoria e metadados disponíveis.
-    const normalizeRadioText = value => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR");
-    const radioPattern = /(?:\\bradios?\\b|\\bfm\\b|\\bam\\s*(?:\\d{2,4}(?:[.,]\\d)?|\\b)|\\bwebradio\\b|\\bweb radio\\b|\\bradio online\\b|\\bradio ao vivo\\b)/i;
+    const normalizeRadioText = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+    const radioPattern = /(?:\bradios?\b|\bfm\b|\bam\s*(?:\d{2,4}(?:[.,]\d)?|\b)|\bwebradio\b|\bweb radio\b|\bradio online\b|\bradio ao vivo\b)/i;
     const isRadioChannel = channel => {
       if (!channel || channel.contentType === "movie" || channel.contentType === "series") return false;
       const metadata = [
@@ -1547,7 +1547,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       ].map(normalizeRadioText).join(" ");
       return radioPattern.test(metadata);
     };
-    const eventPattern = /evento|eventos|esporte|esportes|sport|sports|\\bppv\\b|pay.?per.?view|futebol/i;
+    const eventPattern = /evento|eventos|esporte|esportes|sport|sports|\bppv\b|pay.?per.?view|futebol/i;
     const languageFilter = $("language-filter")?.value || "";
     let visible = channels.filter(c => {
       if (adultUnlocked ? !isAdultChannel(c) : isAdultChannel(c)) return false;

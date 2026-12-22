@@ -1721,6 +1721,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       card.setAttribute("tabindex", "0");
       const title = item.title || item.name || item.nome || (kind === "movie" ? "Filme" : "Série");
       card.setAttribute("aria-label", (kind === "movie" ? "Abrir filme " : "Abrir série ") + title);
+      // Referência direta ao item para o listener delegado de segurança.
+      card.__flavioHomeItem = item;
+      card.__flavioHomeKind = kind;
       const art = item.posterUrl || item.capa || item.logo || item.image || "";
       if (art && /^https?:\/\//i.test(art)) {
         const image = document.createElement("img");
@@ -1799,6 +1802,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       tile.setAttribute("role", "button");
       tile.setAttribute("tabindex", "0");
       tile.setAttribute("aria-label", "Assistir " + (channel.name || "canal"));
+      tile.__flavioHomeChannel = channel;
       const openChannel = () => { setView("live"); requestPlayerFullscreenFromGesture(); playChannel(channel); focusMainPlayer(); };
       tile.addEventListener("click", openChannel);
       tile.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openChannel(); } });
@@ -2057,6 +2061,27 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       target.append(card);
     });
   }
+  // Fallback delegado: garante que capas e logos continuem abrindo mesmo
+  // quando um elemento interno/overlay intercepta os listeners individuais.
+  document.addEventListener("click", event => {
+    const poster = event.target.closest?.(".home-poster-action");
+    if (poster?.__flavioHomeItem) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      openHomePosterItem(poster.__flavioHomeItem, poster.__flavioHomeKind);
+      return;
+    }
+    const channelTile = event.target.closest?.(".home-channel-image");
+    if (channelTile?.__flavioHomeChannel) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const channel = channelTile.__flavioHomeChannel;
+      setView("live");
+      playChannel(channel);
+      focusMainPlayer();
+    }
+  }, true);
+
   function updateHomeFeature() {
     const title = $("home-feature-title");
     const subtitle = $("home-feature-subtitle");
@@ -4226,18 +4251,33 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   document.addEventListener("pointerdown", () => showFullscreenControls(), true);
   document.addEventListener("mousemove", () => showFullscreenControls(), true);
   document.addEventListener("keydown", event => { if (isPlayerFullscreen() && ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter"," "].includes(event.key)) showFullscreenControls(); }, true);
-  $("fullscreen-open").addEventListener("click",async()=>{
-    // Remove a moldura sticky imediatamente no toque, antes da transição do WebView.
-    // Alguns Androids não disparam fullscreenchange de forma consistente.
+  $("fullscreen-open")?.addEventListener("click", () => {
+    // A chamada precisa ocorrer diretamente no gesto do usuário (sem await anterior).
     setFullscreenFrameClean(true);
+    const request = playerWrap?.requestFullscreen || playerWrap?.webkitRequestFullscreen;
+    if (request) {
+      try {
+        const result = request.call(playerWrap);
+        Promise.resolve(result).then(() => lockPlayerLandscape()).catch(error => {
+          console.error("FLÁVIO TV: falha ao abrir tela cheia do player:", error);
+          if (!isPlayerFullscreen()) setFullscreenFrameClean(false);
+          if (els.message) els.message.textContent = "O navegador bloqueou a tela cheia. Clique novamente ou use o botão de tela cheia do vídeo.";
+      });
+      } catch (error) {
+        console.error("FLÁVIO TV: erro ao solicitar tela cheia:", error);
+        if (!isPlayerFullscreen()) setFullscreenFrameClean(false);
+        if (els.message) els.message.textContent = "Não foi possível ampliar o player neste navegador.";
+      }
+      return;
+    }
+    // Safari/iOS pode oferecer tela cheia apenas no elemento de vídeo.
     try {
-      if (playerWrap.requestFullscreen) await playerWrap.requestFullscreen();
-      else if (playerWrap.webkitRequestFullscreen) playerWrap.webkitRequestFullscreen();
-      else throw new Error("Fullscreen indisponível");
-      await lockPlayerLandscape();
-    } catch(error) {
-      if (!isPlayerFullscreen()) setFullscreenFrameClean(false);
-      els.message.textContent="A tela cheia não está disponível neste navegador.";
+      if (playerVideo?.webkitEnterFullscreen) playerVideo.webkitEnterFullscreen();
+      else throw new Error("API de tela cheia indisponível");
+    } catch (error) {
+      console.error("FLÁVIO TV: tela cheia indisponível:", error);
+      setFullscreenFrameClean(false);
+      if (els.message) els.message.textContent = "A tela cheia não está disponível neste navegador.";
     }
   });
   $("fs-exit").addEventListener("click",()=>{if(document.fullscreenElement)document.exitFullscreen?.();else playerWrap.webkitExitFullscreen?.();});

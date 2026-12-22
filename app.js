@@ -2248,12 +2248,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     // Elimina títulos repetidos e também entradas diferentes que reutilizam a mesma capa.
     for (const item of channels) {
       if (item.contentType !== "movie" || isAdultChannel(item) ||
-          !(item.name || item.title) || !/^https?:\\/\\//i.test(arte(item))) continue;
+          !(item.name || item.title)) continue;
       const titulo = normalizeHomeTitle(item.name || item.title);
-      const capa = String(arte(item)).split("?")[0].replace(/\\/g, "/").toLowerCase();
-      if (!titulo || titulosVistos.has(titulo) || capasVistas.has(capa)) continue;
+      const imagem = /^https?:\\/\\//i.test(arte(item)) ? String(arte(item)) : "";
+      const capa = imagem ? imagem.split("?")[0].replace(/\\/g, "/").toLowerCase() : "";
+      if (!titulo || titulosVistos.has(titulo) || (capa && capasVistas.has(capa))) continue;
       titulosVistos.add(titulo);
-      capasVistas.add(capa);
+      if (capa) capasVistas.add(capa);
       const candidate = item;
       let position = filmesDestaque.findIndex(existing =>
         ano(candidate) > ano(existing) ||

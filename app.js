@@ -3758,6 +3758,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     };
     playbackFallbackTriggered = false;
     stopCurrentPlayback();
+    const playerErrorOverlay = $("player-error-overlay");
+    if (playerErrorOverlay) playerErrorOverlay.hidden = true;
     els.title.textContent=channel.name; currentChannelId=channel.id; localStorage.setItem("flavio-tv-last-channel-id", channel.id); currentSourceIndex=sourceIndex;
     updateChannelNavigation(); updateSourceButton(); els.empty.style.display="none";
     showPlayerLoading(channel.contentType === "movie" || channelMode === "movie" ? "Carregando filme..."
@@ -3829,6 +3831,21 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           hidePlayerLoading();
           els.status.textContent="Não foi possível iniciar";
           els.message.textContent=playbackDiagnostic + " Verifique a disponibilidade e a autorização da fonte.";
+          const errorOverlay = $("player-error-overlay");
+          if (errorOverlay) {
+            errorOverlay.hidden = false;
+            const retryButton = $("player-error-retry");
+            const homeButton = $("player-error-home");
+            if (retryButton) retryButton.onclick = () => {
+              errorOverlay.hidden = true;
+              playChannel(channel, 0, true, [], allowChannelFallback);
+            };
+            if (homeButton) homeButton.onclick = () => {
+              errorOverlay.hidden = true;
+              setView("home");
+              window.scrollTo({ top: 0, behavior: "auto" });
+            };
+          }
         
         }
       }

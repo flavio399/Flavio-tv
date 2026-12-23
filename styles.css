@@ -6181,3 +6181,16 @@ button:focus-visible{outline:3px solid #fff!important;outline-offset:3px!importa
 @keyframes flavio-worker-motion{0%,100%{rotate:0deg}50%{rotate:-7deg}}
 @keyframes flavio-worker-breathe{0%,100%{translate:0 0}50%{translate:0 -3px}}
 @media(prefers-reduced-motion:reduce){.player-error-art .gear-teeth-main,.player-error-art .gear-rotor-small,.player-error-art .worker-arm,.player-error-art svg{animation:none}}
+
+
+/* Banners estáticos das abas Filmes e Séries — sem carrossel e sem clique. */
+.catalog-promo-banners{grid-column:1/-1;width:100%;min-width:0;margin:0 0 18px;padding:0 18px}
+.catalog-promo-banners[hidden]{display:none!important}
+.catalog-promo-title{margin:0 0 12px;color:#f5f7fb;font-size:clamp(18px,2vw,24px);font-weight:850}
+.catalog-promo-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:start}
+.catalog-promo-card{min-width:0;overflow:hidden;border:1px solid rgba(255,255,255,.12);border-radius:13px;background:#11141d;pointer-events:none}
+.catalog-promo-card img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;background:#080b12}
+.catalog-promo-card span{display:block;padding:8px;color:#f4f6fa;font-size:12px;font-weight:750;line-height:1.3;overflow-wrap:anywhere}
+.catalog-promo-empty{margin:0;color:#aeb8c8;font-size:13px}
+@media(max-width:900px){.catalog-promo-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}}
+@media(max-width:520px){.catalog-promo-banners{padding:0 12px}.catalog-promo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.catalog-promo-card span{font-size:11px}}

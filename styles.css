@@ -6209,5 +6209,5 @@ button:focus-visible{outline:3px solid #fff!important;outline-offset:3px!importa
 .catalog-promo-card{display:block;width:100%;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer;appearance:none;-webkit-appearance:none;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
 .catalog-promo-card:hover,.catalog-promo-card:focus-visible{transform:translateY(-3px);border-color:#e50914;box-shadow:0 8px 24px #0008;outline:none}
 .catalog-promo-card:focus-visible{outline:2px solid #e50914;outline-offset:3px}
-.catalog-promo-card img{pointer-events:none}
+.catalog-promo-card img{pointer-events:auto;cursor:pointer;position:relative;z-index:1}
 .catalog-promo-card span{pointer-events:none}

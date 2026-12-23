@@ -1134,7 +1134,24 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   function updatePlayerWelcome(items) {
     if (!els.empty) return;
-    const mode = channelMode === "movie" ? "movie" : channelMode === "series" ? "series" : "live";
+    const mode = channelMode === "movie" ? "movie" : channelMode === "series" ? "series" : channelMode === "radio" ? "radio" : "live";
+    if (mode === "radio") {
+      const gallery = document.createElement("div");
+      gallery.className = "radio-promo-gallery";
+      gallery.setAttribute("aria-label", "Rádios do Brasil e do Mundo");
+      const brazil = document.createElement("img");
+      brazil.className = "radio-promo-slide radio-promo-brazil";
+      brazil.src = "assets/radios-brasil.svg";
+      brazil.alt = "Rádios do Brasil — estações AM, FM e Web";
+      const world = document.createElement("img");
+      world.className = "radio-promo-slide radio-promo-world";
+      world.src = "assets/radios-mundo.svg";
+      world.alt = "Rádios do Mundo — estações internacionais AM, FM e Web";
+      gallery.append(brazil, world);
+      els.empty.replaceChildren(gallery);
+      els.empty.setAttribute("aria-label", "Rádios do Brasil e do Mundo");
+      return;
+    }
     if (mode === "live") {
       const banner = document.createElement("img");
       banner.className = "player-live-channel-banner";
@@ -1507,6 +1524,58 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
   }
 
+
+  function renderCatalogPromoBanners(items, mode) {
+    const host = $("catalog-promo-banners");
+    if (!host) return;
+    host.replaceChildren();
+    const enabled = mode === "movie" || mode === "series";
+    host.hidden = !enabled;
+    if (!enabled) return;
+    const title = document.createElement("h2");
+    title.className = "catalog-promo-title";
+    title.textContent = mode === "movie" ? "Destaques de filmes" : "Destaques de séries";
+    const grid = document.createElement("div");
+    grid.className = "catalog-promo-grid";
+    const seen = new Set();
+    const candidates = [];
+    for (const item of (items || [])) {
+      const art = item.posterUrl || item.capa || item.logo || item.image || item.poster || "";
+      if (!/^https?:\/\//i.test(art)) continue;
+      const name = item.title || item.name || item.nome || "";
+      const key = mode === "movie" ? normalizeHomeMovieKey(name) : normalizeHomeTitle(name);
+      if (key && seen.has(key)) continue;
+      if (key) seen.add(key);
+      candidates.push({art, name});
+      if (candidates.length >= 6) break;
+    }
+    if (!candidates.length) {
+      const empty = document.createElement("p");
+      empty.className = "catalog-promo-empty";
+      empty.textContent = mode === "movie" ? "Os destaques de filmes aparecerão aqui quando as capas estiverem disponíveis." : "Os destaques de séries aparecerão aqui quando as capas estiverem disponíveis.";
+      host.append(title, empty);
+      return;
+    }
+    candidates.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "catalog-promo-card";
+      const image = document.createElement("img");
+      image.src = item.art;
+      image.alt = item.name ? "Capa de " + item.name : "";
+      image.loading = "lazy";
+      image.decoding = "async";
+      image.onerror = () => card.remove();
+      card.append(image);
+      if (item.name) {
+        const caption = document.createElement("span");
+        caption.textContent = item.name;
+        card.append(caption);
+      }
+      grid.append(card);
+    });
+    host.append(title, grid);
+  }
+
   let channelRenderToken = 0;
   const catalogoPronto = {};
   function render(options = {}) {
@@ -1624,7 +1693,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const sectionTitle=$("channel-section-title");
     if(sectionTitle)sectionTitle.textContent=channelMode==="radio"?"Estações de rádio":channelMode==="events"?"Eventos e esportes":channelMode==="movie"?"Filmes":channelMode==="series"?"Séries":favoriteOnly?"Meus Favoritos":"Canais";
     const renderToken = ++channelRenderToken;
-    els.channels.replaceChildren();updatePlayerWelcome(visible);
+    els.channels.replaceChildren();updatePlayerWelcome(visible);renderCatalogPromoBanners(displayItems, channelMode);
     if(!displayItems.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent=channels.length?(channelMode==="series"?"Nenhuma série com episódios T01E01 foi encontrada nesta lista.":"Nenhum canal corresponde aos filtros."):"Adicione uma lista M3U para carregar seus canais.";els.channels.append(empty);}
     else {
       // Modo automático: adapta o tamanho dos lotes aos recursos informados pelo navegador.

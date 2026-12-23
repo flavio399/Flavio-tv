@@ -1539,24 +1539,31 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     grid.className = "catalog-promo-grid";
     const seen = new Set();
     const candidates = [];
+    const validArt = value => typeof value === "string" && /^https?:\/\//i.test(value.trim());
     for (const item of (items || [])) {
-      const art = item.posterUrl || item.capa || item.logo || item.image || item.poster || "";
-      if (!/^https?:\/\//i.test(art)) continue;
       const name = item.title || item.name || item.nome || "";
       const key = mode === "movie" ? normalizeHomeMovieKey(name) : normalizeHomeTitle(name);
       if (key && seen.has(key)) continue;
+      const cached = libraryPosterCache[(mode === "movie" ? "movie|" : "series|") + posterSearchName(name).toLocaleLowerCase("pt-BR")]
+        || libraryPosterCache["saimo-v2|" + mode + "|" + String(name).toLocaleLowerCase("pt-BR")] || "";
+      // Prioriza pôsteres de filme/série; logo de canal fica como último recurso.
+      const poster = [item.posterUrl, item.capa, item.image, item.poster, cached].find(validArt) || "";
+      const logo = validArt(item.logo) ? item.logo : "";
+      const art = poster || logo;
+      if (!art) continue;
       if (key) seen.add(key);
-      candidates.push({art, name, content:item});
-      if (candidates.length >= 6) break;
+      candidates.push({art, name, content:item, hasPoster:Boolean(poster)});
     }
-    if (!candidates.length) {
+    candidates.sort((a,b) => Number(b.hasPoster) - Number(a.hasPoster));
+    const selected = candidates.slice(0, 6);
+    if (!selected.length) {
       const empty = document.createElement("p");
       empty.className = "catalog-promo-empty";
-      empty.textContent = mode === "movie" ? "Os destaques de filmes aparecerão aqui quando as capas estiverem disponíveis." : "Os destaques de séries aparecerão aqui quando as capas estiverem disponíveis.";
+      empty.textContent = mode === "movie" ? "Nenhum filme com capa disponível nesta lista." : "Nenhuma série com capa disponível nesta lista.";
       host.append(title, empty);
       return;
     }
-    candidates.forEach(item => {
+    selected.forEach(item => {
       const card = document.createElement("button");
       card.type = "button";
       card.className = "catalog-promo-card";

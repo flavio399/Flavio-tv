@@ -1671,9 +1671,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       appendBatch();
     }
     renderVodFeaturedShelf(remoteItems, channelMode);
+    // Inicia o carregamento das capas mesmo nas trocas de aba adiadas.
+    // Isso evita que a biblioteca de Séries abra vazia até o primeiro clique.
+    enrichLibraryPosters(visible,channelMode);
+    if (channelMode === "movie" || channelMode === "series") enrichSaimoPosters(remoteItems, channelMode);
     if (!options.deferSecondary) {
-      enrichLibraryPosters(visible,channelMode);
-      if (channelMode === "movie" || channelMode === "series") enrichSaimoPosters(remoteItems, channelMode);
       renderLists(); renderFilters();
     }
     updateActiveChannelCard(); updateChannelNavigation();

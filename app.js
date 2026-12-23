@@ -4340,14 +4340,48 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       .replace(/\b(4k|uhd|fhd|hd|sd|1080p|720p|dublado|dublada|legendado|legendada|dual audio|dual áudio)\b/gi, " ")
       .replace(/\b(19|20)\d{2}\b/g, " ").replace(/[._-]+/g, " ").replace(/\s+/g, " ").trim();
   }
+  const homePosterIndexes = { movie: null, series: null };
+  function findHomeCatalogPoster(channel, type) {
+    const episode = type === "series" ? parseImportedEpisode(channel) : null;
+    const title = episode?.seriesName || channel.name || "";
+    const normalized = posterSearchName(title).toLocaleLowerCase("pt-BR");
+    if (!normalized) return "";
+    let index = homePosterIndexes[type];
+    if (!index) {
+      try {
+        const stored = JSON.parse(localStorage.getItem("flavio-tv-home-" + type) || "[]");
+        if (!Array.isArray(stored) || !stored.length) return "";
+        index = new Map();
+        stored.forEach(item => {
+          const itemTitle = posterSearchName(item.title || item.name || "").toLocaleLowerCase("pt-BR");
+          const poster = item.posterUrl || item.capa || item.logo || item.image || "";
+          if (itemTitle && /^https?:\/\//i.test(poster) && !index.has(itemTitle)) index.set(itemTitle, poster);
+        });
+        homePosterIndexes[type] = index;
+      } catch (_) {
+        return "";
+      }
+    }
+    return index.get(normalized) || "";
+  }
   async function lookupLibraryPoster(channel, type, key) {
-    const name = posterSearchName(channel.name);
+    const episode = type === "series" ? parseImportedEpisode(channel) : null;
+    const name = posterSearchName(episode?.seriesName || channel.name);
     if (!name) return;
     const cacheKey = type + "|" + name.toLocaleLowerCase("pt-BR");
     if (libraryPosterCache[cacheKey]) {
       channel.posterUrl = libraryPosterCache[cacheKey];
       return;
     }
+    const homePoster = findHomeCatalogPoster(channel, type) ||
+      libraryPosterCache["saimo-v2|" + type + "|" + name.toLocaleLowerCase("pt-BR")] || "";
+    if (homePoster) {
+      libraryPosterCache[cacheKey] = homePoster;
+      channel.posterUrl = homePoster;
+      try { localStorage.setItem("flavio-tv-library-poster-cache", JSON.stringify(libraryPosterCache)); } catch (_) {}
+      return;
+    }
+    if (!key) return;
     // Não conservar resultados vazios: o serviço pode voltar a responder depois.
     if (libraryPosterInFlight.has(cacheKey)) return;
     libraryPosterInFlight.add(cacheKey);
@@ -4375,7 +4409,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   async function enrichLibraryPosters(items, type) {
     if (type !== "movie" && type !== "series") return;
     const key = (tmdbKey.value || localStorage.getItem("flavio-tv-tmdb-key") || "").trim();
-    if (!key) return;
     const run = ++libraryPosterRun;
     const candidates = items.filter(channel => !channel.posterUrl && channel.contentType === type);
     let cursor = 0;

@@ -6194,3 +6194,12 @@ button:focus-visible{outline:3px solid #fff!important;outline-offset:3px!importa
 .catalog-promo-empty{margin:0;color:#aeb8c8;font-size:13px}
 @media(max-width:900px){.catalog-promo-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}}
 @media(max-width:520px){.catalog-promo-banners{padding:0 12px}.catalog-promo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.catalog-promo-card span{font-size:11px}}
+
+
+/* Artes alternadas das Rádios do Brasil e do Mundo no player em espera. */
+#live-view .player-empty .radio-promo-gallery{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:hidden;background:#020b20}
+#live-view .player-empty .radio-promo-slide{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;padding:0;margin:0;border:0;border-radius:0;opacity:0;animation:radioPromoCrossfade 16s infinite;pointer-events:none}
+#live-view .player-empty .radio-promo-brazil{animation-delay:0s}
+#live-view .player-empty .radio-promo-world{animation-delay:8s}
+@keyframes radioPromoCrossfade{0%,44%{opacity:1}50%,94%{opacity:0}100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){#live-view .player-empty .radio-promo-slide{animation:none;opacity:0}#live-view .player-empty .radio-promo-brazil{opacity:1}}

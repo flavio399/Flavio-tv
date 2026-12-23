@@ -1697,13 +1697,31 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if(catalogSort==="custom") { const pos=new Map(channelOrder.map((id,i)=>[String(id),i])); return copy.sort((a,b)=>(pos.get(String(a.id))??Number.MAX_SAFE_INTEGER)-(pos.get(String(b.id))??Number.MAX_SAFE_INTEGER)||byName(a,b)); }
     return copy;
   }
+  function normalizeHomeMovieKey(value) {
+    return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR")
+      .replace(/\.(mkv|mp4|avi|mov)$/i, "")
+      .replace(/\[[^\]]*\]/g, " ")
+      .replace(/\((?:19|20)\d{2}\)/g, " ")
+      .replace(/\b(?:19|20)\d{2}\b/g, " ")
+      .replace(/\b(?:4k|8k|uhd|fhd|full\s?hd|hd|sd|hdr10?|dolby\s?vision|web[- ]?dl|web[- ]?rip|bluray|blu[- ]?ray|brrip|dvdrip|h\.?264|h\.?265|x264|x265|dublado|legendado|dual\s?audio|lançamento|lancamento)\b/gi, " ")
+      .replace(/[^a-z0-9]+/g, " ").trim();
+  }
+
   function appendHomePosterCards(target, items, kind) {
     if (!target) return;
     target.replaceChildren();
     // Sem capa, sem cartão: nada de banner escuro sem informação.
+    const seenMovies = new Set();
     const available = (items || [])
       .filter(item => item.saimo ||
         /^https?:\/\//i.test(item.posterUrl || item.capa || item.logo || item.image || ""))
+      .filter(item => {
+        if (kind !== "movie") return true;
+        const key = normalizeHomeMovieKey(item.title || item.name || item.nome);
+        if (!key || seenMovies.has(key)) return false;
+        seenMovies.add(key);
+        return true;
+      })
       .slice(0, 18);
     const shelf = target.closest(".home-shelf");
     if (shelf) shelf.hidden = false;
@@ -1974,8 +1992,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     // Mantém apenas os 18 melhores enquanto percorre a lista uma única vez.
     // Evita criar e ordenar centenas de milhares de objetos em listas grandes.
     const topMovies = [];
+    const movieTitlesSeen = new Set();
     for (const channel of channels) {
       if (channel.contentType !== "movie" || isAdultChannel(channel)) continue;
+      const movieKey = normalizeHomeMovieKey(channel.name || channel.title || channel.nome);
+      if (!movieKey || movieTitlesSeen.has(movieKey)) continue;
+      movieTitlesSeen.add(movieKey);
       const candidate = { channel, ano: anoDoFilme(channel), name: String(channel.name || "") };
       let low = 0;
       let high = topMovies.length;

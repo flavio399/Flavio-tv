@@ -5800,3 +5800,33 @@ button:focus-visible{outline:3px solid #fff!important;outline-offset:3px!importa
 #live-view.watch-layout:not([hidden])>.player-section #player-wrap{order:2!important;display:block!important;visibility:visible!important;width:100%!important;height:auto!important;min-height:220px!important;aspect-ratio:16/9!important;max-height:none!important}
 #live-view.watch-layout:not([hidden])>.player-section .channel-navigation{order:3!important}
 #live-view.watch-layout:not([hidden])>.player-section #player-message{order:4!important}
+
+
+/* Aviso visual quando todas as tentativas de reprodução falharem */
+.player-error-overlay{position:absolute;inset:0;z-index:8;display:grid;grid-template-columns:minmax(150px,.78fr) minmax(0,1.22fr);align-items:center;gap:clamp(10px,2vw,28px);padding:clamp(14px,3vw,34px);overflow:auto;background:radial-gradient(ellipse at 18% 45%,#174477 0,transparent 48%),linear-gradient(135deg,#06152a 0%,#081d38 58%,#0c2442 100%);color:#f7f9ff}
+.player-error-overlay[hidden]{display:none}
+.player-error-art{width:100%;max-width:290px;justify-self:center}
+.player-error-art svg{display:block;width:100%;height:auto;filter:drop-shadow(0 12px 20px #0008)}
+.player-error-copy{min-width:0}
+.player-error-kicker{display:inline-block;color:#ff9a3d;font-size:10px;font-weight:900;letter-spacing:.16em;margin-bottom:9px}
+.player-error-copy h3{font-size:clamp(17px,2.4vw,29px);line-height:1.15;margin:0 0 12px}
+.player-error-copy p{font-size:clamp(11px,1.25vw,15px);line-height:1.45;color:#d6e3f4;margin:0 0 10px}
+.player-error-copy .player-error-hint{color:#ffb56e;font-weight:700}
+.player-error-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+.player-error-actions button{border:1px solid #2787f5;border-radius:9px;padding:9px 13px;background:#1266bd;color:white;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.player-error-actions button+button{background:#0b1b31;border-color:#ff8a32}
+.player-error-actions button:hover{filter:brightness(1.15)}
+@media(max-width:560px){.player-error-overlay{grid-template-columns:100px minmax(0,1fr);gap:10px;padding:12px}.player-error-art{max-width:120px}.player-error-copy h3{font-size:15px}.player-error-copy p{font-size:10px}.player-error-kicker{font-size:8px}.player-error-actions{gap:6px;margin-top:8px}.player-error-actions button{font-size:10px;padding:7px 9px}}
+@media(max-width:360px){.player-error-overlay{grid-template-columns:1fr;text-align:center}.player-error-art{max-width:95px}.player-error-actions{justify-content:center}}
+
+
+/* Movimento discreto: engrenagens giram e o técnico trabalha */
+.player-error-art .gear-teeth-main{transform-box:fill-box;transform-origin:145px 135px;animation:flavio-gear-spin 12s linear infinite}
+.player-error-art .gear-rotor-small{transform-box:fill-box;transform-origin:center;animation:flavio-gear-spin-reverse 9s linear infinite}
+.player-error-art .worker-arm{transform-box:fill-box;transform-origin:10% 50%;animation:flavio-worker-motion 2.8s ease-in-out infinite}
+.player-error-art svg{animation:flavio-worker-breathe 4s ease-in-out infinite}
+@keyframes flavio-gear-spin{to{rotate:360deg}}
+@keyframes flavio-gear-spin-reverse{to{rotate:-360deg}}
+@keyframes flavio-worker-motion{0%,100%{rotate:0deg}50%{rotate:-7deg}}
+@keyframes flavio-worker-breathe{0%,100%{translate:0 0}50%{translate:0 -3px}}
+@media(prefers-reduced-motion:reduce){.player-error-art .gear-teeth-main,.player-error-art .gear-rotor-small,.player-error-art .worker-arm,.player-error-art svg{animation:none}}

@@ -1546,7 +1546,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       const key = mode === "movie" ? normalizeHomeMovieKey(name) : normalizeHomeTitle(name);
       if (key && seen.has(key)) continue;
       if (key) seen.add(key);
-      candidates.push({art, name});
+      candidates.push({art, name, content:item});
       if (candidates.length >= 6) break;
     }
     if (!candidates.length) {
@@ -1557,8 +1557,20 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       return;
     }
     candidates.forEach(item => {
-      const card = document.createElement("div");
+      const card = document.createElement("button");
+      card.type = "button";
       card.className = "catalog-promo-card";
+      card.setAttribute("aria-label", (mode === "movie" ? "Abrir filme " : "Abrir série ") + (item.name || "selecionado"));
+      card.title = "Abrir " + (item.name || (mode === "movie" ? "filme" : "série"));
+      card.addEventListener("click", () => {
+        if (mode === "movie") {
+          if (item.content.letter) openSaimoMovie(item.content);
+          else openImportedMoviePreview(item.content);
+        } else {
+          if (item.content.letter) openSaimoSeries(item.content);
+          else openImportedSeriesDetails(item.content);
+        }
+      });
       const image = document.createElement("img");
       image.src = item.art;
       image.alt = item.name ? "Capa de " + item.name : "";
@@ -1575,7 +1587,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     });
     host.append(title, grid);
   }
-
   let channelRenderToken = 0;
   const catalogoPronto = {};
   function render(options = {}) {

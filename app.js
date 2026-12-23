@@ -2258,7 +2258,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (item.contentType !== "movie" || isAdultChannel(item) ||
           !(item.name || item.title)) continue;
       const titulo = normalizeHomeTitle(item.name || item.title);
-      const imagem = /^https?:\\/\\//i.test(arte(item)) ? String(arte(item)) : "";
+      const imagem = /^https?:\/\//i.test(arte(item)) ? String(arte(item)) : "";
       const capa = imagem ? imagem.split("?")[0].replace(/\\/g, "/").toLowerCase() : "";
       if (!titulo || titulosVistos.has(titulo) || (capa && capasVistas.has(capa))) continue;
       titulosVistos.add(titulo);

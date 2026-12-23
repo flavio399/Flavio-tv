@@ -1741,6 +1741,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       card.setAttribute("tabindex", "0");
       const title = item.title || item.name || item.nome || (kind === "movie" ? "Filme" : "Série");
       card.setAttribute("aria-label", (kind === "movie" ? "Abrir filme " : "Abrir série ") + title);
+      // Referência direta ao item para o listener delegado de segurança.
+      card.__flavioHomeItem = item;
+      card.__flavioHomeKind = kind;
       const art = item.posterUrl || item.capa || item.logo || item.image || "";
       if (art && /^https?:\/\//i.test(art)) {
         const image = document.createElement("img");
@@ -1819,6 +1822,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       tile.setAttribute("role", "button");
       tile.setAttribute("tabindex", "0");
       tile.setAttribute("aria-label", "Assistir " + (channel.name || "canal"));
+      tile.__flavioHomeChannel = channel;
       const openChannel = () => { setView("live"); requestPlayerFullscreenFromGesture(); playChannel(channel); focusMainPlayer(); };
       tile.addEventListener("click", openChannel);
       tile.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openChannel(); } });
@@ -1967,14 +1971,28 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       }
       return ano;
     };
-    const items = channels
-      .filter(channel => channel.contentType === "movie" && !isAdultChannel(channel))
-      .map(channel => ({ channel, ano: anoDoFilme(channel) }))
-      .sort((a, b) => b.ano - a.ano ||
-        String(a.channel.name || "").localeCompare(String(b.channel.name || ""), "pt-BR"))
-      .slice(0, 18)
-      .map(item => item.channel);
-    appendHomePosterCards(target, items, kind);
+    // Mantém apenas os 18 melhores enquanto percorre a lista uma única vez.
+    // Evita criar e ordenar centenas de milhares de objetos em listas grandes.
+    const topMovies = [];
+    for (const channel of channels) {
+      if (channel.contentType !== "movie" || isAdultChannel(channel)) continue;
+      const candidate = { channel, ano: anoDoFilme(channel), name: String(channel.name || "") };
+      let low = 0;
+      let high = topMovies.length;
+      while (low < high) {
+        const middle = (low + high) >>> 1;
+        const current = topMovies[middle];
+        const comesBefore = candidate.ano > current.ano ||
+          (candidate.ano === current.ano && candidate.name.localeCompare(current.name, "pt-BR") < 0);
+        if (comesBefore) high = middle;
+        else low = middle + 1;
+      }
+      if (low < 18) {
+        topMovies.splice(low, 0, candidate);
+        if (topMovies.length > 18) topMovies.pop();
+      }
+    }
+    appendHomePosterCards(target, topMovies.map(item => item.channel), kind);
   }
 
   let homeMoviesLoaded = false;
@@ -2063,6 +2081,27 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       target.append(card);
     });
   }
+  // Fallback delegado: garante que capas e logos continuem abrindo mesmo
+  // quando um elemento interno/overlay intercepta os listeners individuais.
+  document.addEventListener("click", event => {
+    const poster = event.target.closest?.(".home-poster-action");
+    if (poster?.__flavioHomeItem) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      openHomePosterItem(poster.__flavioHomeItem, poster.__flavioHomeKind);
+      return;
+    }
+    const channelTile = event.target.closest?.(".home-channel-image");
+    if (channelTile?.__flavioHomeChannel) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const channel = channelTile.__flavioHomeChannel;
+      setView("live");
+      playChannel(channel);
+      focusMainPlayer();
+    }
+  }, true);
+
   function updateHomeFeature() {
     const title = $("home-feature-title");
     const subtitle = $("home-feature-subtitle");
@@ -2207,15 +2246,40 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     };
     const arte = item => item?.posterUrl || item?.capa || item?.logo || item?.image || "";
     const slides = [];
-    const filme = channels
-      .filter(item => item.contentType === "movie" && !isAdultChannel(item))
-      .sort((a, b) => ano(b) - ano(a))[0];
-    if (filme) slides.push({
-      tag: "🎬 FILME MAIS NOVO" + (ano(filme) ? " • " + ano(filme) : ""),
+    // Testa vários títulos reais da lista importada, em vez de repetir
+    // somente o filme mais recente. Prioriza itens com capa válida para que
+    // cada banner seja visível e abra o próprio filme selecionado.
+    const filmesDestaque = [];
+    const titulosVistos = new Set();
+    const capasVistas = new Set();
+    // Percorre o catálogo sem ordenar centenas de milhares de registros.
+    // Elimina títulos repetidos e também entradas diferentes que reutilizam a mesma capa.
+    for (const item of channels) {
+      if (item.contentType !== "movie" || isAdultChannel(item) ||
+          !(item.name || item.title)) continue;
+      const titulo = normalizeHomeTitle(item.name || item.title);
+      const imagem = /^https?:\\/\\//i.test(arte(item)) ? String(arte(item)) : "";
+      const capa = imagem ? imagem.split("?")[0].replace(/\\/g, "/").toLowerCase() : "";
+      if (!titulo || titulosVistos.has(titulo) || (capa && capasVistas.has(capa))) continue;
+      titulosVistos.add(titulo);
+      if (capa) capasVistas.add(capa);
+      const candidate = item;
+      let position = filmesDestaque.findIndex(existing =>
+        ano(candidate) > ano(existing) ||
+        (ano(candidate) === ano(existing) &&
+          String(candidate.name || candidate.title).localeCompare(
+            String(existing.name || existing.title), "pt-BR") < 0));
+      if (position < 0) position = filmesDestaque.length;
+      filmesDestaque.splice(position, 0, candidate);
+      if (filmesDestaque.length > 4) filmesDestaque.pop();
+    }
+    filmesDestaque.forEach((filme, index) => slides.push({
+      tag: "🎬 FILME DA SUA LISTA" + (ano(filme) ? " • " + ano(filme) : "") +
+        " • " + (index + 1) + "/" + filmesDestaque.length,
       title: filme.name || filme.title || "Filme em destaque",
-      desc: "Ativo na sua lista. Toque em assistir para começar agora.",
+      desc: "Filme encontrado na sua lista. Toque em assistir para testar a abertura.",
       view: "library-movies", art: arte(filme), channel: filme
-    });
+    }));
     const serie = buildImportedSeriesGroups(
       channels.filter(item => item.contentType === "series" && !isAdultChannel(item))
     ).find(group => group.episodes?.length);
@@ -2223,7 +2287,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       tag: "🍿 SÉRIE ATIVA NA SUA LISTA",
       title: serie.title || serie.name || "Série em destaque",
       desc: serie.seasons?.length ? serie.seasons.length + " temporada(s) disponível(is) para maratonar." : "Episódios disponíveis para maratonar.",
-      view: "library-series", art: arte(serie), channel: serie.episodes[0].channel
+      view: "library-series", art: arte(serie), channel: serie.episodes[0].channel, series: serie
     });
     else {
       const serieAtiva = channels.find(item => item.contentType === "series" && !isAdultChannel(item));
@@ -2255,10 +2319,19 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (tag) tag.textContent = slide.tag;
     if (title) title.textContent = slide.title;
     if (subtitle) subtitle.textContent = slide.desc;
-    document.querySelectorAll("[data-showcase-slide]").forEach((dot, i) => {
-      dot.hidden = i >= homeShowcaseSlides.length;
-      dot.classList.toggle("active", i === homeShowcaseIndex);
-    });
+    const dotsHost = document.querySelector(".showcase-dots");
+    if (dotsHost) {
+      dotsHost.replaceChildren();
+      homeShowcaseSlides.forEach((item, i) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.dataset.showcaseSlide = String(i);
+        dot.classList.toggle("active", i === homeShowcaseIndex);
+        dot.setAttribute("aria-label", "Abrir banner " + (i + 1) + ": " + (item.title || "Destaque"));
+        dot.addEventListener("click", () => mudarBannerManualmente(i));
+        dotsHost.append(dot);
+      });
+    }
     const banner = document.querySelector(".home-feature-banner");
     if (banner) {
       banner.dataset.showcaseView = slide.view;
@@ -2275,7 +2348,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       }
     }
   }
-  document.querySelectorAll("[data-showcase-slide]").forEach(dot => dot.addEventListener("click", () => mudarBannerManualmente(Number(dot.dataset.showcaseSlide))));
   $("showcase-prev")?.addEventListener("click", () => mudarBannerManualmente(homeShowcaseIndex - 1));
   $("showcase-next")?.addEventListener("click", () => mudarBannerManualmente(homeShowcaseIndex + 1));
   const homeBanner = document.querySelector(".home-feature-banner");
@@ -2350,7 +2422,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (channel && destination === "library-movies") {
       openImportedMoviePreview(channel);
     } else if (channel && destination === "library-series") {
-      openHomePosterItem(channel, "series");
+      const series = homeShowcaseSlides[homeShowcaseIndex]?.series;
+      if (series?.episodes?.length) openImportedSeriesDetails(series);
+      else openHomePosterItem(channel, "series");
     } else if (channel) {
       setView(destination);
       requestPlayerFullscreenFromGesture();
@@ -2482,39 +2556,75 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     dialog?.classList.remove("imported-series-preview");
     dialog?.classList.add("imported-movie-preview");
     if (!dialog || !body) {
-      setView("live");
+      setView("library-movies");
       playChannel(channel);
       return;
     }
     body.replaceChildren();
-    const layout = document.createElement("div");
-    layout.className = "detail-layout";
+    const artworkUrl = channel.posterUrl || channel.logo || "";
+    const backdrop = document.createElement("div");
+    backdrop.className = "movie-detail-backdrop";
+    if (artworkUrl) {
+      const background = document.createElement("img");
+      background.src = artworkUrl;
+      background.alt = "";
+      background.setAttribute("aria-hidden", "true");
+      background.onerror = () => background.remove();
+      backdrop.append(background);
+    }
+    const content = document.createElement("section");
+    content.className = "movie-detail-content";
     const artwork = document.createElement("img");
     artwork.className = "detail-poster";
-    artwork.alt = "Capa de " + (channel.name || "filme");
-    const artworkUrl = channel.posterUrl || channel.logo || "";
+    artwork.alt = "Pôster de " + (channel.name || "filme");
     if (artworkUrl) artwork.src = artworkUrl;
     else artwork.hidden = true;
-    const info = document.createElement("div");
-    info.className = "detail-info";
+    artwork.onerror = () => { artwork.hidden = true; };
+    const label = document.createElement("p");
+    label.className = "movie-detail-kicker";
+    label.textContent = "FILME";
     const heading = document.createElement("h2");
     heading.textContent = channel.name || "Filme";
-    const facts = document.createElement("p");
-    facts.className = "detail-facts";
-    facts.textContent = [channel.group || "Filme", channel.language === "dub" ? "Dublado" : channel.language === "leg" ? "Legendado" : ""].filter(Boolean).join(" • ");
-    const description = blocoSinopse(channel, "movie");
+    const year = String(channel.name || "").match(/\b(?:19|20)\d{2}\b/);
+    const facts = document.createElement("div");
+    facts.className = "movie-detail-facts";
+    [year?.[0], channel.language === "dub" ? "Dublado" : channel.language === "leg" ? "Legendado" : "", channel.group && channel.group !== "Filmes" ? channel.group : ""]
+      .filter(Boolean).forEach(value => {
+        const chip = document.createElement("span");
+        chip.textContent = value;
+        facts.append(chip);
+      });
+    const actions = document.createElement("div");
+    actions.className = "movie-detail-actions";
     const play = document.createElement("button");
     play.type = "button";
     play.className = "button button-primary";
-    play.textContent = "▶ Assistir filme";
+    play.textContent = "▶ Assistir";
     play.addEventListener("click", () => {
       dialog.close();
-      // A reprodução de filmes permanece na biblioteca de filmes; não muda para Ao Vivo.
       setView("library-movies");
       playChannel(channel);
-      focusMainPlayer();    });    info.append(heading, facts, description, play);
-    layout.append(artwork, info);
-    body.append(layout);
+      focusMainPlayer();
+    });
+    const favorite = document.createElement("button");
+    favorite.type = "button";
+    const updateFavoriteLabel = () => {
+      const active = favorites.has(channel.id);
+      favorite.className = "button button-outline movie-detail-favorite" + (active ? " active" : "");
+      favorite.textContent = active ? "♥ Favoritado" : "♡ Favoritar";
+      favorite.setAttribute("aria-pressed", String(active));
+    };
+    updateFavoriteLabel();
+    favorite.addEventListener("click", () => {
+      favorites.has(channel.id) ? favorites.delete(channel.id) : favorites.add(channel.id);
+      save();
+      updateFavoriteLabel();
+    });
+    actions.append(play, favorite);
+    const description = blocoSinopse(channel, "movie");
+    description.classList.add("movie-detail-description");
+    content.append(artwork, label, heading, facts, actions, description);
+    body.append(backdrop, content);
     dialog.showModal();
   }
   function parseImportedEpisode(channel) {
@@ -2548,30 +2658,140 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     return [...groups.values()].map(group=>{group.episodes.sort((a,b)=>a.season-b.season||a.number-b.number);group.seasons=[...new Set(group.episodes.map(item=>item.season))].sort((a,b)=>a-b);return group;}).sort((a,b)=>a.name.localeCompare(b.name,"pt-BR",{sensitivity:"base"}));
   }
   function openImportedSeriesDetails(series) {
-    const dialog=$("catalog-detail-dialog"),body=$("catalog-detail-body");if(!dialog||!body)return;
-    dialog.classList.remove("imported-movie-preview");dialog.classList.add("imported-series-preview");body.replaceChildren();
-    const layout=document.createElement("div");layout.className="detail-layout";
-    const poster=document.createElement("img");poster.className="detail-poster";poster.alt="Capa de "+series.name;if(series.posterUrl)poster.src=series.posterUrl;else poster.hidden=true;
-    const info=document.createElement("div");info.className="detail-info";
-    const heading=document.createElement("h2");heading.textContent=series.name;
-    const facts=document.createElement("p");facts.className="detail-facts";facts.textContent=series.seasons.length+" temporada(s) • "+series.episodes.length+" episódio(s)"+(series.language==="dub"?" • Dublado":series.language==="leg"?" • Legendado":"");
-    const description=blocoSinopse(series, "series");
-    const hint=document.createElement("p");hint.textContent="Escolha uma temporada e depois selecione o episódio que deseja assistir.";
-    info.append(heading,facts,description,hint);layout.append(poster,info);body.append(layout);
-    const section=document.createElement("section");section.className="detail-seasons";
-    const title=document.createElement("h3");title.textContent="Temporadas";
-    const select=document.createElement("select");select.setAttribute("aria-label","Escolher temporada");
-    series.seasons.forEach(number=>select.add(new Option(number===0?"Especiais":"Temporada "+number,String(number))));
-    const episodeList=document.createElement("div");episodeList.className="episode-list";
-    const renderEpisodes=()=>{episodeList.replaceChildren();series.episodes.filter(item=>item.season===Number(select.value)).forEach(item=>{
-      const row=document.createElement("article");row.className="episode-row";const label=document.createElement("div");
-      const name=document.createElement("strong");name.textContent="E"+String(item.number).padStart(2,"0")+" · "+(item.channel.name||series.name);
-      const sourceInfo=document.createElement("p");sourceInfo.className="detail-muted";sourceInfo.textContent=(item.channel.sources||[]).length+" fonte(s) disponível(is)";
-      label.append(name,sourceInfo);const play=document.createElement("button");play.type="button";play.className="button button-primary";play.textContent="▶ Assistir";
-      play.addEventListener("click",()=>{dialog.close();setView("library-series");playChannel(item.channel);focusMainPlayer();});row.append(label,play);episodeList.append(row);
-    });if(!episodeList.children.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Nenhum episódio encontrado nesta temporada.";episodeList.append(empty);}};
-    select.addEventListener("change",renderEpisodes);section.append(title,select,episodeList);body.append(section);renderEpisodes();dialog.showModal();
+    const dialog = $("catalog-detail-dialog"), body = $("catalog-detail-body");
+    if (!dialog || !body) return;
+    dialog.classList.remove("imported-movie-preview");
+    dialog.classList.add("imported-series-preview");
+    body.replaceChildren();
+    const firstEpisode = [...(series.episodes || [])].sort((a,b) =>
+      a.season - b.season || a.number - b.number
+    )[0];
+    const posterUrl = series.posterUrl || firstEpisode?.channel?.posterUrl || firstEpisode?.channel?.logo || "";
+    const backdrop = document.createElement("div");
+    backdrop.className = "movie-detail-backdrop";
+    if (posterUrl) {
+      const background = document.createElement("img");
+      background.src = posterUrl;
+      background.alt = "";
+      background.setAttribute("aria-hidden", "true");
+      background.onerror = () => background.remove();
+      backdrop.append(background);
+    }
+    const content = document.createElement("section");
+    content.className = "movie-detail-content series-detail-content";
+    const poster = document.createElement("img");
+    poster.className = "detail-poster";
+    poster.alt = "Pôster de " + series.name;
+    if (posterUrl) poster.src = posterUrl; else poster.hidden = true;
+    poster.onerror = () => { poster.hidden = true; };
+    const kicker = document.createElement("p");
+    kicker.className = "movie-detail-kicker";
+    kicker.textContent = "SÉRIE";
+    const heading = document.createElement("h2");
+    heading.textContent = series.name || "Série";
+    const facts = document.createElement("div");
+    facts.className = "movie-detail-facts";
+    const factValues = [
+      series.year || (String(series.name || "").match(/\b(?:19|20)\d{2}\b/) || [])[0],
+      (series.seasons || []).length + " temporada(s)",
+      String(series.episodes?.length || 0) + " episódio(s)",
+      series.language === "dub" ? "Dublado" : series.language === "leg" ? "Legendado" : ""
+    ].filter(Boolean);
+    factValues.forEach(value => {
+      const chip = document.createElement("span");
+      chip.textContent = value;
+      facts.append(chip);
+    });
+    const actions = document.createElement("div");
+    actions.className = "movie-detail-actions";
+    const playFirst = document.createElement("button");
+    playFirst.type = "button";
+    playFirst.className = "button button-primary";
+    playFirst.textContent = firstEpisode
+      ? "▶ Assistir T" + String(firstEpisode.season).padStart(2,"0") + " E" + String(firstEpisode.number).padStart(2,"0")
+      : "Episódios indisponíveis";
+    playFirst.disabled = !firstEpisode;
+    playFirst.addEventListener("click", () => {
+      dialog.close();
+      setView("library-series");
+      playChannel(firstEpisode.channel);
+      focusMainPlayer();
+    });
+    const favoriteId = firstEpisode?.channel?.id || series.id;
+    const favorite = document.createElement("button");
+    favorite.type = "button";
+    const updateFavorite = () => {
+      const active = favorites.has(favoriteId);
+      favorite.className = "button button-outline movie-detail-favorite" + (active ? " active" : "");
+      favorite.textContent = active ? "♥ Favoritado" : "♡ Favoritar";
+      favorite.setAttribute("aria-pressed", String(active));
+    };
+    updateFavorite();
+    favorite.addEventListener("click", () => {
+      favorites.has(favoriteId) ? favorites.delete(favoriteId) : favorites.add(favoriteId);
+      save();
+      updateFavorite();
+    });
+    actions.append(playFirst, favorite);
+    const description = blocoSinopse(series, "series");
+    description.classList.add("movie-detail-description");
+    content.append(poster, kicker, heading, facts, actions, description);
+    body.append(backdrop, content);
+
+    const section = document.createElement("section");
+    section.className = "detail-seasons series-detail-seasons";
+    const seasonTitle = document.createElement("h3");
+    seasonTitle.textContent = "Temporadas e episódios";
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", "Escolher temporada");
+    (series.seasons || []).forEach(number => select.add(new Option(
+      number === 0 ? "Especiais" : "Temporada " + number, String(number)
+    )));
+    const episodeList = document.createElement("div");
+    episodeList.className = "episode-list";
+    const renderEpisodes = () => {
+      episodeList.replaceChildren();
+      (series.episodes || []).filter(item => item.season === Number(select.value)).forEach(item => {
+        const row = document.createElement("article");
+        row.className = "episode-row";
+        const label = document.createElement("div");
+        const name = document.createElement("strong");
+        name.textContent = "T" + String(item.season).padStart(2,"0") +
+          " E" + String(item.number).padStart(2,"0") + " · " + (item.channel.name || series.name);
+        const sourceInfo = document.createElement("p");
+        sourceInfo.className = "detail-muted";
+        sourceInfo.textContent = (item.channel.sources || []).length + " fonte(s) disponível(is)";
+        label.append(name, sourceInfo);
+        const play = document.createElement("button");
+        play.type = "button";
+        play.className = "button button-primary";
+        play.textContent = "▶ Assistir";
+        play.addEventListener("click", () => {
+          dialog.close();
+          setView("library-series");
+          playChannel(item.channel);
+          focusMainPlayer();
+        });
+        row.append(label, play);
+        episodeList.append(row);
+      });
+      if (!episodeList.children.length) {
+        const empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "Nenhum episódio encontrado nesta temporada.";
+        episodeList.append(empty);
+      }
+    };
+    if (select.options.length) {
+      select.value = String(firstEpisode?.season ?? series.seasons[0]);
+      select.addEventListener("change", renderEpisodes);
+      section.append(seasonTitle, select, episodeList);
+      body.append(section);
+      renderEpisodes();
+    }
+    dialog.showModal();
   }
+
   function importedSeriesCard(series) {
     const card=document.createElement("div");card.className="channel-card imported-series-card";
     card.dataset.seriesKey=series.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR")+"|"+(series.language||"");
@@ -4101,18 +4321,33 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   document.addEventListener("pointerdown", () => showFullscreenControls(), true);
   document.addEventListener("mousemove", () => showFullscreenControls(), true);
   document.addEventListener("keydown", event => { if (isPlayerFullscreen() && ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter"," "].includes(event.key)) showFullscreenControls(); }, true);
-  $("fullscreen-open").addEventListener("click",async()=>{
-    // Remove a moldura sticky imediatamente no toque, antes da transição do WebView.
-    // Alguns Androids não disparam fullscreenchange de forma consistente.
+  $("fullscreen-open")?.addEventListener("click", () => {
+    // A chamada precisa ocorrer diretamente no gesto do usuário (sem await anterior).
     setFullscreenFrameClean(true);
+    const request = playerWrap?.requestFullscreen || playerWrap?.webkitRequestFullscreen;
+    if (request) {
+      try {
+        const result = request.call(playerWrap);
+        Promise.resolve(result).then(() => lockPlayerLandscape()).catch(error => {
+          console.error("FLÁVIO TV: falha ao abrir tela cheia do player:", error);
+          if (!isPlayerFullscreen()) setFullscreenFrameClean(false);
+          if (els.message) els.message.textContent = "O navegador bloqueou a tela cheia. Clique novamente ou use o botão de tela cheia do vídeo.";
+      });
+      } catch (error) {
+        console.error("FLÁVIO TV: erro ao solicitar tela cheia:", error);
+        if (!isPlayerFullscreen()) setFullscreenFrameClean(false);
+        if (els.message) els.message.textContent = "Não foi possível ampliar o player neste navegador.";
+      }
+      return;
+    }
+    // Safari/iOS pode oferecer tela cheia apenas no elemento de vídeo.
     try {
-      if (playerWrap.requestFullscreen) await playerWrap.requestFullscreen();
-      else if (playerWrap.webkitRequestFullscreen) playerWrap.webkitRequestFullscreen();
-      else throw new Error("Fullscreen indisponível");
-      await lockPlayerLandscape();
-    } catch(error) {
-      if (!isPlayerFullscreen()) setFullscreenFrameClean(false);
-      els.message.textContent="A tela cheia não está disponível neste navegador.";
+      if (playerVideo?.webkitEnterFullscreen) playerVideo.webkitEnterFullscreen();
+      else throw new Error("API de tela cheia indisponível");
+    } catch (error) {
+      console.error("FLÁVIO TV: tela cheia indisponível:", error);
+      setFullscreenFrameClean(false);
+      if (els.message) els.message.textContent = "A tela cheia não está disponível neste navegador.";
     }
   });
   $("fs-exit").addEventListener("click",()=>{if(document.fullscreenElement)document.exitFullscreen?.();else playerWrap.webkitExitFullscreen?.();});
@@ -5116,6 +5351,21 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       loadCatalog();
     }
   }
+  // Navegação centralizada: instalada somente quando setView e os dados do app já existem.
+  document.addEventListener("click", event => {
+    const button = event.target.closest(".home-see-all[data-view], .main-nav [data-view], .home-menu-drawer [data-view], .home-shortcuts [data-view]");
+    if (!button) return;
+    const view = button.dataset.view;
+    if (!["home","live","events","radio","library-movies","library-series","favorites","settings","movies","series","play-extra","services","megaflix"].includes(view)) return;
+    event.preventDefault();
+    try {
+      setView(view);
+      window.scrollTo({ top: 0, behavior: "auto" });
+    } catch (error) {
+      console.error("Falha ao trocar de aba:", error);
+    }
+  }, true);
+
   // O botão de abertura do MegaFlix tem destinos diferentes por sistema.
   document.addEventListener("click", event => {
     const launch = event.target.closest("#megaflix-launch");

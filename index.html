@@ -499,6 +499,11 @@
           <p class="muted small">Crie uma senha exclusiva com pelo menos 10 caracteres e guarde-a. Ela não é enviada ao Supabase e não pode ser recuperada. Sem ela, não será possível abrir o backup.</p>
           <div class="sync-buttons"><button id="sync-upload" class="button button-primary" type="button">↑ Enviar backup</button><button id="sync-download" class="button button-outline" type="button">↓ Baixar backup</button><button id="sync-logout" class="button button-outline" type="button">Sair</button></div>
         </div>
+        <div id="sync-recovery-panel" hidden>
+          <label for="sync-new-password">Nova senha da conta</label><input id="sync-new-password" type="password" autocomplete="new-password" placeholder="Mínimo de 8 caracteres">
+          <label for="sync-confirm-password">Confirmar nova senha</label><input id="sync-confirm-password" type="password" autocomplete="new-password" placeholder="Digite novamente a nova senha">
+          <div class="sync-buttons"><button id="sync-save-new-password" class="button button-primary" type="button">Salvar nova senha</button></div>
+        </div>
         <p id="sync-status" class="sync-status" role="status">Entre com seu e-mail para começar.</p>
       </section>
 

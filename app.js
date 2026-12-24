@@ -6382,6 +6382,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       else syncMessage("Conta criada. Confira seu e-mail para confirmar o cadastro e depois entre.");
     } catch(error){syncMessage(error.message,true);}
   });
+  $("sync-resend-confirmation").addEventListener("click",async()=>{
+    try {
+      const email=syncEmail.value.trim();
+      if(!email) throw new Error("Informe o mesmo e-mail usado no cadastro.");
+      syncMessage("Solicitando novo e-mail de confirmação...");
+      await syncAuthRequest("resend",{type:"signup",email});
+      syncMessage("Solicitação enviada. Verifique a caixa de entrada e o spam. Se não chegar, pode haver uma limitação de envio ou configuração de e-mail no serviço.");
+    } catch(error){syncMessage(error.message,true);}
+  });
   $("sync-login").addEventListener("click",async()=>{
     try {
       const email=syncEmail.value.trim(),password=syncPassword.value;

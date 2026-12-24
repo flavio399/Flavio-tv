@@ -12,9 +12,9 @@
   <link rel="preconnect" href="https://api.themoviedb.org">
   <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" type="image/svg+xml" href="./icons/flavio-tv.svg">
-  <link rel="apple-touch-icon" href="./icons/flavio-tv.svg">
-  <link rel="stylesheet" href="./styles.css?v=20261223-tela-erro-animada">
+  <link rel="icon" type="image/svg+xml" href="./logo-flavio-tv.svg">
+  <link rel="apple-touch-icon" href="./logo-flavio-tv.svg">
+  <link rel="stylesheet" href="./styles.css?v=20261223-player-em-cima-v27">
   <title>FLÁVIO TV</title>
 </head>
 <body>
@@ -426,7 +426,7 @@
       <div class="live-program-heading"><p class="eyebrow">SUA PROGRAMAÇÃO</p><h2>Ao Vivo</h2></div>
 <section class="player-section">
       <div class="section-heading"><div><p class="eyebrow">TELA</p><h2 id="now-title">Selecione um canal</h2></div><span id="player-status" class="status">Aguardando canal</span></div>
-      <div class="player-wrap" id="player-wrap"><video id="player" controls controlsList="nofullscreen" playsinline preload="auto"></video><div id="player-loading" class="player-loading" role="status" aria-live="polite" hidden><span class="player-brand-mini" aria-hidden="true"><svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><rect x="24" y="24" width="464" height="464" rx="104" fill="#081426" stroke="#ff8a24" stroke-width="18"/><circle cx="256" cy="236" r="150" fill="#102b4c" stroke="#ff8a24" stroke-width="12"/><path d="M220 145v182l145-91z" fill="#fff"/></svg></span><span class="player-loading-message">Carregando...</span></div><div id="player-empty" class="player-empty"><div class="player-brand-art" aria-hidden="true"><svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><rect x="24" y="24" width="464" height="464" rx="104" fill="#081426" stroke="#ff8a24" stroke-width="18"/><circle cx="256" cy="236" r="150" fill="#102b4c" stroke="#ff8a24" stroke-width="12"/><path d="M220 145v182l145-91z" fill="#fff"/><path d="M128 408h256" stroke="#ff8a24" stroke-width="18" stroke-linecap="round"/></svg></div><strong>FLÁVIO TV</strong><p>Seu entretenimento começa aqui</p></div><div id="player-error-overlay" class="player-error-overlay" hidden role="alert" aria-live="assertive">
+      <div class="player-wrap" id="player-wrap"><video id="player" playsinline preload="auto"></video><div class="player-footer" id="player-footer" aria-label="Controles do player"><button id="pf-play" type="button" aria-label="Reproduzir ou pausar">▶</button><button id="pf-back" type="button" aria-label="Voltar 10 segundos">↺<small>10</small></button><button id="pf-forward" type="button" aria-label="Avançar 10 segundos">↻<small>10</small></button><button id="pf-mute" type="button" aria-label="Silenciar ou ativar som">🔊</button><input id="pf-volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume"><span id="pf-time" class="pf-time">00:00 / 00:00</span><input id="pf-progress" type="range" min="0" max="1000" step="1" value="0" aria-label="Progresso do vídeo"><button id="pf-rate" type="button" aria-label="Velocidade de reprodução" title="Velocidade">⚙<small id="pf-rate-label">1x</small></button><button id="pf-pip" type="button" aria-label="Tela flutuante" title="Tela flutuante">⧉</button><button id="pf-fullscreen" type="button" aria-label="Tela cheia" title="Tela cheia">⛶</button></div><div id="player-loading" class="player-loading" role="status" aria-live="polite" hidden><span class="player-brand-mini" aria-hidden="true"><svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><rect x="24" y="24" width="464" height="464" rx="104" fill="#081426" stroke="#ff8a24" stroke-width="18"/><circle cx="256" cy="236" r="150" fill="#102b4c" stroke="#ff8a24" stroke-width="12"/><path d="M220 145v182l145-91z" fill="#fff"/></svg></span><span class="player-loading-message">Carregando...</span></div><div id="player-empty" class="player-empty"><div class="player-brand-art" aria-hidden="true"><svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><rect x="24" y="24" width="464" height="464" rx="104" fill="#081426" stroke="#ff8a24" stroke-width="18"/><circle cx="256" cy="236" r="150" fill="#102b4c" stroke="#ff8a24" stroke-width="12"/><path d="M220 145v182l145-91z" fill="#fff"/><path d="M128 408h256" stroke="#ff8a24" stroke-width="18" stroke-linecap="round"/></svg></div><strong>FLÁVIO TV</strong><p>Seu entretenimento começa aqui</p></div><div id="player-error-overlay" class="player-error-overlay" hidden role="alert" aria-live="assertive">
   <div class="player-error-art" aria-hidden="true">
     <svg viewBox="0 0 520 420" xmlns="http://www.w3.org/2000/svg">
       <defs><linearGradient id="workerBlue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2787f5"/><stop offset="1" stop-color="#103c78"/></linearGradient><linearGradient id="gearSilver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f1f6ff"/><stop offset="1" stop-color="#7f9dbd"/></linearGradient></defs>
@@ -455,6 +455,7 @@
          </div>
        </section>
     </section>
+    <section id="catalog-promo-banners" class="catalog-promo-banners" hidden aria-live="polite"></section>
     <section class="channels-section">
       <div class="section-heading"><div><p class="eyebrow">LISTA DE CANAIS</p><h2 id="channel-section-title">Seus canais</h2></div><span id="channel-count" class="count">0 canais</span></div>
       <div class="toolbar"><input id="search" type="search" placeholder="Buscar título..." aria-label="Buscar título"><select id="language-filter" aria-label="Idioma" hidden><option value="">Dublado e legendado</option><option value="dub">Dublado</option><option value="leg">Legendado</option></select><select id="category"><option value="">Todas as categorias</option></select><select id="list-filter" multiple size="1" aria-label="Filtrar por uma ou mais listas"></select><button id="list-filter-open" class="button button-outline list-filter-open" type="button" hidden>☷ Escolher listas</button><div id="list-filter-panel" class="list-filter-panel" hidden><div id="list-filter-checkboxes" class="list-filter-checkboxes"></div><div id="list-filter-summary" class="list-filter-summary">Nenhuma lista selecionada — serão exibidas todas</div><button id="list-filter-apply" class="button button-primary list-filter-apply" type="button">OK — Aplicar listas</button></div><select id="catalog-sort" aria-label="Ordenar catálogo"><option value="newest">Mais recentes primeiro</option><option value="original">Ordem da lista</option><option value="az">Nome: A a Z</option><option value="za">Nome: Z a A</option><option value="popular">Mais acessados</option><option value="favorites">Favoritos primeiro</option><option value="category">Por categoria</option><option value="custom">Personalizar (arrastar canais)</option></select></div><div class="category-actions"><button id="edit-category" class="button button-outline" type="button">✎ Renomear categoria selecionada</button><button id="verify-channels" class="button button-outline" type="button">🔎 Verificar canais</button><button id="cancel-verify-channels" class="button button-outline" type="button" hidden>Cancelar verificação</button><button id="toggle-quarantine" class="button button-outline" type="button">🗃 Quarentena (0)</button><button id="export-live-m3u" class="button button-primary" type="button">↓ Exportar canais M3U</button></div><p id="export-m3u-status" class="muted small" role="status">Baixe seus canais ao vivo em um arquivo M3U.</p><div class="category-actions"><button id="adult-mode" class="button button-outline adult-mode" type="button">🔒 ADULTO</button></div>
@@ -618,7 +619,7 @@
   <script src="./storage.js?v=20261222-layout-programacao"></script>
   <script src="./lists.js?v=20261212-lists2"></script>
   <script src="./saimo-vod.js?v=20261214-vod5"></script>
-  <script src="./app.js?v=20261223-tela-erro-animada"></script>
+  <script src="./app.js?v=20261223-rodape-flutuante-v27"></script>
   <script src="./tv-remote.js?v=20261213-filepicker2"></script>
   <script>
     /* FLÁVIO TV: ao virar o celular para horizontal assistindo,
@@ -629,6 +630,7 @@
       const video = document.getElementById("player");
       if (!wrap || !video) return;
       let interagiu = false;
+      let entrouSozinho = false;
       let timer = 0;
       const horizontal = () => window.matchMedia("(orientation: landscape) and (pointer: coarse)").matches;
       const playerVisivel = () => {
@@ -637,6 +639,7 @@
       };
       const entrar = () => {
         if (!interagiu || !horizontal() || !playerVisivel() || document.fullscreenElement) return;
+        entrouSozinho = true;
         const pedido = wrap.requestFullscreen ? wrap.requestFullscreen({ navigationUI: "hide" }) : null;
         if (pedido && pedido.catch) pedido.catch(() => {
           if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
@@ -644,10 +647,16 @@
         else if (!wrap.requestFullscreen && video.webkitEnterFullscreen) video.webkitEnterFullscreen();
       };
       const sair = () => {
-        if (!horizontal() && document.fullscreenElement === wrap && document.exitFullscreen) {
+        // Só sai sozinho quem entrou sozinho: no PC, o resize da tela
+        // cheia manual chamava sair() e derrubava a tela cheia na hora.
+        if (entrouSozinho && !horizontal() && document.fullscreenElement === wrap && document.exitFullscreen) {
+          entrouSozinho = false;
           document.exitFullscreen().catch(() => {});
         }
       };
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement) entrouSozinho = false;
+      });
       const verificar = () => { clearTimeout(timer); timer = setTimeout(() => { entrar(); sair(); }, 250); };
       window.addEventListener("pointerdown", () => { interagiu = true; verificar(); }, { passive: true });
       window.addEventListener("keydown", () => { interagiu = true; });

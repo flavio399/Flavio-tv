@@ -10,7 +10,7 @@
   "theme_color": "#081426",
   "icons": [
     {
-      "src": "./icons/flavio-tv.svg",
+      "src": "./logo-flavio-tv.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

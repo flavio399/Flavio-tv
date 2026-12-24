@@ -1134,7 +1134,24 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
   function updatePlayerWelcome(items) {
     if (!els.empty) return;
-    const mode = channelMode === "movie" ? "movie" : channelMode === "series" ? "series" : "live";
+    const mode = channelMode === "movie" ? "movie" : channelMode === "series" ? "series" : channelMode === "radio" ? "radio" : "live";
+    if (mode === "radio") {
+      const gallery = document.createElement("div");
+      gallery.className = "radio-promo-gallery";
+      gallery.setAttribute("aria-label", "Rádios do Brasil e do Mundo");
+      const brazil = document.createElement("img");
+      brazil.className = "radio-promo-slide radio-promo-brazil";
+      brazil.src = "assets/radios-brasil.svg";
+      brazil.alt = "Rádios do Brasil — estações AM, FM e Web";
+      const world = document.createElement("img");
+      world.className = "radio-promo-slide radio-promo-world";
+      world.src = "assets/radios-mundo.svg";
+      world.alt = "Rádios do Mundo — estações internacionais AM, FM e Web";
+      gallery.append(brazil, world);
+      els.empty.replaceChildren(gallery);
+      els.empty.setAttribute("aria-label", "Rádios do Brasil e do Mundo");
+      return;
+    }
     if (mode === "live") {
       const banner = document.createElement("img");
       banner.className = "player-live-channel-banner";
@@ -1204,6 +1221,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       render();
       if (activeView === "home") {
         renderHomeLocalCatalog(kind);
+        // Reaproveita a identificação de capas já usada no catálogo: associa
+        // cada título SAIMO à sua capa antes de atualizar a vitrine inicial.
+        enrichSaimoPosters((kind === "movie" ? saimoMovieItems : saimoSeriesItems).slice(0, 18), kind)
+          .then(() => { if (activeView === "home") renderHomeLocalCatalog(kind); })
+          .catch(error => console.warn("Não foi possível completar as capas da página inicial:", error));
         if (kind === "series" && window.FlavioSaimoVOD) {
           saimoSeriesItems.slice(0, 6).forEach(item => {
             window.FlavioSaimoVOD.seriesItem(item)
@@ -1216,6 +1238,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
 
   function renderVodFeaturedShelf(items, kind) {
+    // Sem prateleira de destaques: a lista vem direto abaixo do player.
+    $("vod-featured-shelf")?.remove();
+    return;
     if (!document.body.classList.contains("library-view-active")) {
       $("vod-featured-shelf")?.remove();
       return;
@@ -1302,11 +1327,126 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     return card;
   }
 
+  // Capas: TMDB quando há chave/token salvo; sem chave, fontes públicas
+  // sem cadastro (Cinemeta, TVMaze para séries e iTunes para filmes).
+  const posterAttempted = new Set();
+  const normalizePosterTitle = value => String(value || "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  async function fetchPosterForTitle(title, kind, year, key) {
+    const cleanTitle = posterSearchName(title) || title;
+    const wanted = normalizePosterTitle(cleanTitle);
+    const rawYear = String(year || "").match(/(?:19|20)\d{2}/)?.[0] || "";
+    // Anos futuros absurdos do catálogo (2099, 2050...) não servem para casar capa.
+    const wantedYear = rawYear && Number(rawYear) <= new Date().getFullYear() + 1 ? rawYear : "";
+    const pick = (results, getName, getYear, getPoster) => {
+      const withPoster = (results || []).filter(item => getPoster(item));
+      return withPoster.find(item => normalizePosterTitle(getName(item)) === wanted &&
+          (!wantedYear || String(getYear(item) || "").includes(wantedYear))) ||
+        withPoster.find(item => normalizePosterTitle(getName(item)) === wanted) ||
+        withPoster[0] || null;
+    };
+    if (key) {
+      try {
+        const isToken = key.split(".").length === 3;
+        const endpoint = "https://api.themoviedb.org/3/search/" + (kind === "movie" ? "movie" : "tv") +
+          "?language=pt-BR&include_adult=false&query=" + encodeURIComponent(cleanTitle) +
+          (isToken ? "" : "&api_key=" + encodeURIComponent(key));
+        const response = await fetch(endpoint, isToken
+          ? { headers: { Authorization: "Bearer " + key, accept: "application/json" } }
+          : { headers: { accept: "application/json" } });
+        if (response.ok) {
+          const data = await response.json();
+          const match = pick(data.results, item => item.title || item.name,
+            item => item.release_date || item.first_air_date, item => item.poster_path);
+          if (match) return tmdbImage(match.poster_path);
+        }
+      } catch (error) { console.warn("Falha ao buscar capa no TMDB:", title, error); }
+    }
+    // Fontes públicas em paralelo: a capa aparece sem esperar uma por uma.
+    const fromCinemeta = (async () => {
+      try {
+        const endpoint = "https://v3-cinemeta.strem.io/catalog/" + kind + "/top/search=" +
+          encodeURIComponent(cleanTitle) + ".json";
+        const response = await fetch(endpoint);
+        if (!response.ok) return "";
+        const data = await response.json();
+        const match = pick(data.metas, item => item.name, item => item.releaseInfo, item => item.poster);
+        return match?.poster || "";
+      } catch (error) { console.warn("Falha ao buscar capa no Cinemeta:", title, error); return ""; }
+    })();
+    const fromItunes = (async () => {
+      try {
+        // Títulos vêm em português: a loja BR da Apple acerta onde as
+        // fontes em inglês falham.
+        const params = kind === "series"
+          ? "&country=BR&media=tvShow&entity=tvSeason&attribute=showTerm&limit=5"
+          : "&country=BR&media=movie&entity=movie&limit=5";
+        const response = await fetch("https://itunes.apple.com/search?term=" +
+          encodeURIComponent(cleanTitle) + params);
+        if (!response.ok) return "";
+        const data = await response.json();
+        const match = kind === "series"
+          ? pick(data.results, item => item.artistName || item.collectionName,
+              item => item.releaseDate, item => item.artworkUrl100)
+          : pick(data.results, item => item.trackName, item => item.releaseDate, item => item.artworkUrl100);
+        return match ? match.artworkUrl100.replace(/100x100bb\.jpg$/, "600x900bb.jpg") : "";
+      } catch (error) { console.warn("Falha ao buscar capa no iTunes:", title, error); return ""; }
+    })();
+    const fromTvmaze = kind !== "series" ? Promise.resolve("") : (async () => {
+      try {
+        const response = await fetch("https://api.tvmaze.com/search/shows?q=" + encodeURIComponent(cleanTitle));
+        if (!response.ok) return "";
+        const data = await response.json();
+        const match = pick(data.map(entry => entry.show), show => show?.name,
+          show => show?.premiered, show => show?.image?.original || show?.image?.medium);
+        return match ? (match.image.original || match.image.medium) : "";
+      } catch (error) { console.warn("Falha ao buscar capa no TVMaze:", title, error); return ""; }
+    })();
+    const [cinemetaPoster, itunesPoster, tvmazePoster] =
+      await Promise.all([fromCinemeta, fromItunes, fromTvmaze]);
+    const publicPoster = cinemetaPoster || itunesPoster || tvmazePoster;
+    if (publicPoster) return publicPoster;
+    for (const lang of ["pt", "en"]) {
+      try {
+        // Título exato primeiro: o título em português costuma redirecionar
+        // para o artigo com o título original (ex.: Round 6 -> Squid Game).
+        const exact = await fetch("https://" + lang + ".wikipedia.org/w/api.php?action=query" +
+          "&titles=" + encodeURIComponent(cleanTitle) +
+          "&redirects=1&prop=pageimages&piprop=original|thumbnail&pithumbsize=600&format=json&origin=*");
+        if (exact.ok) {
+          const exactData = await exact.json();
+          const exactPage = Object.values(exactData.query?.pages || {})
+            .find(page => page.original?.source || page.thumbnail?.source);
+          if (exactPage) return exactPage.original?.source || exactPage.thumbnail.source;
+        }
+        const endpoint = "https://" + lang + ".wikipedia.org/w/api.php?action=query&generator=search" +
+          "&gsrsearch=" + encodeURIComponent(cleanTitle + (kind === "series" ? " série" : " filme")) +
+          "&gsrnamespace=0&gsrlimit=5&prop=pageimages&piprop=original|thumbnail&pithumbsize=600" +
+          "&format=json&origin=*";
+        const response = await fetch(endpoint);
+        if (!response.ok) continue;
+        const data = await response.json();
+        const pages = Object.values(data.query?.pages || {})
+          .sort((a, b) => (a.index || 99) - (b.index || 99));
+        const match = pick(pages,
+          page => String(page.title || "").replace(/\s*\([^)]*\)\s*$/, ""),
+          () => "", page => page.original?.source || page.thumbnail?.source);
+        const matchName = normalizePosterTitle(String(match?.title || "").replace(/\s*\([^)]*\)\s*$/, ""));
+        if (match && (matchName === wanted || matchName.startsWith(wanted) || wanted.startsWith(matchName))) {
+          return match.original?.source || match.thumbnail.source;
+        }
+      } catch (error) { console.warn("Falha ao buscar capa na Wikipédia:", title, error); }
+    }
+    return "";
+  }
+
   async function enrichSaimoPosters(items, kind) {
     if (!items?.length || (kind !== "movie" && kind !== "series")) return;
     const key = (tmdbKey?.value || localStorage.getItem("flavio-tv-tmdb-key") || "").trim();
-    if (!key) return;
-    const candidates = items.filter(item => !item.posterUrl);
+    const prioritized = [...new Set([...items.slice(0, 8), ...items])];
+    const candidates = prioritized.filter(item => !item.posterUrl &&
+      !posterAttempted.has(kind + "|" + item.title.toLocaleLowerCase("pt-BR"))).slice(0, 80);
     let cursor = 0;
     // Quatro consultas simultâneas aceleram a primeira carga sem disparar dezenas de pedidos de uma vez.
     await Promise.all(Array.from({length:4}, async () => {
@@ -1314,32 +1454,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         const item = candidates[cursor++];
         const cacheKey = "saimo-v2|" + kind + "|" + item.title.toLocaleLowerCase("pt-BR");
         let poster = libraryPosterCache[cacheKey] || "";
-        // Prioriza uma busca em português; só tenta nome simplificado/inglês se não houver capa.
         if (!poster) {
-          const queries = [...new Set([item.title, posterSearchName(item.title)].filter(Boolean))];
-          const searches = [
-            {language:"pt-BR", query:queries[0]},
-            ...(queries[1] ? [{language:"pt-BR", query:queries[1]}] : []),
-            {language:"en-US", query:queries[0]}
-          ];
-          for (const search of searches) {
-            try {
-              const endpoint = "https://api.themoviedb.org/3/search/" +
-                (kind === "movie" ? "movie" : "tv") +
-                "?api_key=" + encodeURIComponent(key) +
-                "&language=" + search.language + "&include_adult=false&query=" + encodeURIComponent(search.query);
-              const response = await fetch(endpoint);
-              if (!response.ok) continue;
-              const data = await response.json();
-              const match = (data.results || []).find(result => result.poster_path);
-              if (match) {
-                poster = tmdbImage(match.poster_path);
-                break;
-              }
-            } catch (error) {
-              console.warn("Falha ao buscar capa SAIMO:", item.title, error);
-            }
-          }
+          posterAttempted.add(kind + "|" + item.title.toLocaleLowerCase("pt-BR"));
+          poster = await fetchPosterForTitle(item.title, kind, item.year, key);
           if (poster) {
             libraryPosterCache[cacheKey] = poster;
             try { localStorage.setItem("flavio-tv-library-poster-cache", JSON.stringify(libraryPosterCache)); } catch (_) {}
@@ -1350,7 +1467,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         if (!poster) continue;
         item.posterUrl = poster;
         const featuredPoster = [...document.querySelectorAll("#vod-featured-cards .vod-featured-card")].find(node => node.title === item.title)?.querySelector("img");
-        if (featuredPoster) featuredPoster.src = poster;
+        if (featuredPoster) {
+          featuredPoster.classList.remove("poster-missing");
+          featuredPoster.onerror = () => featuredPoster.classList.add("poster-missing");
+          featuredPoster.src = poster;
+        }
         const card = [...document.querySelectorAll("#channels .saimo-vod-card, #vod-featured-cards .saimo-vod-card")].find(node =>
           node.dataset.saimoTitle === item.title && node.dataset.saimoKind === kind);
         const oldArt = card?.querySelector(".channel-logo");
@@ -1507,8 +1628,115 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
   }
 
+
+  function renderCatalogPromoBanners(items, mode) {
+    const host = $("catalog-promo-banners");
+    if (!host) return;
+    // Sem "Destaques de filmes/séries": a lista vem direto abaixo do player.
+    host.replaceChildren();
+    host.hidden = true;
+    return;
+    host.replaceChildren();
+    const enabled = mode === "movie" || mode === "series";
+    host.hidden = !enabled;
+    if (!enabled) return;
+    const title = document.createElement("h2");
+    title.className = "catalog-promo-title";
+    title.textContent = mode === "movie" ? "Destaques de filmes" : "Destaques de séries";
+    const grid = document.createElement("div");
+    grid.className = "catalog-promo-grid";
+    const seen = new Set();
+    const candidates = [];
+    const validArt = value => typeof value === "string" && /^https?:\/\//i.test(value.trim());
+    for (const item of (items || [])) {
+      const name = item.title || item.name || item.nome || "";
+      const key = mode === "movie" ? normalizeHomeMovieKey(name) : normalizeHomeTitle(name);
+      if (key && seen.has(key)) continue;
+      const cached = libraryPosterCache[(mode === "movie" ? "movie|" : "series|") + posterSearchName(name).toLocaleLowerCase("pt-BR")]
+        || libraryPosterCache["saimo-v2|" + mode + "|" + String(name).toLocaleLowerCase("pt-BR")] || "";
+      // Prioriza pôsteres de filme/série; logo de canal fica como último recurso.
+      const poster = [item.posterUrl, item.capa, item.image, item.poster, cached].find(validArt) || "";
+      const logo = validArt(item.logo) ? item.logo : "";
+      const art = poster || logo;
+      if (!art) continue;
+      if (key) seen.add(key);
+      candidates.push({art, name, content:item, hasPoster:Boolean(poster)});
+    }
+    candidates.sort((a,b) => Number(b.hasPoster) - Number(a.hasPoster));
+    const selected = candidates.slice(0, 6);
+    if (!selected.length) {
+      const empty = document.createElement("p");
+      empty.className = "catalog-promo-empty";
+      empty.textContent = mode === "movie" ? "Nenhum filme com capa disponível nesta lista." : "Nenhuma série com capa disponível nesta lista.";
+      host.append(title, empty);
+      return;
+    }
+    selected.forEach(item => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "catalog-promo-card";
+      card.setAttribute("aria-label", (mode === "movie" ? "Abrir filme " : "Abrir série ") + (item.name || "selecionado"));
+      card.title = "Abrir " + (item.name || (mode === "movie" ? "filme" : "série"));
+      card.addEventListener("click", () => {
+        if (mode === "movie") {
+          if (item.content.letter) openSaimoMovie(item.content);
+          else openImportedMoviePreview(item.content);
+        } else {
+          if (item.content.letter) openSaimoSeries(item.content);
+          else openImportedSeriesDetails(item.content);
+        }
+      });
+      const image = document.createElement("img");
+      image.src = item.art;
+      image.alt = item.name ? "Capa de " + item.name : "";
+      image.loading = "lazy";
+      image.decoding = "async";
+      image.onerror = () => card.remove();
+      card.append(image);
+      if (item.name) {
+        const caption = document.createElement("span");
+        caption.textContent = item.name;
+        card.append(caption);
+      }
+      grid.append(card);
+    });
+    host.append(title, grid);
+  }
   let channelRenderToken = 0;
   const catalogoPronto = {};
+  function applyHomePostersToLibrary(items, type) {
+    if (type !== "movie" && type !== "series" || !Array.isArray(items) || !items.length) return;
+    const byTitle = new Map();
+    try {
+      const saved = JSON.parse(localStorage.getItem("flavio-tv-home-" + type) || "[]");
+      (Array.isArray(saved) ? saved : []).forEach(item => {
+        const poster = item?.posterUrl || item?.capa || item?.logo || item?.image || "";
+        const title = item?.title || item?.name || item?.nome || "";
+        if (!/^https?:\/\//i.test(poster) || !title) return;
+        const key = normalizeHomeTitle(title);
+        if (key && !byTitle.has(key)) byTitle.set(key, poster);
+      });
+    } catch (_) {}
+    for (const channel of items) {
+      if (channel.posterUrl) continue;
+      let title = channel.name || channel.title || "";
+      if (type === "series") {
+        const parsed = parseImportedEpisode(channel);
+        if (parsed?.seriesName) title = parsed.seriesName;
+      }
+      const normalized = normalizeHomeTitle(title);
+      const homePoster = normalized ? byTitle.get(normalized) : "";
+      if (homePoster) {
+        channel.posterUrl = homePoster;
+        continue;
+      }
+      // Também reaproveita resultados TMDB já armazenados para o catálogo.
+      const searchName = posterSearchName(title).toLocaleLowerCase("pt-BR");
+      const cachedPoster = searchName ? libraryPosterCache[type + "|" + searchName] : "";
+      if (cachedPoster && /^https?:\/\//i.test(cachedPoster)) channel.posterUrl = cachedPoster;
+    }
+  }
+
   function render(options = {}) {
     const term = els.search.value.trim().toLocaleLowerCase("pt-BR");
     const category = els.category.value;
@@ -1556,7 +1784,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const catalogYear = item => {
       const readYear = value => {
         const match = String(value ?? "").match(/(?:^|\D)((?:19|20)\d{2})(?:\D|$)/);
-        return match ? Number(match[1]) : 0;
+        const year = match ? Number(match[1]) : 0;
+        // Títulos com ano futuro absurdo (2099, 2050) vão para o fim da
+        // ordenação "mais recentes", não para o topo sem capa.
+        return year > new Date().getFullYear() + 1 ? 0 : year;
       };
       const direct = readYear(item.releaseYear ?? item.year ?? item.releaseDate ?? item.firstAirDate ?? item.release_date);
       if (direct) return direct;
@@ -1606,6 +1837,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         .sort((a,b) => a.availability - b.availability || a.priority - b.priority || a.index - b.index)
         .map(item => item.channel);
     }
+    // Reaproveita as capas já exibidas na página inicial antes de montar as abas.
+    // Não faz novas consultas nem altera a origem dos itens/listas.
+    applyHomePostersToLibrary(visible, channelMode);
     navigationChannels = visible;
     const showSaimo = !selectedListIds.length || saimoSelected;
     const remoteItems = !showSaimo ? [] : channelMode === "movie" ? saimoMovieItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : channelMode === "series" ? saimoSeriesItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : [];
@@ -1624,7 +1858,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const sectionTitle=$("channel-section-title");
     if(sectionTitle)sectionTitle.textContent=channelMode==="radio"?"Estações de rádio":channelMode==="events"?"Eventos e esportes":channelMode==="movie"?"Filmes":channelMode==="series"?"Séries":favoriteOnly?"Meus Favoritos":"Canais";
     const renderToken = ++channelRenderToken;
-    els.channels.replaceChildren();updatePlayerWelcome(visible);
+    els.channels.replaceChildren();updatePlayerWelcome(visible);renderCatalogPromoBanners(displayItems, channelMode);
     if(!displayItems.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent=channels.length?(channelMode==="series"?"Nenhuma série com episódios T01E01 foi encontrada nesta lista.":"Nenhum canal corresponde aos filtros."):"Adicione uma lista M3U para carregar seus canais.";els.channels.append(empty);}
     else {
       // Modo automático: adapta o tamanho dos lotes aos recursos informados pelo navegador.
@@ -1659,7 +1893,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           if ("IntersectionObserver" in window) {
             batchObserver = new IntersectionObserver(entries => {
               if (entries.some(entry => entry.isIntersecting)) appendBatch();
-            }, { root: els.channels, rootMargin: "180px 0px" });
+            }, { root: null, rootMargin: "180px 0px" });
             batchObserver.observe(loadMoreButton);
           }
         } else {
@@ -1671,10 +1905,14 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       appendBatch();
     }
     renderVodFeaturedShelf(remoteItems, channelMode);
-    // Inicia o carregamento das capas mesmo nas trocas de aba adiadas.
-    // Isso evita que a biblioteca de Séries abra vazia até o primeiro clique.
+    // O carregamento das capas faz parte da renderização principal do catálogo.
+    // Mesmo quando os painéis secundários são adiados na troca de aba,
+    // iniciar a busca das capas imediatamente evita a aba Séries vazia até
+    // que outra interação do usuário aconteça.
     enrichLibraryPosters(visible,channelMode);
-    if (channelMode === "movie" || channelMode === "series") enrichSaimoPosters(remoteItems, channelMode);
+    if (channelMode === "movie" || channelMode === "series") {
+      enrichSaimoPosters(displayItems.filter(item => item.letter), channelMode);
+    }
     if (!options.deferSecondary) {
       renderLists(); renderFilters();
     }
@@ -1699,13 +1937,32 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if(catalogSort==="custom") { const pos=new Map(channelOrder.map((id,i)=>[String(id),i])); return copy.sort((a,b)=>(pos.get(String(a.id))??Number.MAX_SAFE_INTEGER)-(pos.get(String(b.id))??Number.MAX_SAFE_INTEGER)||byName(a,b)); }
     return copy;
   }
+  function normalizeHomeMovieKey(value) {
+    return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR")
+      .replace(/\.(mkv|mp4|avi|mov)$/i, "")
+      .replace(/\[[^\]]*\]/g, " ")
+      .replace(/\((?:19|20)\d{2}\)/g, " ")
+      .replace(/\b(?:19|20)\d{2}\b/g, " ")
+      .replace(/\b(?:4k|8k|uhd|fhd|full\s?hd|hd|sd|hdr10?|dolby\s?vision|web[- ]?dl|web[- ]?rip|bluray|blu[- ]?ray|brrip|dvdrip|h\.?264|h\.?265|x264|x265|dublado|legendado|dual\s?audio|lançamento|lancamento)\b/gi, " ")
+      .replace(/[^a-z0-9]+/g, " ").trim();
+  }
+
   function appendHomePosterCards(target, items, kind) {
     if (!target) return;
     target.replaceChildren();
     // Sem capa, sem cartão: nada de banner escuro sem informação.
+    const seenTitles = new Set();
+    // Na vitrine de filmes/séries, logo de canal não é capa. Aceitamos
+    // somente arte identificada como poster/capa e descartamos imagens genéricas.
     const available = (items || [])
-      .filter(item => item.saimo ||
-        /^https?:\/\//i.test(item.posterUrl || item.capa || item.logo || item.image || ""))
+      .filter(item => /^https?:\/\//i.test(item.posterUrl || item.capa || ""))
+      .filter(item => {
+        const rawTitle = item.title || item.name || item.nome;
+        const key = kind === "movie" ? normalizeHomeMovieKey(rawTitle) : normalizeHomeTitle(rawTitle);
+        if (!key || seenTitles.has(key)) return false;
+        seenTitles.add(key);
+        return true;
+      })
       .slice(0, 18);
     const shelf = target.closest(".home-shelf");
     if (shelf) shelf.hidden = false;
@@ -1729,9 +1986,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       return;
     }
     try {
-      localStorage.setItem("flavio-tv-home-" + kind, JSON.stringify(available.slice(0, 18).map(item => ({
+      localStorage.setItem("flavio-tv-home-v2-" + kind, JSON.stringify(available.slice(0, 18).map(item => ({
         title: item.title || item.name || "", name: item.name || item.title || "",
-        posterUrl: item.posterUrl || item.capa || item.logo || item.image || "",
+        posterUrl: item.posterUrl || item.capa || "",
         saimo: Boolean(item.saimo), letter: item.letter || "", year: item.year || "",
         url: item.url || "", contentType: item.contentType || kind
       }))));
@@ -1743,7 +2000,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       card.setAttribute("tabindex", "0");
       const title = item.title || item.name || item.nome || (kind === "movie" ? "Filme" : "Série");
       card.setAttribute("aria-label", (kind === "movie" ? "Abrir filme " : "Abrir série ") + title);
-      const art = item.posterUrl || item.capa || item.logo || item.image || "";
+      // Referência direta ao item para o listener delegado de segurança.
+      card.__flavioHomeItem = item;
+      card.__flavioHomeKind = kind;
+      const art = item.posterUrl || item.capa || "";
       if (art && /^https?:\/\//i.test(art)) {
         const image = document.createElement("img");
         image.src = art; image.alt = ""; image.loading = "lazy"; image.decoding = "async";
@@ -1821,6 +2081,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       tile.setAttribute("role", "button");
       tile.setAttribute("tabindex", "0");
       tile.setAttribute("aria-label", "Assistir " + (channel.name || "canal"));
+      tile.__flavioHomeChannel = channel;
       const openChannel = () => { setView("live"); requestPlayerFullscreenFromGesture(); playChannel(channel); focusMainPlayer(); };
       tile.addEventListener("click", openChannel);
       tile.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openChannel(); } });
@@ -1908,13 +2169,23 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     // Abre na hora com a fileira guardada; atualiza depois em segundo plano.
     if (!target.querySelector(".home-poster-action")) {
       try {
-        const guardado = JSON.parse(localStorage.getItem("flavio-tv-home-" + kind) || "[]");
+        const guardado = JSON.parse(localStorage.getItem("flavio-tv-home-v2-" + kind) || "[]");
         if (guardado.length) appendHomePosterCards(target, guardado, kind);
       } catch (_) {}
     }
     // A página inicial precisa de poucas capas; não ordena centenas de milhares
     // de registros para depois descartar quase todos.
     if (kind === "series") {
+      if (saimoSeriesItems.length) {
+        const saimoFeatured = saimoSeriesItems.slice(0, 18).map(item => ({...item, saimo: true}));
+        appendHomePosterCards(target, saimoFeatured, kind);
+        if (saimoFeatured.some(item => !item.posterUrl)) {
+          enrichSaimoPosters(saimoFeatured, kind).then(() => {
+            if (activeView === "home") appendHomePosterCards(target, saimoFeatured, kind);
+          }).catch(error => console.warn("Falha ao atualizar capas das séries:", error));
+        }
+        return;
+      }
       // A vitrine deve representar séries agrupadas, não episódios isolados.
       // Isso garante que o toque encontre a série pelo nome reconhecido no parser.
       const seriesChannels = channels.filter(channel => channel.contentType === "series" && !isAdultChannel(channel));
@@ -1926,8 +2197,19 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         const parsed = parseImportedEpisode(channel);
         return !parsed || !groupedNames.has(normalizeHomeTitle(parsed.seriesName));
       });
-      let items = [...groups, ...extras]
-        .sort((a, b) => Number(Boolean(b.posterUrl || b.logo)) - Number(Boolean(a.posterUrl || a.logo)))
+      // Recalcula a capa a partir dos episódios: buildImportedSeriesGroups
+      // também pode herdar logo de canal, que não deve aparecer como cartaz.
+      const groupedItems = groups.map(group => {
+        const episodePoster = group.episodes?.map(ep => ep.channel?.posterUrl || ep.channel?.capa).find(Boolean) || "";
+        return {...group, posterUrl: episodePoster};
+      });
+      const extraItems = extras.map(channel => ({
+        ...channel,
+        title: channel.title || channel.name,
+        posterUrl: channel.posterUrl || channel.capa || ""
+      }));
+      let items = [...groupedItems, ...extraItems]
+        .sort((a, b) => Number(Boolean(b.posterUrl || b.capa)) - Number(Boolean(a.posterUrl || a.capa)))
         .slice(0, 18);
       if (items.length < 18) {
         if (saimoSeriesItems.length) {
@@ -1953,6 +2235,18 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       appendHomePosterCards(target, items, kind);
       return;
     }
+    if (saimoMovieItems.length) {
+      const saimoFeatured = [...saimoMovieItems]
+        .sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0))
+        .slice(0, 18).map(item => ({...item, saimo: true}));
+      appendHomePosterCards(target, saimoFeatured, kind);
+      if (saimoFeatured.some(item => !item.posterUrl)) {
+        enrichSaimoPosters(saimoFeatured, kind).then(() => {
+          if (activeView === "home") appendHomePosterCards(target, saimoFeatured, kind);
+        }).catch(error => console.warn("Falha ao atualizar capas dos filmes:", error));
+      }
+      return;
+    }
     // Fileira "Filmes mais novos": somente filmes ativos na lista
     // importada, ordenados pelo ano mais recente encontrado nos
     // metadados ou no título. Sem ano, o filme vai para o fim.
@@ -1969,14 +2263,32 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       }
       return ano;
     };
-    const items = channels
-      .filter(channel => channel.contentType === "movie" && !isAdultChannel(channel))
-      .map(channel => ({ channel, ano: anoDoFilme(channel) }))
-      .sort((a, b) => b.ano - a.ano ||
-        String(a.channel.name || "").localeCompare(String(b.channel.name || ""), "pt-BR"))
-      .slice(0, 18)
-      .map(item => item.channel);
-    appendHomePosterCards(target, items, kind);
+    // Mantém apenas os 18 melhores enquanto percorre a lista uma única vez.
+    // Evita criar e ordenar centenas de milhares de objetos em listas grandes.
+    const topMovies = [];
+    const movieTitlesSeen = new Set();
+    for (const channel of channels) {
+      if (channel.contentType !== "movie" || isAdultChannel(channel)) continue;
+      const movieKey = normalizeHomeMovieKey(channel.name || channel.title || channel.nome);
+      if (!movieKey || movieTitlesSeen.has(movieKey)) continue;
+      movieTitlesSeen.add(movieKey);
+      const candidate = { channel, ano: anoDoFilme(channel), name: String(channel.name || "") };
+      let low = 0;
+      let high = topMovies.length;
+      while (low < high) {
+        const middle = (low + high) >>> 1;
+        const current = topMovies[middle];
+        const comesBefore = candidate.ano > current.ano ||
+          (candidate.ano === current.ano && candidate.name.localeCompare(current.name, "pt-BR") < 0);
+        if (comesBefore) high = middle;
+        else low = middle + 1;
+      }
+      if (low < 18) {
+        topMovies.splice(low, 0, candidate);
+        if (topMovies.length > 18) topMovies.pop();
+      }
+    }
+    appendHomePosterCards(target, topMovies.map(item => item.channel), kind);
   }
 
   let homeMoviesLoaded = false;
@@ -1992,26 +2304,86 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   }
 
 
-  // Versão anterior restaurada: banner original fixo, sem carrossel.
+  // Carrossel panorâmico da página inicial: utiliza as imagens de filmes
+  // e séries reunidas pelos carregamentos já existentes do catálogo.
   let homeArtworkTimer = null;
   let homeArtworkIndex = 0;
   let homeArtworkSlides = [];
+
+  function renderHomeArtworkCarousel() {
+    const artwork = document.querySelector("#home-view .home-static-artwork");
+    const mainImage = artwork?.querySelector(":scope > img");
+    if (!artwork || !mainImage || homeArtworkSlides.length < 3) return;
+
+    let collage = artwork.querySelector(".home-artwork-collage");
+    if (!collage) {
+      collage = document.createElement("div");
+      collage.className = "home-artwork-collage";
+      collage.setAttribute("aria-label", "Imagens em destaque de filmes e séries");
+      artwork.insertBefore(collage, artwork.querySelector(".home-see-all") || null);
+    }
+
+    const captionText = homeArtworkSlides[homeArtworkIndex % homeArtworkSlides.length]?.label || "DESTAQUES FLÁVIO TV";
+    collage.replaceChildren();
+
+    const count = Math.min(5, homeArtworkSlides.length);
+    for (let i = 0; i < count; i++) {
+      const slide = homeArtworkSlides[(homeArtworkIndex + i) % homeArtworkSlides.length];
+      if (!slide?.src) continue;
+      const tile = document.createElement("div");
+      tile.className = "home-artwork-tile";
+      const image = document.createElement("img");
+      image.src = slide.src;
+      image.alt = slide.label || "Destaque FLÁVIO TV";
+      image.loading = "eager";
+      image.decoding = "async";
+      image.onerror = () => tile.remove();
+      tile.append(image);
+      collage.append(tile);
+    }
+
+    if (!collage.children.length) return;
+
+    let caption = artwork.querySelector(".home-artwork-caption");
+    if (!caption) {
+      caption = document.createElement("div");
+      caption.className = "home-artwork-caption";
+      artwork.append(caption);
+    }
+    caption.textContent = captionText;
+    mainImage.hidden = true;
+    collage.hidden = false;
+  }
+
   function startHomeArtworkCarousel() {
     const artwork = document.querySelector("#home-view .home-static-artwork");
     const mainImage = artwork?.querySelector(":scope > img");
     if (!artwork || !mainImage) return;
-    if (homeArtworkTimer) { clearInterval(homeArtworkTimer); homeArtworkTimer = null; }
-    const fixedArtworkUrl = "https://gcdn.picsart.com/picsart-mcp/1390adc7-0457-461b-b1be-174907946a7b.webp";
-    mainImage.dataset.originalSrc = fixedArtworkUrl;
-    mainImage.setAttribute("src", fixedArtworkUrl);
-    mainImage.hidden = false;
-    mainImage.removeAttribute("style");
-    mainImage.classList.remove("is-changing");
-    mainImage.alt = "Destaques FLÁVIO TV";
-    artwork.querySelector(".home-artwork-collage")?.remove();
-    artwork.querySelector(".home-artwork-caption")?.remove();
-    homeArtworkSlides = [];
-    homeArtworkIndex = 0;
+
+    if (homeArtworkTimer) {
+      clearInterval(homeArtworkTimer);
+      homeArtworkTimer = null;
+    }
+
+    // Mantém a arte original enquanto as imagens do catálogo são carregadas.
+    if (homeArtworkSlides.length >= 3) renderHomeArtworkCarousel();
+    else {
+      mainImage.hidden = false;
+      const collage = artwork.querySelector(".home-artwork-collage");
+      if (collage) collage.hidden = true;
+      const caption = artwork.querySelector(".home-artwork-caption");
+      if (caption) caption.hidden = true;
+    }
+
+    // Os carregamentos de filmes/séries são assíncronos. O timer aguarda
+    // as imagens chegarem e depois alterna o mosaico sem afetar a navegação.
+    homeArtworkTimer = window.setInterval(() => {
+      if (document.hidden || !artwork.isConnected || !homeArtworkSlides.length) return;
+      if (homeArtworkSlides.length >= 3) {
+        homeArtworkIndex = (homeArtworkIndex + 5) % homeArtworkSlides.length;
+        renderHomeArtworkCarousel();
+      }
+    }, 6500);
   }
 
   let homeSeriesLoaded = false;
@@ -2065,6 +2437,27 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       target.append(card);
     });
   }
+  // Fallback delegado: garante que capas e logos continuem abrindo mesmo
+  // quando um elemento interno/overlay intercepta os listeners individuais.
+  document.addEventListener("click", event => {
+    const poster = event.target.closest?.(".home-poster-action");
+    if (poster?.__flavioHomeItem) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      openHomePosterItem(poster.__flavioHomeItem, poster.__flavioHomeKind);
+      return;
+    }
+    const channelTile = event.target.closest?.(".home-channel-image");
+    if (channelTile?.__flavioHomeChannel) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const channel = channelTile.__flavioHomeChannel;
+      setView("live");
+      playChannel(channel);
+      focusMainPlayer();
+    }
+  }, true);
+
   function updateHomeFeature() {
     const title = $("home-feature-title");
     const subtitle = $("home-feature-subtitle");
@@ -2209,15 +2602,40 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     };
     const arte = item => item?.posterUrl || item?.capa || item?.logo || item?.image || "";
     const slides = [];
-    const filme = channels
-      .filter(item => item.contentType === "movie" && !isAdultChannel(item))
-      .sort((a, b) => ano(b) - ano(a))[0];
-    if (filme) slides.push({
-      tag: "🎬 FILME MAIS NOVO" + (ano(filme) ? " • " + ano(filme) : ""),
+    // Testa vários títulos reais da lista importada, em vez de repetir
+    // somente o filme mais recente. Prioriza itens com capa válida para que
+    // cada banner seja visível e abra o próprio filme selecionado.
+    const filmesDestaque = [];
+    const titulosVistos = new Set();
+    const capasVistas = new Set();
+    // Percorre o catálogo sem ordenar centenas de milhares de registros.
+    // Elimina títulos repetidos e também entradas diferentes que reutilizam a mesma capa.
+    for (const item of channels) {
+      if (item.contentType !== "movie" || isAdultChannel(item) ||
+          !(item.name || item.title)) continue;
+      const titulo = normalizeHomeTitle(item.name || item.title);
+      const imagem = /^https?:\/\//i.test(arte(item)) ? String(arte(item)) : "";
+      const capa = imagem ? imagem.split("?")[0].replace(/\\/g, "/").toLowerCase() : "";
+      if (!titulo || titulosVistos.has(titulo) || (capa && capasVistas.has(capa))) continue;
+      titulosVistos.add(titulo);
+      if (capa) capasVistas.add(capa);
+      const candidate = item;
+      let position = filmesDestaque.findIndex(existing =>
+        ano(candidate) > ano(existing) ||
+        (ano(candidate) === ano(existing) &&
+          String(candidate.name || candidate.title).localeCompare(
+            String(existing.name || existing.title), "pt-BR") < 0));
+      if (position < 0) position = filmesDestaque.length;
+      filmesDestaque.splice(position, 0, candidate);
+      if (filmesDestaque.length > 4) filmesDestaque.pop();
+    }
+    filmesDestaque.forEach((filme, index) => slides.push({
+      tag: "🎬 FILME DA SUA LISTA" + (ano(filme) ? " • " + ano(filme) : "") +
+        " • " + (index + 1) + "/" + filmesDestaque.length,
       title: filme.name || filme.title || "Filme em destaque",
-      desc: "Ativo na sua lista. Toque em assistir para começar agora.",
+      desc: "Filme encontrado na sua lista. Toque em assistir para testar a abertura.",
       view: "library-movies", art: arte(filme), channel: filme
-    });
+    }));
     const serie = buildImportedSeriesGroups(
       channels.filter(item => item.contentType === "series" && !isAdultChannel(item))
     ).find(group => group.episodes?.length);
@@ -2225,7 +2643,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       tag: "🍿 SÉRIE ATIVA NA SUA LISTA",
       title: serie.title || serie.name || "Série em destaque",
       desc: serie.seasons?.length ? serie.seasons.length + " temporada(s) disponível(is) para maratonar." : "Episódios disponíveis para maratonar.",
-      view: "library-series", art: arte(serie), channel: serie.episodes[0].channel
+      view: "library-series", art: arte(serie), channel: serie.episodes[0].channel, series: serie
     });
     else {
       const serieAtiva = channels.find(item => item.contentType === "series" && !isAdultChannel(item));
@@ -2257,10 +2675,19 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (tag) tag.textContent = slide.tag;
     if (title) title.textContent = slide.title;
     if (subtitle) subtitle.textContent = slide.desc;
-    document.querySelectorAll("[data-showcase-slide]").forEach((dot, i) => {
-      dot.hidden = i >= homeShowcaseSlides.length;
-      dot.classList.toggle("active", i === homeShowcaseIndex);
-    });
+    const dotsHost = document.querySelector(".showcase-dots");
+    if (dotsHost) {
+      dotsHost.replaceChildren();
+      homeShowcaseSlides.forEach((item, i) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.dataset.showcaseSlide = String(i);
+        dot.classList.toggle("active", i === homeShowcaseIndex);
+        dot.setAttribute("aria-label", "Abrir banner " + (i + 1) + ": " + (item.title || "Destaque"));
+        dot.addEventListener("click", () => mudarBannerManualmente(i));
+        dotsHost.append(dot);
+      });
+    }
     const banner = document.querySelector(".home-feature-banner");
     if (banner) {
       banner.dataset.showcaseView = slide.view;
@@ -2277,7 +2704,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       }
     }
   }
-  document.querySelectorAll("[data-showcase-slide]").forEach(dot => dot.addEventListener("click", () => mudarBannerManualmente(Number(dot.dataset.showcaseSlide))));
   $("showcase-prev")?.addEventListener("click", () => mudarBannerManualmente(homeShowcaseIndex - 1));
   $("showcase-next")?.addEventListener("click", () => mudarBannerManualmente(homeShowcaseIndex + 1));
   const homeBanner = document.querySelector(".home-feature-banner");
@@ -2352,7 +2778,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (channel && destination === "library-movies") {
       openImportedMoviePreview(channel);
     } else if (channel && destination === "library-series") {
-      openHomePosterItem(channel, "series");
+      const series = homeShowcaseSlides[homeShowcaseIndex]?.series;
+      if (series?.episodes?.length) openImportedSeriesDetails(series);
+      else openHomePosterItem(channel, "series");
     } else if (channel) {
       setView(destination);
       requestPlayerFullscreenFromGesture();
@@ -2484,39 +2912,75 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     dialog?.classList.remove("imported-series-preview");
     dialog?.classList.add("imported-movie-preview");
     if (!dialog || !body) {
-      setView("live");
+      setView("library-movies");
       playChannel(channel);
       return;
     }
     body.replaceChildren();
-    const layout = document.createElement("div");
-    layout.className = "detail-layout";
+    const artworkUrl = channel.posterUrl || channel.logo || "";
+    const backdrop = document.createElement("div");
+    backdrop.className = "movie-detail-backdrop";
+    if (artworkUrl) {
+      const background = document.createElement("img");
+      background.src = artworkUrl;
+      background.alt = "";
+      background.setAttribute("aria-hidden", "true");
+      background.onerror = () => background.remove();
+      backdrop.append(background);
+    }
+    const content = document.createElement("section");
+    content.className = "movie-detail-content";
     const artwork = document.createElement("img");
     artwork.className = "detail-poster";
-    artwork.alt = "Capa de " + (channel.name || "filme");
-    const artworkUrl = channel.posterUrl || channel.logo || "";
+    artwork.alt = "Pôster de " + (channel.name || "filme");
     if (artworkUrl) artwork.src = artworkUrl;
     else artwork.hidden = true;
-    const info = document.createElement("div");
-    info.className = "detail-info";
+    artwork.onerror = () => { artwork.hidden = true; };
+    const label = document.createElement("p");
+    label.className = "movie-detail-kicker";
+    label.textContent = "FILME";
     const heading = document.createElement("h2");
     heading.textContent = channel.name || "Filme";
-    const facts = document.createElement("p");
-    facts.className = "detail-facts";
-    facts.textContent = [channel.group || "Filme", channel.language === "dub" ? "Dublado" : channel.language === "leg" ? "Legendado" : ""].filter(Boolean).join(" • ");
-    const description = blocoSinopse(channel, "movie");
+    const year = String(channel.name || "").match(/\b(?:19|20)\d{2}\b/);
+    const facts = document.createElement("div");
+    facts.className = "movie-detail-facts";
+    [year?.[0], channel.language === "dub" ? "Dublado" : channel.language === "leg" ? "Legendado" : "", channel.group && channel.group !== "Filmes" ? channel.group : ""]
+      .filter(Boolean).forEach(value => {
+        const chip = document.createElement("span");
+        chip.textContent = value;
+        facts.append(chip);
+      });
+    const actions = document.createElement("div");
+    actions.className = "movie-detail-actions";
     const play = document.createElement("button");
     play.type = "button";
     play.className = "button button-primary";
-    play.textContent = "▶ Assistir filme";
+    play.textContent = "▶ Assistir";
     play.addEventListener("click", () => {
       dialog.close();
-      // A reprodução de filmes permanece na biblioteca de filmes; não muda para Ao Vivo.
       setView("library-movies");
       playChannel(channel);
-      focusMainPlayer();    });    info.append(heading, facts, description, play);
-    layout.append(artwork, info);
-    body.append(layout);
+      focusMainPlayer();
+    });
+    const favorite = document.createElement("button");
+    favorite.type = "button";
+    const updateFavoriteLabel = () => {
+      const active = favorites.has(channel.id);
+      favorite.className = "button button-outline movie-detail-favorite" + (active ? " active" : "");
+      favorite.textContent = active ? "♥ Favoritado" : "♡ Favoritar";
+      favorite.setAttribute("aria-pressed", String(active));
+    };
+    updateFavoriteLabel();
+    favorite.addEventListener("click", () => {
+      favorites.has(channel.id) ? favorites.delete(channel.id) : favorites.add(channel.id);
+      save();
+      updateFavoriteLabel();
+    });
+    actions.append(play, favorite);
+    const description = blocoSinopse(channel, "movie");
+    description.classList.add("movie-detail-description");
+    content.append(artwork, label, heading, facts, actions, description);
+    body.append(backdrop, content);
     dialog.showModal();
   }
   function parseImportedEpisode(channel) {
@@ -2550,30 +3014,140 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     return [...groups.values()].map(group=>{group.episodes.sort((a,b)=>a.season-b.season||a.number-b.number);group.seasons=[...new Set(group.episodes.map(item=>item.season))].sort((a,b)=>a-b);return group;}).sort((a,b)=>a.name.localeCompare(b.name,"pt-BR",{sensitivity:"base"}));
   }
   function openImportedSeriesDetails(series) {
-    const dialog=$("catalog-detail-dialog"),body=$("catalog-detail-body");if(!dialog||!body)return;
-    dialog.classList.remove("imported-movie-preview");dialog.classList.add("imported-series-preview");body.replaceChildren();
-    const layout=document.createElement("div");layout.className="detail-layout";
-    const poster=document.createElement("img");poster.className="detail-poster";poster.alt="Capa de "+series.name;if(series.posterUrl)poster.src=series.posterUrl;else poster.hidden=true;
-    const info=document.createElement("div");info.className="detail-info";
-    const heading=document.createElement("h2");heading.textContent=series.name;
-    const facts=document.createElement("p");facts.className="detail-facts";facts.textContent=series.seasons.length+" temporada(s) • "+series.episodes.length+" episódio(s)"+(series.language==="dub"?" • Dublado":series.language==="leg"?" • Legendado":"");
-    const description=blocoSinopse(series, "series");
-    const hint=document.createElement("p");hint.textContent="Escolha uma temporada e depois selecione o episódio que deseja assistir.";
-    info.append(heading,facts,description,hint);layout.append(poster,info);body.append(layout);
-    const section=document.createElement("section");section.className="detail-seasons";
-    const title=document.createElement("h3");title.textContent="Temporadas";
-    const select=document.createElement("select");select.setAttribute("aria-label","Escolher temporada");
-    series.seasons.forEach(number=>select.add(new Option(number===0?"Especiais":"Temporada "+number,String(number))));
-    const episodeList=document.createElement("div");episodeList.className="episode-list";
-    const renderEpisodes=()=>{episodeList.replaceChildren();series.episodes.filter(item=>item.season===Number(select.value)).forEach(item=>{
-      const row=document.createElement("article");row.className="episode-row";const label=document.createElement("div");
-      const name=document.createElement("strong");name.textContent="E"+String(item.number).padStart(2,"0")+" · "+(item.channel.name||series.name);
-      const sourceInfo=document.createElement("p");sourceInfo.className="detail-muted";sourceInfo.textContent=(item.channel.sources||[]).length+" fonte(s) disponível(is)";
-      label.append(name,sourceInfo);const play=document.createElement("button");play.type="button";play.className="button button-primary";play.textContent="▶ Assistir";
-      play.addEventListener("click",()=>{dialog.close();setView("library-series");playChannel(item.channel);focusMainPlayer();});row.append(label,play);episodeList.append(row);
-    });if(!episodeList.children.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Nenhum episódio encontrado nesta temporada.";episodeList.append(empty);}};
-    select.addEventListener("change",renderEpisodes);section.append(title,select,episodeList);body.append(section);renderEpisodes();dialog.showModal();
+    const dialog = $("catalog-detail-dialog"), body = $("catalog-detail-body");
+    if (!dialog || !body) return;
+    dialog.classList.remove("imported-movie-preview");
+    dialog.classList.add("imported-series-preview");
+    body.replaceChildren();
+    const firstEpisode = [...(series.episodes || [])].sort((a,b) =>
+      a.season - b.season || a.number - b.number
+    )[0];
+    const posterUrl = series.posterUrl || firstEpisode?.channel?.posterUrl || firstEpisode?.channel?.logo || "";
+    const backdrop = document.createElement("div");
+    backdrop.className = "movie-detail-backdrop";
+    if (posterUrl) {
+      const background = document.createElement("img");
+      background.src = posterUrl;
+      background.alt = "";
+      background.setAttribute("aria-hidden", "true");
+      background.onerror = () => background.remove();
+      backdrop.append(background);
+    }
+    const content = document.createElement("section");
+    content.className = "movie-detail-content series-detail-content";
+    const poster = document.createElement("img");
+    poster.className = "detail-poster";
+    poster.alt = "Pôster de " + series.name;
+    if (posterUrl) poster.src = posterUrl; else poster.hidden = true;
+    poster.onerror = () => { poster.hidden = true; };
+    const kicker = document.createElement("p");
+    kicker.className = "movie-detail-kicker";
+    kicker.textContent = "SÉRIE";
+    const heading = document.createElement("h2");
+    heading.textContent = series.name || "Série";
+    const facts = document.createElement("div");
+    facts.className = "movie-detail-facts";
+    const factValues = [
+      series.year || (String(series.name || "").match(/\b(?:19|20)\d{2}\b/) || [])[0],
+      (series.seasons || []).length + " temporada(s)",
+      String(series.episodes?.length || 0) + " episódio(s)",
+      series.language === "dub" ? "Dublado" : series.language === "leg" ? "Legendado" : ""
+    ].filter(Boolean);
+    factValues.forEach(value => {
+      const chip = document.createElement("span");
+      chip.textContent = value;
+      facts.append(chip);
+    });
+    const actions = document.createElement("div");
+    actions.className = "movie-detail-actions";
+    const playFirst = document.createElement("button");
+    playFirst.type = "button";
+    playFirst.className = "button button-primary";
+    playFirst.textContent = firstEpisode
+      ? "▶ Assistir T" + String(firstEpisode.season).padStart(2,"0") + " E" + String(firstEpisode.number).padStart(2,"0")
+      : "Episódios indisponíveis";
+    playFirst.disabled = !firstEpisode;
+    playFirst.addEventListener("click", () => {
+      dialog.close();
+      setView("library-series");
+      playChannel(firstEpisode.channel);
+      focusMainPlayer();
+    });
+    const favoriteId = firstEpisode?.channel?.id || series.id;
+    const favorite = document.createElement("button");
+    favorite.type = "button";
+    const updateFavorite = () => {
+      const active = favorites.has(favoriteId);
+      favorite.className = "button button-outline movie-detail-favorite" + (active ? " active" : "");
+      favorite.textContent = active ? "♥ Favoritado" : "♡ Favoritar";
+      favorite.setAttribute("aria-pressed", String(active));
+    };
+    updateFavorite();
+    favorite.addEventListener("click", () => {
+      favorites.has(favoriteId) ? favorites.delete(favoriteId) : favorites.add(favoriteId);
+      save();
+      updateFavorite();
+    });
+    actions.append(playFirst, favorite);
+    const description = blocoSinopse(series, "series");
+    description.classList.add("movie-detail-description");
+    content.append(poster, kicker, heading, facts, actions, description);
+    body.append(backdrop, content);
+
+    const section = document.createElement("section");
+    section.className = "detail-seasons series-detail-seasons";
+    const seasonTitle = document.createElement("h3");
+    seasonTitle.textContent = "Temporadas e episódios";
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", "Escolher temporada");
+    (series.seasons || []).forEach(number => select.add(new Option(
+      number === 0 ? "Especiais" : "Temporada " + number, String(number)
+    )));
+    const episodeList = document.createElement("div");
+    episodeList.className = "episode-list";
+    const renderEpisodes = () => {
+      episodeList.replaceChildren();
+      (series.episodes || []).filter(item => item.season === Number(select.value)).forEach(item => {
+        const row = document.createElement("article");
+        row.className = "episode-row";
+        const label = document.createElement("div");
+        const name = document.createElement("strong");
+        name.textContent = "T" + String(item.season).padStart(2,"0") +
+          " E" + String(item.number).padStart(2,"0") + " · " + (item.channel.name || series.name);
+        const sourceInfo = document.createElement("p");
+        sourceInfo.className = "detail-muted";
+        sourceInfo.textContent = (item.channel.sources || []).length + " fonte(s) disponível(is)";
+        label.append(name, sourceInfo);
+        const play = document.createElement("button");
+        play.type = "button";
+        play.className = "button button-primary";
+        play.textContent = "▶ Assistir";
+        play.addEventListener("click", () => {
+          dialog.close();
+          setView("library-series");
+          playChannel(item.channel);
+          focusMainPlayer();
+        });
+        row.append(label, play);
+        episodeList.append(row);
+      });
+      if (!episodeList.children.length) {
+        const empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "Nenhum episódio encontrado nesta temporada.";
+        episodeList.append(empty);
+      }
+    };
+    if (select.options.length) {
+      select.value = String(firstEpisode?.season ?? series.seasons[0]);
+      select.addEventListener("change", renderEpisodes);
+      section.append(seasonTitle, select, episodeList);
+      body.append(section);
+      renderEpisodes();
+    }
+    dialog.showModal();
   }
+
   function importedSeriesCard(series) {
     const card=document.createElement("div");card.className="channel-card imported-series-card";
     card.dataset.seriesKey=series.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR")+"|"+(series.language||"");
@@ -3792,16 +4366,65 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       // não deve interceptar automaticamente canais que já funcionavam. 
       const tsPlaybackUrl = originalTsUrl;
       if (window.mpegts && window.mpegts.isSupported()) {
-        mpegtsPlayer = window.mpegts.createPlayer({type:"mpegts",url:tsPlaybackUrl,isLive:true},{enableWorker:true,lazyLoad:false,liveBufferLatencyChasing:true,liveBufferLatencyMaxLatency:8,liveBufferLatencyMinRemain:2});
-        mpegtsPlayer.on(window.mpegts.Events.ERROR, (errorType, errorDetail) => {
-          if (attempt === playbackAttempt) {
-            playbackDiagnostic = "Falha no fluxo TS (" + String(errorDetail || errorType || "erro desconhecido").slice(0, 90) + ").";
-            failOver();
+        // Alguns ambientes Chromium falham ao iniciar o MSE no Worker.
+        // Tenta primeiro o modo padrão e, se houver erro/exceção, refaz uma
+        // única vez sem Worker, sem avançar prematuramente para outra fonte.
+        let workerFallbackAttempted = false;
+        let tsPlayerGeneration = 0;
+        const destroyTsPlayer = () => {
+          if (!mpegtsPlayer) return;
+          try { mpegtsPlayer.pause(); } catch (_) {}
+          try { mpegtsPlayer.unload(); } catch (_) {}
+          try { mpegtsPlayer.detachMediaElement(); } catch (_) {}
+          try { mpegtsPlayer.destroy(); } catch (_) {}
+          mpegtsPlayer = null;
+        };
+        const startMpegTs = (enableWorker) => {
+          if (attempt !== playbackAttempt) return;
+          const generation = ++tsPlayerGeneration;
+          destroyTsPlayer();
+          try {
+            mpegtsPlayer = window.mpegts.createPlayer(
+              {type:"mpegts",url:tsPlaybackUrl,isLive:true},
+              {enableWorker,lazyLoad:false,liveBufferLatencyChasing:true,liveBufferLatencyMaxLatency:8,liveBufferLatencyMinRemain:2}
+            );
+            mpegtsPlayer.on(window.mpegts.Events.ERROR, (errorType, errorDetail) => {
+              if (attempt !== playbackAttempt || generation !== tsPlayerGeneration) return;
+              playbackDiagnostic = "Falha no fluxo TS (" + String(errorDetail || errorType || "erro desconhecido").slice(0, 90) + ").";
+              if (enableWorker && !workerFallbackAttempted) {
+                workerFallbackAttempted = true;
+                console.warn("[FLÁVIO TV] MPEG-TS falhou com Worker; tentando modo compatível sem Worker.", errorType, errorDetail);
+                startMpegTs(false);
+                return;
+              }
+              failOver();
+            });
+            mpegtsPlayer.attachMediaElement(els.player);
+            mpegtsPlayer.load();
+            mpegtsPlayer.play().catch(error => {
+              if (attempt !== playbackAttempt || generation !== tsPlayerGeneration) return;
+              if (handlePlaybackStartError(error)) return;
+              if (enableWorker && !workerFallbackAttempted) {
+                workerFallbackAttempted = true;
+                console.warn("[FLÁVIO TV] Não foi possível iniciar MPEG-TS com Worker; tentando sem Worker.", error);
+                startMpegTs(false);
+              } else {
+                els.status.textContent = "Fluxo TS conectado; aguardando dados de vídeo...";
+              }
+            });
+          } catch (error) {
+            if (attempt !== playbackAttempt || generation !== tsPlayerGeneration) return;
+            playbackDiagnostic = "Falha ao inicializar o fluxo TS (" + String(error?.message || error || "erro desconhecido").slice(0, 90) + ").";
+            if (enableWorker && !workerFallbackAttempted) {
+              workerFallbackAttempted = true;
+              console.warn("[FLÁVIO TV] Exceção ao criar MPEG-TS com Worker; tentando sem Worker.", error);
+              startMpegTs(false);
+            } else {
+              failOver();
+            }
           }
-        });
-        mpegtsPlayer.attachMediaElement(els.player);
-        mpegtsPlayer.load();
-        mpegtsPlayer.play().catch(error => { if (!handlePlaybackStartError(error) && attempt === playbackAttempt) els.status.textContent = "Fluxo TS conectado; aguardando dados de vídeo..."; });
+        };
+        startMpegTs(true);
       } else {
         els.player.src = tsPlaybackUrl;
         els.player.play().catch(error => { if (!handlePlaybackStartError(error) && attempt === playbackAttempt) failOver(); });
@@ -4036,6 +4659,129 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   });
   els.player.addEventListener("enterpictureinpicture", () => { pipButton.textContent = "⧉ Voltar do flutuante"; });
   els.player.addEventListener("leavepictureinpicture", () => { pipButton.textContent = "⧉ Tela flutuante"; });
+
+  // Rodapé de controles do player (barra fixa abaixo do vídeo).
+  (() => {
+    const video = els.player;
+    const playButton = $("pf-play"), muteButton = $("pf-mute"), volumeInput = $("pf-volume");
+    const progressInput = $("pf-progress"), timeLabel = $("pf-time");
+    if (!video || !playButton || !progressInput) return;
+    video.controls = false;
+    const formatTime = seconds => {
+      if (!Number.isFinite(seconds) || seconds < 0) return "00:00";
+      const total = Math.floor(seconds);
+      const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+      const mm = h ? String(m).padStart(2, "0") : String(m).padStart(2, "0");
+      return (h ? h + ":" : "") + mm + ":" + String(s).padStart(2, "0");
+    };
+    let seeking = false;
+    const updateFooter = () => {
+      playButton.textContent = video.paused ? "▶" : "❚❚";
+      muteButton.textContent = video.muted || video.volume === 0 ? "🔇" : "🔊";
+      if (document.activeElement !== volumeInput) volumeInput.value = video.muted ? 0 : video.volume;
+      const live = !Number.isFinite(video.duration) || video.duration === 0;
+      progressInput.disabled = live;
+      if (!seeking) progressInput.value = live ? 0 : Math.round((video.currentTime / video.duration) * 1000);
+      timeLabel.textContent = live
+        ? formatTime(video.currentTime) + " / AO VIVO"
+        : formatTime(video.currentTime) + " / " + formatTime(video.duration);
+    };
+    const togglePlay = () => { if (video.paused) video.play().catch(() => {}); else video.pause(); };
+    playButton.addEventListener("click", togglePlay);
+    video.addEventListener("click", togglePlay);
+    $("pf-back")?.addEventListener("click", () => { video.currentTime = Math.max(0, video.currentTime - 10); });
+    $("pf-forward")?.addEventListener("click", () => {
+      if (Number.isFinite(video.duration)) video.currentTime = Math.min(video.duration, video.currentTime + 10);
+    });
+    muteButton.addEventListener("click", () => { video.muted = !video.muted; updateFooter(); });
+    volumeInput.addEventListener("input", () => {
+      video.volume = Number(volumeInput.value);
+      video.muted = video.volume === 0;
+      updateFooter();
+    });
+    progressInput.addEventListener("input", () => {
+      seeking = true;
+      if (Number.isFinite(video.duration)) {
+        timeLabel.textContent = formatTime((Number(progressInput.value) / 1000) * video.duration) +
+          " / " + formatTime(video.duration);
+      }
+    });
+    progressInput.addEventListener("change", () => {
+      if (Number.isFinite(video.duration)) video.currentTime = (Number(progressInput.value) / 1000) * video.duration;
+      seeking = false;
+      updateFooter();
+    });
+    const rates = [1, 1.25, 1.5, 2, 0.5];
+    $("pf-rate")?.addEventListener("click", () => {
+      const next = rates[(rates.indexOf(video.playbackRate) + 1) % rates.length] || 1;
+      video.playbackRate = next;
+      const label = $("pf-rate-label");
+      if (label) label.textContent = next + "x";
+    });
+    $("pf-pip")?.addEventListener("click", () => pipButton.click());
+    // Tela cheia direto neste clique: passar pelo botão oculto fazia o
+    // navegador recusar o pedido no PC.
+    let lastFullscreenToggle = 0;
+    const toggleFullscreen = event => {
+      event?.preventDefault();
+      event?.stopPropagation();
+      // Um clique só: sem esta trava, o pedido duplicado fazia a tela
+      // cheia aumentar e voltar na hora.
+      const now = Date.now();
+      if (now - lastFullscreenToggle < 900) return;
+      lastFullscreenToggle = now;
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+        return;
+      }
+      const wrap = $("player-wrap");
+      const targets = [wrap, video, document.documentElement];
+      const tryNext = index => {
+        if (index >= targets.length) {
+          timeLabel.textContent = "Tela cheia bloqueada pelo navegador";
+          if (els.message) els.message.textContent = "O navegador bloqueou a tela cheia. Clique de novo no botão ⛶ do rodapé.";
+          return;
+        }
+        const target = targets[index];
+        const request = target?.requestFullscreen || target?.webkitRequestFullscreen;
+        if (!request) { tryNext(index + 1); return; }
+        try {
+          const result = request.call(target);
+          if (result?.catch) result.catch(() => {
+            if (!document.fullscreenElement && !document.webkitFullscreenElement) tryNext(index + 1);
+          });
+        } catch (_) { tryNext(index + 1); }
+      };
+      tryNext(0);
+    };
+    $("pf-fullscreen")?.addEventListener("click", toggleFullscreen);
+    video.addEventListener("dblclick", toggleFullscreen);
+    // Rodapé flutuante: aparece ao mexer o mouse/tocar e some após 3s
+    // assistindo; pausado, fica visível.
+    let hideControlsTimer = 0;
+    const showControls = () => {
+      playerWrap.classList.remove("pf-hide-controls");
+      clearTimeout(hideControlsTimer);
+      if (!video.paused && !video.ended) {
+        hideControlsTimer = setTimeout(() => {
+          if (!video.paused && !video.ended) playerWrap.classList.add("pf-hide-controls");
+        }, 3000);
+      }
+    };
+    playerWrap.addEventListener("mousemove", showControls);
+    playerWrap.addEventListener("touchstart", showControls, { passive: true });
+    playerWrap.addEventListener("mouseleave", () => {
+      if (!video.paused && !video.ended) playerWrap.classList.add("pf-hide-controls");
+    });
+    video.addEventListener("play", showControls);
+    video.addEventListener("pause", () => {
+      clearTimeout(hideControlsTimer);
+      playerWrap.classList.remove("pf-hide-controls");
+    });
+    ["play", "pause", "timeupdate", "loadedmetadata", "durationchange", "volumechange", "ended"]
+      .forEach(event => video.addEventListener(event, updateFooter));
+    updateFooter();
+  })();
   function updateChannelNavigation() {
     // Navegação anterior/próximo e guia de canais pertencem somente ao Ao Vivo.
     const vodMode = channelMode === "movie" || channelMode === "series";
@@ -4103,18 +4849,33 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   document.addEventListener("pointerdown", () => showFullscreenControls(), true);
   document.addEventListener("mousemove", () => showFullscreenControls(), true);
   document.addEventListener("keydown", event => { if (isPlayerFullscreen() && ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter"," "].includes(event.key)) showFullscreenControls(); }, true);
-  $("fullscreen-open").addEventListener("click",async()=>{
-    // Remove a moldura sticky imediatamente no toque, antes da transição do WebView.
-    // Alguns Androids não disparam fullscreenchange de forma consistente.
+  $("fullscreen-open")?.addEventListener("click", () => {
+    // A chamada precisa ocorrer diretamente no gesto do usuário (sem await anterior).
     setFullscreenFrameClean(true);
+    const request = playerWrap?.requestFullscreen || playerWrap?.webkitRequestFullscreen;
+    if (request) {
+      try {
+        const result = request.call(playerWrap);
+        Promise.resolve(result).then(() => lockPlayerLandscape()).catch(error => {
+          console.error("FLÁVIO TV: falha ao abrir tela cheia do player:", error);
+          if (!isPlayerFullscreen()) setFullscreenFrameClean(false);
+          if (els.message) els.message.textContent = "O navegador bloqueou a tela cheia. Clique novamente ou use o botão de tela cheia do vídeo.";
+      });
+      } catch (error) {
+        console.error("FLÁVIO TV: erro ao solicitar tela cheia:", error);
+        if (!isPlayerFullscreen()) setFullscreenFrameClean(false);
+        if (els.message) els.message.textContent = "Não foi possível ampliar o player neste navegador.";
+      }
+      return;
+    }
+    // Safari/iOS pode oferecer tela cheia apenas no elemento de vídeo.
     try {
-      if (playerWrap.requestFullscreen) await playerWrap.requestFullscreen();
-      else if (playerWrap.webkitRequestFullscreen) playerWrap.webkitRequestFullscreen();
-      else throw new Error("Fullscreen indisponível");
-      await lockPlayerLandscape();
-    } catch(error) {
-      if (!isPlayerFullscreen()) setFullscreenFrameClean(false);
-      els.message.textContent="A tela cheia não está disponível neste navegador.";
+      if (playerVideo?.webkitEnterFullscreen) playerVideo.webkitEnterFullscreen();
+      else throw new Error("API de tela cheia indisponível");
+    } catch (error) {
+      console.error("FLÁVIO TV: tela cheia indisponível:", error);
+      setFullscreenFrameClean(false);
+      if (els.message) els.message.textContent = "A tela cheia não está disponível neste navegador.";
     }
   });
   $("fs-exit").addEventListener("click",()=>{if(document.fullscreenElement)document.exitFullscreen?.();else playerWrap.webkitExitFullscreen?.();});
@@ -4343,7 +5104,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       .replace(/\b(19|20)\d{2}\b/g, " ").replace(/[._-]+/g, " ").replace(/\s+/g, " ").trim();
   }
   async function lookupLibraryPoster(channel, type, key) {
-    const name = posterSearchName(channel.name);
+    // Para séries, a busca deve usar o nome da série, não o título do episódio
+    // (ex.: "Nome da Série S01E03"), que não possui pôster próprio.
+    const parsedEpisode = type === "series" ? parseImportedEpisode(channel) : null;
+    const lookupTitle = parsedEpisode?.seriesName || channel.name;
+    const name = posterSearchName(lookupTitle);
     if (!name) return;
     const cacheKey = type + "|" + name.toLocaleLowerCase("pt-BR");
     if (libraryPosterCache[cacheKey]) {
@@ -4354,15 +5119,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (libraryPosterInFlight.has(cacheKey)) return;
     libraryPosterInFlight.add(cacheKey);
     try {
-      const endpoint = "https://api.themoviedb.org/3/search/" + (type === "movie" ? "movie" : "tv") +
-        "?api_key=" + encodeURIComponent(key) + "&language=pt-BR&include_adult=false&query=" + encodeURIComponent(name);
-      const response = await fetch(endpoint);
-      if (!response.ok) throw new Error("TMDB HTTP " + response.status);
-      const data = await response.json();
-      const first = (data.results || []).find(item => item.poster_path);
-      if (first) {
-        libraryPosterCache[cacheKey] = tmdbImage(first.poster_path);
-        channel.posterUrl = libraryPosterCache[cacheKey];
+      const year = String(lookupTitle || "").match(/(?:19|20)\d{2}/)?.[0] || "";
+      const poster = await fetchPosterForTitle(name, type, year, key);
+      if (poster) {
+        libraryPosterCache[cacheKey] = poster;
+        channel.posterUrl = poster;
         try { localStorage.setItem("flavio-tv-library-poster-cache", JSON.stringify(libraryPosterCache)); } catch (_) {}
       } else {
         delete libraryPosterCache[cacheKey];
@@ -4377,9 +5138,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   async function enrichLibraryPosters(items, type) {
     if (type !== "movie" && type !== "series") return;
     const key = (tmdbKey.value || localStorage.getItem("flavio-tv-tmdb-key") || "").trim();
-    if (!key) return;
     const run = ++libraryPosterRun;
-    const candidates = items.filter(channel => !channel.posterUrl && channel.contentType === type);
+    const candidates = items.filter(channel => !channel.posterUrl && channel.contentType === type).slice(0, 80);
     let cursor = 0;
     const workers = Array.from({length:4}, async () => {
       while (cursor < candidates.length) {
@@ -4387,6 +5147,24 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         await lookupLibraryPoster(channel, type, key);
         if (run === libraryPosterRun && channel.posterUrl) {
           const episode = type === "series" ? parseImportedEpisode(channel) : null;
+          if (episode) {
+            const wanted = normalizeHomeTitle(episode.seriesName);
+            // Todas as temporadas/episódios passam a compartilhar a mesma capa.
+            for (const sibling of items) {
+              const siblingEpisode = parseImportedEpisode(sibling);
+              if (siblingEpisode && normalizeHomeTitle(siblingEpisode.seriesName) === wanted &&
+                  (sibling.language || "") === (channel.language || "") && !sibling.posterUrl) {
+                sibling.posterUrl = channel.posterUrl;
+              }
+            }
+            // Os grupos já montados em cache também recebem a capa encontrada.
+            for (const cachedGroups of Object.values(catalogoPronto)) {
+              if (!Array.isArray(cachedGroups)) continue;
+              const cachedGroup = cachedGroups.find(item => item?.episodes && normalizeHomeTitle(item.name) === wanted &&
+                (item.language || "") === (channel.language || ""));
+              if (cachedGroup && !cachedGroup.posterUrl) cachedGroup.posterUrl = channel.posterUrl;
+            }
+          }
           const seriesKey = episode
             ? episode.seriesName.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR") + "|" + (channel.language || "")
             : "";
@@ -5065,6 +5843,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       renderHomeLocalCatalog("series");
       updateHomeFeature();
       startHomeArtworkCarousel();
+      loadSaimoVOD("movie");
       loadSaimoVOD("series");
       window.setTimeout(() => {
         if (activeView !== "home") return;
@@ -5118,6 +5897,21 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       loadCatalog();
     }
   }
+  // Navegação centralizada: instalada somente quando setView e os dados do app já existem.
+  document.addEventListener("click", event => {
+    const button = event.target.closest(".home-see-all[data-view], .main-nav [data-view], .home-menu-drawer [data-view], .home-shortcuts [data-view]");
+    if (!button) return;
+    const view = button.dataset.view;
+    if (!["home","live","events","radio","library-movies","library-series","favorites","settings","movies","series","play-extra","services","megaflix"].includes(view)) return;
+    event.preventDefault();
+    try {
+      setView(view);
+      window.scrollTo({ top: 0, behavior: "auto" });
+    } catch (error) {
+      console.error("Falha ao trocar de aba:", error);
+    }
+  }, true);
+
   // O botão de abertura do MegaFlix tem destinos diferentes por sistema.
   document.addEventListener("click", event => {
     const launch = event.target.closest("#megaflix-launch");

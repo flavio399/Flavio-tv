@@ -1,0 +1,14 @@
+FLÁVIO TV — PACOTE V27
+
+Este pacote reúne os arquivos V27 recebidos e os arquivos auxiliares já existentes no pacote-base do projeto.
+Extraia toda a pasta e abra index.html (ou publique o conteúdo completo no repositório).
+Não substitua apenas arquivos isolados.
+
+A publicação no GitHub Pages não foi realizada por este pacote.
+
+
+CORRECAO DA PAGINA INICIAL - VITRINE DE FILMES E SERIES
+- A vitrine aceita somente posterUrl/capa; logos de canais nao sao usados como cartazes.
+- Titulos repetidos sao removidos nas duas vitrines.
+- Series agrupadas usam a capa encontrada nos episodios, sem herdar logo de canal.
+- Quando nao existe capa valida, o item nao e exibido como se tivesse cartaz.

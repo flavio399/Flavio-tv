@@ -6238,7 +6238,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   const syncStoredKeys = [
     "flavio-tv-channels","flavio-tv-quarantine","flavio-tv-favorites","flavio-tv-catalog-sort","flavio-tv-channel-order","flavio-tv-play-counts",
     "flavio-tv-category-names","flavio-tv-adult-password-hash",
-    "flavio-tv-addons","flavio-tv-tmdb-key","flavio-tv-proxy"
+    "flavio-tv-addons","flavio-tv-tmdb-key","flavio-tv-proxy",
+    // Sincroniza apenas os identificadores escolhidos; as fontes originais
+    // continuam nas listas/catálogos já sincronizados, sem duplicar URLs.
+    "flavio-tv-my-list-ids","flavio-tv-my-list-content-keys"
   ];
   const syncEmail = $("sync-email"), syncPassword = $("sync-login-password");
   const syncPassphrase = $("sync-encryption-password");

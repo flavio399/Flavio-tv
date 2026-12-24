@@ -6391,6 +6391,40 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       syncMessage("Solicitação enviada. Verifique a caixa de entrada e o spam. Se não chegar, pode haver uma limitação de envio ou configuração de e-mail no serviço.");
     } catch(error){syncMessage(error.message,true);}
   });
+  // Trata links de recuperação enviados pelo Supabase (tokens no fragmento da URL).
+  const recoveryParams = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const recoveryMode = recoveryParams.get("type") === "recovery";
+  let recoveryAccessToken = recoveryMode ? recoveryParams.get("access_token") : null;
+  if (recoveryMode) {
+    $("sync-auth-actions").hidden = true;
+    $("sync-account-actions").hidden = true;
+    $("sync-recovery-panel").hidden = false;
+    syncMessage(recoveryAccessToken ? "Defina uma nova senha para concluir a recuperação." : "Link de recuperação inválido ou expirado. Solicite outro e-mail.", !recoveryAccessToken);
+  }
+  $("sync-save-new-password").addEventListener("click", async()=>{
+    try {
+      const password=$("sync-new-password").value;
+      const confirmation=$("sync-confirm-password").value;
+      if(!recoveryAccessToken) throw new Error("O link de recuperação é inválido ou expirou. Solicite outro e-mail.");
+      if(password.length<8) throw new Error("A nova senha deve ter pelo menos 8 caracteres.");
+      if(password!==confirmation) throw new Error("As senhas não conferem.");
+      syncMessage("Salvando nova senha...");
+      const response=await fetch(SYNC_SUPABASE_URL+"/auth/v1/user",{
+        method:"PUT",
+        headers:{"Content-Type":"application/json","apikey":SYNC_SUPABASE_KEY,"Authorization":"Bearer "+recoveryAccessToken},
+        body:JSON.stringify({password})
+      });
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok) throw new Error(data.msg||data.message||data.error_description||data.error||"Não foi possível redefinir a senha.");
+      recoveryAccessToken=null;
+      history.replaceState(null,document.title,location.pathname+location.search);
+      $("sync-recovery-panel").hidden=true;
+      $("sync-auth-actions").hidden=false;
+      syncEmail.value=data.email||syncEmail.value;
+      syncPassword.value="";
+      syncMessage("Senha alterada. Entre com seu e-mail e a nova senha.");
+    } catch(error){syncMessage(error.message,true);}
+  });
   $("sync-login").addEventListener("click",async()=>{
     try {
       const email=syncEmail.value.trim(),password=syncPassword.value;

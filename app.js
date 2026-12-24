@@ -326,7 +326,7 @@
   let favorites = new Set(load("flavio-tv-favorites", []));
   let myListChannelIds = new Set((load("flavio-tv-my-list-ids", []) || []).map(String));
   let myListContentKeys = new Set((load("flavio-tv-my-list-content-keys", []) || []).map(String));
-  const normalizeMyListTitle = value => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("pt-BR").trim();
+  const normalizeMyListTitle = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR").trim();
   const importedSeriesKey = series => "imported-series:" + normalizeMyListTitle(series.name) + "|" + (series.language || "");
   const saimoContentKey = (kind,item) => "saimo:" + kind + ":" + String(item.letter || "") + ":" + normalizeMyListTitle(item.title);
   function toggleMyListContent(key, button, title) {
@@ -5877,12 +5877,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
     const catalog = view==="movies" || view==="series";
     const playExtra = view === "play-extra";
-    const live = view==="live" || view==="favorites" || view==="events" || view==="radio" || libraryView;
+    const live = view==="live" || view==="favorites" || view==="events" || view==="radio" || view==="my-list" || libraryView;
     favoriteOnly = view === "favorites";
-    channelMode = view === "events" ? "events" : view === "radio" ? "radio" : view === "library-movies" ? "movie" : view === "library-series" ? "series" : view === "live" ? "live" : "all";
+    channelMode = view === "events" ? "events" : view === "radio" ? "radio" : view === "my-list" ? "my-list" : view === "library-movies" ? "movie" : view === "library-series" ? "series" : view === "live" ? "live" : "all";
     $("language-filter").hidden = !(channelMode === "movie" || channelMode === "series");
     $("language-filter").value = "";
     $("home-view").hidden = view !== "home";
+    if (view === "my-list") { loadSaimoVOD("movie"); loadSaimoVOD("series"); }
     if (view === "home") {
       // Fluindo igual streaming: fileiras guardadas aparecem na hora,
       // o resto atualiza em segundo plano sem travar a tela.
@@ -5928,7 +5929,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       $("list-filter").value = "";
       render({ deferSecondary: true });
     } else if (live) {
-      $("now-title").textContent = view === "events" ? "Eventos e esportes" : view === "radio" ? "Rádios" : view === "favorites" ? "Meus Favoritos" : view === "library-movies" ? "Filmes importados" : view === "library-series" ? "Séries importadas" : currentChannelId ? $("now-title").textContent : "Selecione um canal";
+      $("now-title").textContent = view === "events" ? "Eventos e esportes" : view === "radio" ? "Rádios" : view === "my-list" ? "Minha Lista" : view === "favorites" ? "Meus Favoritos" : view === "library-movies" ? "Filmes importados" : view === "library-series" ? "Séries importadas" : currentChannelId ? $("now-title").textContent : "Selecione um canal";
       $("search").value = "";
       $("category").value = "";
       $("list-filter").value = "";

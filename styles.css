@@ -6489,3 +6489,7 @@ body #live-view.watch-layout #player-wrap.player-wrap:fullscreen>video#player,
 body #live-view.watch-layout #player-wrap.player-wrap:-webkit-full-screen>video#player{
   max-height:none!important;height:100%!important;
 }
+
+
+/* Minha Lista: ação compacta nos cartões de conteúdo. */
+.channel-card-actions .my-list-toggle{font-size:11px;padding:6px 8px;white-space:nowrap;min-height:32px}.channel-card-actions .my-list-toggle.active{border-color:#2787f5;color:#9dccff;background:#12345a}

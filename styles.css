@@ -6511,3 +6511,40 @@ body #live-view.watch-layout #player-wrap.player-wrap:-webkit-full-screen>video#
 #live-view.watch-layout:not([hidden])>.player-section{
   order:1!important;
 }
+
+
+/* PR #183 — reforço do layout vertical quando a classe de biblioteca está ativa.
+   A regra específica do modo biblioteca pode prevalecer sobre o layout geral. */
+body.library-view-active #live-view.watch-layout:not([hidden]){
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto auto auto!important;
+  width:100%!important;
+  max-width:none!important;
+  gap:18px!important;
+}
+body.library-view-active #live-view.watch-layout:not([hidden])>.live-program-heading{
+  order:0!important;
+  width:100%!important;
+  grid-column:1/-1!important;
+}
+body.library-view-active #live-view.watch-layout:not([hidden])>section.player-section,
+body.library-view-active #live-view.watch-layout:not([hidden])>section.channels-section{
+  display:flex!important;
+  flex-direction:column!important;
+  order:initial!important;
+  grid-column:1/-1!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  justify-self:stretch!important;
+}
+body.library-view-active #live-view.watch-layout:not([hidden])>section.player-section{
+  order:1!important;
+}
+body.library-view-active #live-view.watch-layout:not([hidden])>section.channels-section{
+  order:2!important;
+}

@@ -108,6 +108,21 @@
     if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(key)) {
       if (isTyping(event.target)) return;
       if (event.target?.tagName === "SELECT" && ["ArrowUp","ArrowDown"].includes(key)) return;
+      // Ao Vivo: com o player ativo, ↑/↓ mudam de canal. No catálogo,
+      // campos, menus e diálogos, as setas continuam navegando normalmente.
+      const protectedArea = event.target?.closest("#channels, .toolbar, .main-nav, dialog, input, select, textarea, [contenteditable='true']");
+      const livePlayer = document.getElementById("player-wrap");
+      const livePlayerVisible = livePlayer && livePlayer.getBoundingClientRect().width > 0 &&
+        livePlayer.getBoundingClientRect().height > 0 && !livePlayer.hidden;
+      if (!protectedArea && document.body.dataset.view === "live" && livePlayerVisible &&
+          document.getElementById("now-title")?.textContent !== "Selecione um canal") {
+        if (key === "ArrowUp" || key === "ArrowDown") {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          document.getElementById(key === "ArrowDown" ? "next-channel" : "previous-channel")?.click();
+          return;
+        }
+      }
       event.preventDefault();
       event.stopPropagation();
       move(key.slice(5).toLowerCase());

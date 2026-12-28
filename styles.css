@@ -6489,3 +6489,25 @@ body #live-view.watch-layout #player-wrap.player-wrap:fullscreen>video#player,
 body #live-view.watch-layout #player-wrap.player-wrap:-webkit-full-screen>video#player{
   max-height:none!important;height:100%!important;
 }
+
+
+/* Experiência de assistir inspirada no Saimo TV: player acima do catálogo,
+   em uma única coluna, tanto no celular quanto na TV. */
+#live-view.watch-layout:not([hidden]){
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  gap:18px!important;
+}
+#live-view.watch-layout:not([hidden])>.player-section,
+#live-view.watch-layout:not([hidden])>.channels-section{
+  width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+}
+#live-view.watch-layout:not([hidden])>.channels-section{
+  order:2!important;
+}
+#live-view.watch-layout:not([hidden])>.player-section{
+  order:1!important;
+}

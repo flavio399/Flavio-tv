@@ -4806,6 +4806,34 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const index = list.findIndex(channel => channel.id === currentChannelId);
     if (index >= 0 && index < list.length - 1) playChannel(list[index + 1]);
   });
+
+  // Gestos verticais no player: deslizar troca o canal sem interferir nos controles.
+  if (playerWrap) {
+    let channelSwipeStart = null;
+    playerWrap.addEventListener("touchstart", event => {
+      if (activeView !== "live" || currentChannelId == null || event.touches.length !== 1) {
+        channelSwipeStart = null;
+        return;
+      }
+      if (event.target.closest("button, input, select, a, .player-footer")) {
+        channelSwipeStart = null;
+        return;
+      }
+      const touch = event.touches[0];
+      channelSwipeStart = { x: touch.clientX, y: touch.clientY };
+    }, { passive: true });
+    playerWrap.addEventListener("touchend", event => {
+      if (!channelSwipeStart || activeView !== "live" || currentChannelId == null) return;
+      const touch = event.changedTouches[0];
+      const deltaX = touch.clientX - channelSwipeStart.x;
+      const deltaY = touch.clientY - channelSwipeStart.y;
+      channelSwipeStart = null;
+      if (Math.abs(deltaY) < 55 || Math.abs(deltaY) < Math.abs(deltaX) * 1.25) return;
+      if (deltaY < 0) $("next-channel")?.click();
+      else $("previous-channel")?.click();
+    }, { passive: true });
+    playerWrap.addEventListener("touchcancel", () => { channelSwipeStart = null; }, { passive: true });
+  }
   let fullscreenControlsTimer = null;
   const playerVideo = playerWrap?.querySelector("video");
   const isPlayerFullscreen = () => document.fullscreenElement === playerWrap || document.fullscreenElement === playerVideo || playerWrap.matches(":fullscreen") || playerWrap.matches(":-webkit-full-screen") || Boolean(playerVideo && (playerVideo.matches(":fullscreen") || playerVideo.matches(":-webkit-full-screen")));

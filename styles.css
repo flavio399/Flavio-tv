@@ -6489,3 +6489,5 @@ body #live-view.watch-layout #player-wrap.player-wrap:fullscreen>video#player,
 body #live-view.watch-layout #player-wrap.player-wrap:-webkit-full-screen>video#player{
   max-height:none!important;height:100%!important;
 }
+
+.my-list-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.my-list-toggle{border:1px solid var(--line);border-radius:8px;background:#10243a;color:var(--text);padding:6px 9px;font:inherit;font-size:11px;white-space:nowrap;cursor:pointer}.my-list-toggle:hover{border-color:var(--blue);color:#9ccaff}.channel-card-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.my-list-tools[hidden]{display:none}@media(max-width:640px){.my-list-tools{align-items:flex-start}.my-list-tools .button{padding:9px 11px;font-size:13px}}

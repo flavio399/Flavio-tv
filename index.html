@@ -201,6 +201,7 @@
       <button class="nav-tab" data-view="events" type="button">⚽ Eventos</button>
       <button class="nav-tab" data-view="radio" type="button">♫ Rádios</button>
       <button class="nav-tab" data-view="favorites" type="button">★ Favoritos</button>
+      <button class="nav-tab" data-view="my-list" type="button">▤ Minha Lista</button>
       <button class="nav-tab admin-only" data-view="settings" type="button">⚙ Administração</button>
       <a class="nav-tab" href="https://web.whatsapp.com/" aria-label="Abrir WhatsApp Web">☏ WhatsApp</a>
     </nav>
@@ -232,6 +233,7 @@
           <button type="button" data-view="events">⚽ Eventos</button>
           <button type="button" data-view="radio">♫ Rádios</button>
           <button type="button" data-view="favorites">★ Favoritos</button>
+          <button type="button" data-view="my-list">▤ Minha Lista</button>
         </div>
         <div class="home-menu-group home-menu-admin">
           <p>CONFIGURAÇÕES</p>
@@ -458,6 +460,12 @@
     <section id="catalog-promo-banners" class="catalog-promo-banners" hidden aria-live="polite"></section>
     <section class="channels-section">
       <div class="section-heading"><div><p class="eyebrow">LISTA DE CANAIS</p><h2 id="channel-section-title">Seus canais</h2></div><span id="channel-count" class="count">0 canais</span></div>
+      <div id="my-list-tools" class="my-list-tools" hidden>
+        <button id="my-list-import" class="button button-primary" type="button">＋ Importar M3U</button>
+        <button id="my-list-export" class="button button-outline" type="button">⇩ Exportar M3U</button>
+        <input id="my-list-file" type="file" accept=".m3u,.m3u8,text/plain" hidden>
+        <span id="my-list-status" class="muted small" role="status">Guarde canais e rádios de diferentes listas.</span>
+      </div>
       <div class="toolbar"><input id="search" type="search" placeholder="Buscar título..." aria-label="Buscar título"><select id="language-filter" aria-label="Idioma" hidden><option value="">Dublado e legendado</option><option value="dub">Dublado</option><option value="leg">Legendado</option></select><select id="category"><option value="">Todas as categorias</option></select><select id="list-filter" multiple size="1" aria-label="Filtrar por uma ou mais listas"></select><button id="list-filter-open" class="button button-outline list-filter-open" type="button" hidden>☷ Escolher listas</button><div id="list-filter-panel" class="list-filter-panel" hidden><div id="list-filter-checkboxes" class="list-filter-checkboxes"></div><div id="list-filter-summary" class="list-filter-summary">Nenhuma lista selecionada — serão exibidas todas</div><button id="list-filter-apply" class="button button-primary list-filter-apply" type="button">OK — Aplicar listas</button></div><select id="catalog-sort" aria-label="Ordenar catálogo"><option value="newest">Mais recentes primeiro</option><option value="original">Ordem da lista</option><option value="az">Nome: A a Z</option><option value="za">Nome: Z a A</option><option value="popular">Mais acessados</option><option value="favorites">Favoritos primeiro</option><option value="category">Por categoria</option><option value="custom">Personalizar (arrastar canais)</option></select></div><div class="category-actions"><button id="edit-category" class="button button-outline" type="button">✎ Renomear categoria selecionada</button><button id="verify-channels" class="button button-outline" type="button">🔎 Verificar canais</button><button id="cancel-verify-channels" class="button button-outline" type="button" hidden>Cancelar verificação</button><button id="toggle-quarantine" class="button button-outline" type="button">🗃 Quarentena (0)</button><button id="export-live-m3u" class="button button-primary" type="button">↓ Exportar canais M3U</button></div><p id="export-m3u-status" class="muted small" role="status">Baixe seus canais ao vivo em um arquivo M3U.</p><div class="category-actions"><button id="adult-mode" class="button button-outline adult-mode" type="button">🔒 ADULTO</button></div>
       <div class="public-playlists-panel">
         <div class="public-playlists-heading"><div><p class="eyebrow">FONTES PÚBLICAS M3U</p><h3>Adicionar TV ao Vivo</h3></div><span class="muted small">Listas opcionais</span></div>

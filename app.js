@@ -29,7 +29,7 @@
     const button = event.target.closest(".home-see-all[data-view], .main-nav [data-view], .home-menu-drawer [data-view], .home-shortcuts [data-view]");
     if (!button) return;
     const view = button.dataset.view;
-    if (!["home","live","events","radio","library-movies","library-series","favorites","settings","movies","series","play-extra","services","megaflix"].includes(view)) return;
+    if (!["home","live","events","radio","library-movies","library-series","favorites","my-list","settings","movies","series","play-extra","services","megaflix"].includes(view)) return;
     event.preventDefault();
     try {
       setView(view);
@@ -322,6 +322,9 @@
     // e pode consumir a cota de 5 MiB do Web Storage.
     localStorage.removeItem("flavio-tv-channels");
   }
+  let myListEntries = [];
+  try { const storedMyList = await comTempoLimite(readStoredValue("my-list-entries"), 8000); if (Array.isArray(storedMyList)) myListEntries = storedMyList; }
+  catch (error) { console.warn("Minha Lista: não foi possível ler os itens salvos.", error); }
   let quarantinedChannels = load("flavio-tv-quarantine", []);
   let favorites = new Set(load("flavio-tv-favorites", []));
   let catalogSort = load("flavio-tv-catalog-sort", "newest");
@@ -452,7 +455,8 @@
     try { localStorage.setItem("flavio-tv-lists-backup", JSON.stringify(lists)); } catch (_) {}
     const gravacao = Promise.all([
       writeStoredValue("lists", lists),
-      writeStoredChannels(channels)
+      writeStoredChannels(channels),
+      writeStoredValue("my-list-entries", myListEntries)
     ]);
     gravacao.catch(error => {
       console.error("FLÁVIO TV: falha ao salvar a lista neste aparelho", error);
@@ -1751,10 +1755,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         ...(channel.listIds || []), channel.listId,
         ...(channel.sources || []).map(source => source.listId)
       ].filter(Boolean).map(String))];
-      return !linkedIds.length || linkedIds.some(id => activeListIds.has(id));
+      return channelMode === "my-list" || !linkedIds.length || linkedIds.some(id => activeListIds.has(id));
     };
     const belongsToSelectedList = channel => {
       // Sem seleção explícita, mostra todas as listas.
+      if (channelMode === "my-list") return true;
       if (!selectedListIds.length) return true;
       if (!selectedM3UIds.length) return false;
       const linkedIds = [...new Set([...(channel.listIds || []), channel.listId, ...(channel.sources || []).map(source => source.listId)].filter(Boolean).map(String))];
@@ -1763,10 +1768,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (linkedIds.some(id => selectedM3UIds.includes(id))) return true;
       return (channel.sources || []).some(source => selectedLists.some(list => source.listName && source.listName === list.name));
     };
+    const sourceChannels = channelMode === "my-list" ? myListEntries : channels;
     const radioPattern = /radio|rádio|\bfm\b|\bam\b/i;
     const eventPattern = /evento|eventos|esporte|esportes|sport|sports|\bppv\b|pay.?per.?view|futebol/i;
     const languageFilter = $("language-filter")?.value || "";
-    let visible = channels.filter(c => {
+    let visible = sourceChannels.filter(c => {
       if (adultUnlocked ? !isAdultChannel(c) : isAdultChannel(c)) return false;
       const searchable = (c.name || "") + " " + (c.group || "");
       const isLive = !c.contentType || c.contentType === "live";
@@ -1856,7 +1862,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (catalogSort === "newest" && (channelMode === "movie" || channelMode === "series")) displayItems.sort(newestFirst);
     els.count.textContent=channelMode==="series"?displayItems.length+" séries":channelMode==="movie"?displayItems.length+" filmes":visible.length+" canais";
     const sectionTitle=$("channel-section-title");
-    if(sectionTitle)sectionTitle.textContent=channelMode==="radio"?"Estações de rádio":channelMode==="events"?"Eventos e esportes":channelMode==="movie"?"Filmes":channelMode==="series"?"Séries":favoriteOnly?"Meus Favoritos":"Canais";
+    if(sectionTitle)sectionTitle.textContent=channelMode==="my-list"?"Minha Lista":channelMode==="radio"?"Estações de rádio":channelMode==="events"?"Eventos e esportes":channelMode==="movie"?"Filmes":channelMode==="series"?"Séries":favoriteOnly?"Meus Favoritos":"Canais";
     const renderToken = ++channelRenderToken;
     els.channels.replaceChildren();updatePlayerWelcome(visible);renderCatalogPromoBanners(displayItems, channelMode);
     if(!displayItems.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent=channels.length?(channelMode==="series"?"Nenhuma série com episódios T01E01 foi encontrada nesta lista.":"Nenhum canal corresponde aos filtros."):"Adicione uma lista M3U para carregar seus canais.";els.channels.append(empty);}
@@ -5830,9 +5836,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
     const catalog = view==="movies" || view==="series";
     const playExtra = view === "play-extra";
-    const live = view==="live" || view==="favorites" || view==="events" || view==="radio" || libraryView;
+    const live = view==="live" || view==="favorites" || view==="events" || view==="radio" || view==="my-list" || libraryView;
     favoriteOnly = view === "favorites";
-    channelMode = view === "events" ? "events" : view === "radio" ? "radio" : view === "library-movies" ? "movie" : view === "library-series" ? "series" : view === "live" ? "live" : "all";
+    channelMode = view === "my-list" ? "my-list" : view === "events" ? "events" : view === "radio" ? "radio" : view === "library-movies" ? "movie" : view === "library-series" ? "series" : view === "live" ? "live" : "all";
     $("language-filter").hidden = !(channelMode === "movie" || channelMode === "series");
     $("language-filter").value = "";
     $("home-view").hidden = view !== "home";
@@ -5874,7 +5880,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     document.querySelectorAll("[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));
     if (view === "library-movies") loadSaimoVOD("movie");
     if (view === "library-series") loadSaimoVOD("series");
-    if (view === "favorites") {
+    if (view === "my-list") {
+      $("now-title").textContent = "Minha Lista";
+      $("search").value = ""; $("category").value = ""; $("list-filter").value = "";
+      render({ deferSecondary: true });
+    } else if (view === "favorites") {
       $("now-title").textContent = "Meus Favoritos";
       $("search").value = "";
       $("category").value = "";
@@ -5902,7 +5912,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const button = event.target.closest(".home-see-all[data-view], .main-nav [data-view], .home-menu-drawer [data-view], .home-shortcuts [data-view]");
     if (!button) return;
     const view = button.dataset.view;
-    if (!["home","live","events","radio","library-movies","library-series","favorites","settings","movies","series","play-extra","services","megaflix"].includes(view)) return;
+    if (!["home","live","events","radio","library-movies","library-series","favorites","my-list","settings","movies","series","play-extra","services","megaflix"].includes(view)) return;
     event.preventDefault();
     try {
       setView(view);

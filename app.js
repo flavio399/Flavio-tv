@@ -1743,7 +1743,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
 
   async function saveCatalogToMyList(item, type) {
     const contentType = type || item?.contentType || "movie";
-    const id = "mine-" + contentType + "-" + safeId(String(item.id || item.name || item.title || ""));
+    const rawId=String(item.id || item.name || item.title || "");
+    const id = rawId.startsWith("mine-") ? rawId : "mine-" + contentType + "-" + safeId(rawId);
     const existing = myListEntries.findIndex(entry => String(entry.id) === id);
     if (existing >= 0) myListEntries.splice(existing, 1);
     else if (contentType === "series" && Array.isArray(item.episodes)) {

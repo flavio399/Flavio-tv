@@ -1741,6 +1741,22 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
   }
 
+  async function saveCatalogToMyList(item, type) {
+    const contentType = type || item?.contentType || "movie";
+    const id = "mine-" + contentType + "-" + safeId(String(item.id || item.name || item.title || ""));
+    const existing = myListEntries.findIndex(entry => String(entry.id) === id);
+    if (existing >= 0) myListEntries.splice(existing, 1);
+    else if (contentType === "series" && Array.isArray(item.episodes)) {
+      myListEntries.push({id,name:item.name || item.title || "Série",group:"Séries",posterUrl:item.posterUrl || "",logo:item.posterUrl || "",contentType:"series",language:item.language || "",episodes:item.episodes.map(ep=>({season:ep.season,number:ep.number ?? ep.episode,channel:{...ep.channel,sources:(ep.channel?.sources || []).map(source=>({...source}))}}))});
+    } else {
+      const sources=(item.sources?.length?item.sources:[{url:item.url}]).filter(source=>/^https?:\/\//i.test(String(source.url||""))).map(source=>({...source}));
+      if(!sources.length){alert("Este conteúdo não possui endereço HTTP/HTTPS válido para salvar.");return;}
+      myListEntries.push({id,name:item.name || item.title || "Filme",group:item.group || "Filmes",logo:item.logo || item.posterUrl || "",posterUrl:item.posterUrl || item.logo || "",url:sources[0].url,sources,contentType,language:item.language || ""});
+    }
+    await writeStoredValue("my-list-entries",myListEntries);
+    const status=$("my-list-status"); if(status) status.textContent=myListEntries.length+" item(ns) salvo(s) neste dispositivo.";
+    if(activeView==="my-list") render();
+  }
   function render(options = {}) {
     const term = els.search.value.trim().toLocaleLowerCase("pt-BR");
     const category = els.category.value;
@@ -2984,7 +3000,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       save();
       updateFavoriteLabel();
     });
-    actions.append(play, favorite);
+    const movieMyListButton = document.createElement("button");
+    movieMyListButton.type="button"; movieMyListButton.className="button button-outline movie-detail-favorite";
+    const refreshMovieMyList=()=>{movieMyListButton.textContent=myListEntries.some(entry=>String(entry.id)==="mine-movie-"+safeId(String(channel.id||channel.name||"")))?"✓ Na Minha Lista":"＋ Minha Lista";};
+    refreshMovieMyList();
+    movieMyListButton.addEventListener("click",async()=>{try{await saveCatalogToMyList(channel,"movie");refreshMovieMyList();}catch(error){alert(error?.message||"Falha ao salvar.");}});
+    actions.append(play, favorite, movieMyListButton);
     const description = blocoSinopse(channel, "movie");
     description.classList.add("movie-detail-description");
     content.append(artwork, label, heading, facts, actions, description);
@@ -3099,6 +3120,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     actions.append(playFirst, favorite);
     const description = blocoSinopse(series, "series");
     description.classList.add("movie-detail-description");
+    const seriesMyListButton = document.createElement("button");
+    seriesMyListButton.type="button"; seriesMyListButton.className="button button-outline movie-detail-favorite";
+    const seriesMyListId="mine-series-"+safeId(String(series.id||series.name||""));
+    const refreshSeriesMyList=()=>{seriesMyListButton.textContent=myListEntries.some(entry=>String(entry.id)===seriesMyListId)?"✓ Na Minha Lista":"＋ Minha Lista";};
+    refreshSeriesMyList();
+    seriesMyListButton.addEventListener("click",async()=>{try{await saveCatalogToMyList(series,"series");refreshSeriesMyList();}catch(error){alert(error?.message||"Falha ao salvar.");}});
+    actions.append(seriesMyListButton);
     content.append(poster, kicker, heading, facts, actions, description);
     body.append(backdrop, content);
 
@@ -3190,7 +3218,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       event.preventDefault();
       event.stopPropagation();
       try {
-        if (channelMode === "movie" || channel.contentType === "movie") openImportedMoviePreview(channel);
+        if (channel.contentType === "series" && Array.isArray(channel.episodes)) openImportedSeriesDetails(channel);
+        else if (channelMode === "movie" || channel.contentType === "movie") openImportedMoviePreview(channel);
         else playChannel(channel);
       } catch (error) {
         els.status.textContent="Não foi possível abrir este conteúdo.";
@@ -3200,25 +3229,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const actions=document.createElement("div"); actions.className="channel-card-actions";    const fav=document.createElement("button"); fav.type="button"; fav.className="favorite"+(favorites.has(channel.id)?" active":""); fav.textContent=favorites.has(channel.id)?"★":"☆"; fav.setAttribute("aria-label","Favoritar "+channel.name);
     fav.addEventListener("click",()=>{favorites.has(channel.id)?favorites.delete(channel.id):favorites.add(channel.id);save();render();});    const remove=document.createElement("button"); remove.type="button"; remove.className="remove-channel"; remove.textContent="🗑"; remove.title="Mover para quarentena"; remove.setAttribute("aria-label","Mover "+channel.name+" para quarentena");
     remove.addEventListener("click",()=>quarantineChannel(channel));
-    const inMyList = myListEntries.some(item => String(item.id) === String(channel.id) || (item.sources || []).some(a => (channel.sources || []).some(b => a.url === b.url)));
+    const inMyList = myListEntries.some(item => String(item.id) === String(channel.id));
     const keep = document.createElement("button");
-    keep.type = "button"; keep.className = "my-list-toggle";
-    keep.textContent = inMyList ? "✓ Minha Lista" : "＋ Minha Lista";
-    keep.title = inMyList ? "Remover da Minha Lista" : "Salvar na Minha Lista";
-    keep.addEventListener("click", async () => {
-      const key = channel.sources?.map(source => source.url).filter(Boolean) || [channel.url].filter(Boolean);
-      const existingIndex = myListEntries.findIndex(item => String(item.id) === String(channel.id) || (item.sources || []).some(source => key.includes(source.url)));
-      if (existingIndex >= 0) myListEntries.splice(existingIndex, 1);
-      else {
-        const sources = (channel.sources?.length ? channel.sources : [{url:channel.url}])
-          .filter(source => /^https?:\/\//i.test(String(source.url || "")))
-          .map(source => ({url:String(source.url), name:source.name || "", listName:source.listName || ""}));
-        if (!sources.length) { alert("Este item não tem um endereço de transmissão HTTP ou HTTPS válido."); return; }
-        myListEntries.push({id:"mine-"+safeId(key.join("|")+"|"+channel.name),name:channel.name,group:channel.group||"Outros",logo:/^https?:\/\//i.test(channel.logo||"")?channel.logo:"",tvgId:channel.tvgId||"",url:sources[0].url,sources,contentType:"live"});
-      }
-      try { await writeStoredValue("my-list-entries", myListEntries); $("my-list-status").textContent = myListEntries.length+" item(ns) salvo(s) neste dispositivo."; render(); }
-      catch(error) { alert("Não foi possível salvar a Minha Lista. "+(error?.message||"")); }
-    });
+    keep.type="button"; keep.className="my-list-toggle"; keep.textContent=inMyList?"✓ Minha Lista":"＋ Minha Lista";
+    keep.title=inMyList?"Remover da Minha Lista":"Salvar na Minha Lista";
+    keep.addEventListener("click",async()=>{try{await saveCatalogToMyList(channel);render();}catch(error){alert(error?.message||"Falha ao salvar.");}});
     actions.append(fav,keep,remove); card.append(play,actions); return card;
   }
   $("my-list-import")?.addEventListener("click", () => $("my-list-file")?.click());
@@ -3243,15 +3258,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   });
   $("my-list-export")?.addEventListener("click", () => {
     const lines = ["#EXTM3U"];
-    myListEntries.forEach(channel => {
-      const sources = channel.sources?.length ? channel.sources : [{url:channel.url}];
-      sources.forEach(source => {
-        if (!/^https?:\/\//i.test(String(source.url || ""))) return;
-        const esc = value => String(value || "").replace(/["\r\n]/g, " ").trim();
-        lines.push('#EXTINF:-1 tvg-id="'+esc(channel.tvgId)+'" tvg-name="'+esc(channel.name)+'" tvg-logo="'+esc(channel.logo)+'" group-title="'+esc(channel.group)+'",'+esc(channel.name));
-        lines.push(source.url);
-      });
-    });
+    const appendM3U=(item,name,group)=>{const sources=item.sources?.length?item.sources:[{url:item.url}];sources.forEach(source=>{if(!/^https?:\/\//i.test(String(source.url||"")))return;const esc=value=>String(value||"").replace(/["\r\n]/g," ").trim();lines.push('#EXTINF:-1 tvg-id="'+esc(item.tvgId)+'" tvg-name="'+esc(name)+'" tvg-logo="'+esc(item.logo||item.posterUrl)+'" group-title="'+esc(group)+'",'+esc(name));lines.push(source.url);});};
+    myListEntries.forEach(item=>{if(item.contentType==="series"&&Array.isArray(item.episodes)){item.episodes.forEach(ep=>appendM3U(ep.channel||{},(item.name||"Série")+" S"+String(ep.season).padStart(2,"0")+"E"+String(ep.number).padStart(2,"0"),"Séries"));}else appendM3U(item,item.name,item.group);});
     if (lines.length === 1) { alert("Sua Minha Lista está vazia."); return; }
     const blob = new Blob([lines.join("\r\n")+"\r\n"], {type:"audio/x-mpegurl;charset=utf-8"});
     const url = URL.createObjectURL(blob); const link = document.createElement("a");

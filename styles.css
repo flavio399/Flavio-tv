@@ -6552,3 +6552,21 @@ body.library-view-active #live-view.watch-layout:not([hidden])>section.player-se
 body.library-view-active #live-view.watch-layout:not([hidden])>section.channels-section{
   order:2!important;
 }
+
+
+/* Simplificação exclusiva para celulares: controles secundários ficam em um menu. */
+.player-more-menu{display:contents}
+.player-more-menu>summary{display:none}
+.player-more-options{display:contents}
+@media(max-width:760px){
+  #live-view .player-actions{display:flex!important;align-items:flex-start!important;gap:8px!important;flex-wrap:wrap!important}
+  #live-view .player-actions>.channel-list-jump{flex:1 1 auto!important;min-width:0!important}
+  #live-view .player-more-menu{display:block!important;position:relative!important;flex:0 0 auto!important}
+  #live-view .player-more-menu>summary{display:block!important;list-style:none!important;cursor:pointer!important;border:1px solid var(--line)!important;border-radius:10px!important;padding:10px 13px!important;background:#17283d!important;color:var(--text)!important;font-weight:750!important;white-space:nowrap!important}
+  #live-view .player-more-menu>summary::-webkit-details-marker{display:none}
+  #live-view .player-more-options{display:none!important;position:absolute!important;right:0!important;top:calc(100% + 7px)!important;z-index:80!important;min-width:180px!important;padding:7px!important;gap:6px!important;flex-direction:column!important;border:1px solid var(--line)!important;border-radius:12px!important;background:#0e1c2e!important;box-shadow:0 12px 30px #0009!important}
+  #live-view .player-more-menu[open] .player-more-options{display:flex!important}
+  #live-view .player-more-options>.button{width:100%!important;text-align:left!important}
+  #live-view #player-message,
+  #live-view .live-dashboard{display:none!important}
+}

@@ -1862,6 +1862,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     if (catalogSort === "newest" && (channelMode === "movie" || channelMode === "series")) displayItems.sort(newestFirst);
     els.count.textContent=channelMode==="series"?displayItems.length+" séries":channelMode==="movie"?displayItems.length+" filmes":visible.length+" canais";
     const sectionTitle=$("channel-section-title");
+    const myListTools = $("my-list-tools");
+    if (myListTools) myListTools.hidden = channelMode !== "my-list";
     if(sectionTitle)sectionTitle.textContent=channelMode==="my-list"?"Minha Lista":channelMode==="radio"?"Estações de rádio":channelMode==="events"?"Eventos e esportes":channelMode==="movie"?"Filmes":channelMode==="series"?"Séries":favoriteOnly?"Meus Favoritos":"Canais";
     const renderToken = ++channelRenderToken;
     els.channels.replaceChildren();updatePlayerWelcome(visible);renderCatalogPromoBanners(displayItems, channelMode);
@@ -3198,8 +3200,64 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const actions=document.createElement("div"); actions.className="channel-card-actions";    const fav=document.createElement("button"); fav.type="button"; fav.className="favorite"+(favorites.has(channel.id)?" active":""); fav.textContent=favorites.has(channel.id)?"★":"☆"; fav.setAttribute("aria-label","Favoritar "+channel.name);
     fav.addEventListener("click",()=>{favorites.has(channel.id)?favorites.delete(channel.id):favorites.add(channel.id);save();render();});    const remove=document.createElement("button"); remove.type="button"; remove.className="remove-channel"; remove.textContent="🗑"; remove.title="Mover para quarentena"; remove.setAttribute("aria-label","Mover "+channel.name+" para quarentena");
     remove.addEventListener("click",()=>quarantineChannel(channel));
-    actions.append(fav,remove); card.append(play,actions); return card;
+    const inMyList = myListEntries.some(item => String(item.id) === String(channel.id) || (item.sources || []).some(a => (channel.sources || []).some(b => a.url === b.url)));
+    const keep = document.createElement("button");
+    keep.type = "button"; keep.className = "my-list-toggle";
+    keep.textContent = inMyList ? "✓ Minha Lista" : "＋ Minha Lista";
+    keep.title = inMyList ? "Remover da Minha Lista" : "Salvar na Minha Lista";
+    keep.addEventListener("click", async () => {
+      const key = channel.sources?.map(source => source.url).filter(Boolean) || [channel.url].filter(Boolean);
+      const existingIndex = myListEntries.findIndex(item => String(item.id) === String(channel.id) || (item.sources || []).some(source => key.includes(source.url)));
+      if (existingIndex >= 0) myListEntries.splice(existingIndex, 1);
+      else {
+        const sources = (channel.sources?.length ? channel.sources : [{url:channel.url}])
+          .filter(source => /^https?:\/\//i.test(String(source.url || "")))
+          .map(source => ({url:String(source.url), name:source.name || "", listName:source.listName || ""}));
+        if (!sources.length) { alert("Este item não tem um endereço de transmissão HTTP ou HTTPS válido."); return; }
+        myListEntries.push({id:"mine-"+safeId(key.join("|")+"|"+channel.name),name:channel.name,group:channel.group||"Outros",logo:/^https?:\/\//i.test(channel.logo||"")?channel.logo:"",tvgId:channel.tvgId||"",url:sources[0].url,sources,contentType:"live"});
+      }
+      try { await writeStoredValue("my-list-entries", myListEntries); $("my-list-status").textContent = myListEntries.length+" item(ns) salvo(s) neste dispositivo."; render(); }
+      catch(error) { alert("Não foi possível salvar a Minha Lista. "+(error?.message||"")); }
+    });
+    actions.append(fav,keep,remove); card.append(play,actions); return card;
   }
+  $("my-list-import")?.addEventListener("click", () => $("my-list-file")?.click());
+  $("my-list-file")?.addEventListener("change", async event => {
+    const file = event.target.files?.[0]; if (!file) return;
+    const status = $("my-list-status"); status.textContent = "Lendo arquivo M3U...";
+    try {
+      const parsed = await window.FlavioLists.parseM3UFileInChunks(file, "my-list-import", file.name);
+      let added = 0;
+      for (const channel of parsed) {
+        const urls = (channel.sources || []).map(source => source.url);
+        const exists = myListEntries.some(item => (item.sources || []).some(source => urls.includes(source.url)));
+        if (exists || !urls.length || !urls.every(url => /^https?:\/\//i.test(url))) continue;
+        myListEntries.push({...channel,id:"mine-"+safeId(urls.join("|")+"|"+channel.name),contentType:"live"});
+        added++;
+      }
+      await writeStoredValue("my-list-entries", myListEntries);
+      status.textContent = added+" item(ns) importado(s). Total: "+myListEntries.length+".";
+      if (activeView === "my-list") render();
+    } catch (error) { status.textContent = "Falha ao importar: "+(error?.message || "arquivo inválido"); }
+    finally { event.target.value = ""; }
+  });
+  $("my-list-export")?.addEventListener("click", () => {
+    const lines = ["#EXTM3U"];
+    myListEntries.forEach(channel => {
+      const sources = channel.sources?.length ? channel.sources : [{url:channel.url}];
+      sources.forEach(source => {
+        if (!/^https?:\/\//i.test(String(source.url || ""))) return;
+        const esc = value => String(value || "").replace(/["\r\n]/g, " ").trim();
+        lines.push('#EXTINF:-1 tvg-id="'+esc(channel.tvgId)+'" tvg-name="'+esc(channel.name)+'" tvg-logo="'+esc(channel.logo)+'" group-title="'+esc(channel.group)+'",'+esc(channel.name));
+        lines.push(source.url);
+      });
+    });
+    if (lines.length === 1) { alert("Sua Minha Lista está vazia."); return; }
+    const blob = new Blob([lines.join("\r\n")+"\r\n"], {type:"audio/x-mpegurl;charset=utf-8"});
+    const url = URL.createObjectURL(blob); const link = document.createElement("a");
+    link.href = url; link.download = "flavio-tv-minha-lista.m3u"; document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
   function removeChannel(channel) {
     if (!confirm("Excluir \"" + channel.name + "\" da sua grade? Essa ação remove o canal de todas as listas deste dispositivo.")) return;
     if (currentChannelId === channel.id) {

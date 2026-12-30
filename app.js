@@ -335,6 +335,17 @@
   if (sortControl) { sortControl.value = catalogSort; sortControl.addEventListener("change",()=>{catalogSort=sortControl.value;save();render({deferSecondary:true});}); }
   let channelOrder = load("flavio-tv-channel-order", []);
   let playCounts = load("flavio-tv-play-counts", {});
+  function persistPlayCounts() {
+    const entries = Object.entries(playCounts)
+      .sort((a,b) => Number(b[1] || 0) - Number(a[1] || 0))
+      .slice(0, 500);
+    playCounts = Object.fromEntries(entries);
+    try {
+      localStorage.setItem("flavio-tv-play-counts", JSON.stringify(playCounts));
+    } catch (error) {
+      console.warn("FLÁVIO TV: histórico de reproduções não salvo por falta de espaço.", error);
+    }
+  }
   let categoryNames = load("flavio-tv-category-names", {});
   let adultPasswordHash = load("flavio-tv-adult-password-hash", "");
   let adultUnlocked = false;
@@ -470,7 +481,7 @@
     localStorage.setItem("flavio-tv-favorites", JSON.stringify([...favorites]));
     localStorage.setItem("flavio-tv-catalog-sort", JSON.stringify(catalogSort));
     localStorage.setItem("flavio-tv-channel-order", JSON.stringify(channelOrder));
-    localStorage.setItem("flavio-tv-play-counts", JSON.stringify(playCounts));
+    persistPlayCounts();
     localStorage.setItem("flavio-tv-category-names", JSON.stringify(categoryNames));
     localStorage.setItem("flavio-tv-adult-password-hash", JSON.stringify(adultPasswordHash));
     return gravacao;

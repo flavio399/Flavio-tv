@@ -1860,7 +1860,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     navigationChannels = visible;
     const showSaimo = channelMode === "my-list" || !selectedListIds.length || saimoSelected;
     const remoteItems = !showSaimo ? [] : channelMode === "movie" ? saimoMovieItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : channelMode === "series" ? saimoSeriesItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : [];
-    const chaveCatalogo = channelMode + ":" + channels.length + ":" + saimoSeriesItems.length + ":" + saimoMovieItems.length;
+    const chaveCatalogo = [channelMode, channels.length, saimoSeriesItems.length, saimoMovieItems.length, JSON.stringify([...selectedListIds].sort()), JSON.stringify([...activeListIds].sort()), languageFilter].join(":");
     let displayItems;
     if (channelMode === "my-list") {
       const eligibleSeriesChannels = channels.filter(c => c.contentType === "series" && belongsToActiveLists(c) && !(adultUnlocked ? !isAdultChannel(c) : isAdultChannel(c)));

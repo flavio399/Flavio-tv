@@ -3128,7 +3128,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       series.year || (String(series.name || "").match(/\b(?:19|20)\d{2}\b/) || [])[0],
       (series.seasons || []).length + " temporada(s)",
       String(series.episodes?.length || 0) + " episódio(s)",
-      series.language === "dub" ? "Dublado" : series.language === "leg" ? "Legendado" : ""
+      (series.languages || []).map(language => language === "dub" ? "Dublado" : language === "leg" ? "Legendado" : language).filter(Boolean).join(" / ")
     ].filter(Boolean);
     factValues.forEach(value => {
       const chip = document.createElement("span");
@@ -3232,7 +3232,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     let artwork;if(series.posterUrl){artwork=document.createElement("img");artwork.src=series.posterUrl;artwork.alt="Capa de "+series.name;artwork.loading = "lazy"; artwork.decoding = "async";artwork.onerror=()=>{const fallback=document.createElement("div");fallback.className="channel-logo channel-placeholder";fallback.textContent="▶";artwork.replaceWith(fallback);};}else{artwork=document.createElement("div");artwork.className="channel-logo channel-placeholder";artwork.textContent="▶";}
     artwork.className="channel-logo"+(series.posterUrl?" library-poster":" channel-placeholder");
     const info=document.createElement("div");info.className="channel-info";const name=document.createElement("div");name.className="channel-name";name.textContent=series.name;
-    const meta=document.createElement("div");meta.className="channel-meta";meta.textContent=series.seasons.length+" temporada(s) • "+series.episodes.length+" episódio(s)";
+    const meta=document.createElement("div");meta.className="channel-meta";meta.textContent=series.seasons.length+" temporada(s) • "+series.episodes.length+" episódio(s)"+((series.languages||[]).length?" • "+series.languages.map(language=>language==="dub"?"Dublado":language==="leg"?"Legendado":language).join(" / "):"");
     info.append(name,meta);play.append(artwork,info);play.setAttribute("aria-label","Abrir série "+series.name);play.addEventListener("click",()=>openImportedSeriesDetails(series));
     const actions=document.createElement("div");actions.className="channel-card-actions";actions.append(makeMyListContentButton(importedSeriesKey(series),series.name));
     card.append(play,actions);return card;

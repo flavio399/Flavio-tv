@@ -6503,3 +6503,7 @@ body #live-view.watch-layout #player-wrap.player-wrap:-webkit-full-screen>video#
   object-position:center!important;
   transform:none!important;
 }
+
+
+/* Minha Lista: ação compacta nos cartões de conteúdo. */
+.channel-card-actions .my-list-toggle{font-size:11px;padding:6px 8px;white-space:nowrap;min-height:32px}.channel-card-actions .my-list-toggle.active{border-color:#2787f5;color:#9dccff;background:#12345a}

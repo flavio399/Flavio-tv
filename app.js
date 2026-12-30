@@ -1153,22 +1153,9 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       return;
     }
     if (mode === "live") {
-      const banner = document.createElement("img");
-      banner.className = "player-live-channel-banner";
-      banner.src = "https://gcdn.picsart.com/picsart-mcp/d8e833b6-582e-44ec-8162-d50cb889b6fa.png";
-      banner.alt = "";
-      banner.loading = "eager";
-      banner.decoding = "async";
-      banner.draggable = false;
-      banner.onerror = () => {
-        banner.remove();
-        const fallback = document.createElement("div");
-        fallback.className = "player-welcome-fallback";
-        fallback.textContent = "CANAIS AO VIVO";
-        els.empty.replaceChildren(fallback);
-      };
-      els.empty.replaceChildren(banner);
-      els.empty.setAttribute("aria-label", "Canais ao vivo");
+      // Mantém a arte FLÁVIO TV definida no HTML como tela de espera do player.
+      // Não substituir por banners externos ao atualizar a tela inicial.
+      els.empty.setAttribute("aria-label", "FLÁVIO TV — Canais ao Vivo");
       return;
     }
     const title = mode === "movie" ? "Escolha seu filme" : "Escolha sua série";

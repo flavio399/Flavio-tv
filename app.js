@@ -1075,6 +1075,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         lists.push({id,name,source:file ? file.name : url,count:parsed.length,adult,format,contentType,language});
         mergeChannels(parsed);
       }
+      refreshLibraryListFilters(id, destination);
       setProgress("Gravando catálogo no armazenamento do aparelho...");
       await save();
       render();
@@ -4241,6 +4242,28 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       els.lists.append(item);
     });
     updateSummary();
+  }
+  function refreshLibraryListFilters(listId, destination) {
+    const id = String(listId || "");
+    if (!id || destination === "adult") return;
+    const sections = destination === "movie" ? ["movies"]
+      : destination === "series" ? ["series"]
+      : ["movies", "series"];
+    for (const section of sections) {
+      const key = "flavio-tv-selected-list-filter-" + section;
+      let selected = [];
+      try {
+        const stored = JSON.parse(localStorage.getItem(key) || "[]");
+        if (Array.isArray(stored)) selected = stored.map(String);
+      } catch (_) {}
+      if (!selected.includes(id)) selected.push(id);
+      try { localStorage.setItem(key, JSON.stringify(selected)); } catch (_) {}
+    }
+    // O catálogo em memória pode conter um resultado vazio ou antigo
+    // calculado antes da importação/atualização desta lista.
+    if (typeof catalogoPronto !== "undefined") {
+      Object.keys(catalogoPronto).forEach(key => { delete catalogoPronto[key]; });
+    }
   }
   function listFilterStorageKey(mode = channelMode) {
     // Cada área mantém sua própria seleção de listas: TV ao vivo, filmes e séries.

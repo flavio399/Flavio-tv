@@ -1,4 +1,4 @@
-const CACHE = "flavio-tv-shell-v318";
+const CACHE = "flavio-tv-shell-v319";
 const FILES = [
   "./", "./index.html", "./styles.css", "./app.js", "./tv-remote.js",
   "./platform.js", "./storage.js", "./lists.js", "./saimo-vod.js",

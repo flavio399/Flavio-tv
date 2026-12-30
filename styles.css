@@ -6499,3 +6499,17 @@ body #live-view.watch-layout #player-wrap.player-wrap:-webkit-full-screen>video#
   max-height:85%!important;
   object-fit:contain!important;
 }
+
+
+/* FLÁVIO TV — amplia o conteúdo interno da arte de espera.
+   A imagem já ocupa o player; o logotipo está pequeno dentro do próprio arquivo. */
+#live-view #player-empty img.player-empty-art{
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  object-fit:cover!important;
+  object-position:center!important;
+  transform:scale(2.2)!important;
+  transform-origin:center center!important;
+}

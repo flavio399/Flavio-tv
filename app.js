@@ -3024,34 +3024,71 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     dialog.showModal();
   }
   function parseImportedEpisode(channel) {
-    const name=String(channel.name||"").trim();
-    // Aceita os formatos comuns das listas: "Série - T01E01",
-    // "Série S01E01", "Série 1x01" e "Série Temporada 1 Episódio 1".
-    const patterns=[
-      /^(.*?)\s*[-–—:]?\s*(?:T|S)(\d{1,2})\s*E(\d{1,3})\b/i,
-      /^(.*?)\s*[-–—:]?\s*(\d{1,2})x(\d{1,3})\b/i,
-      /^(.*?)\s*[-–—:]?\s*temporada\s*(\d{1,2})\D{0,12}epis[oó]dio\s*(\d{1,3})\b/i
+    const rawName = String(channel.name || channel.title || "").trim();
+    if (!rawName) return null;
+    // Reconhece o marcador de episódio mesmo quando a lista acrescenta
+    // prefixos, idioma, qualidade ou outros metadados ao nome.
+    const patterns = [
+      /(?:^|[\\s._-])(?:T|S)(\\d{1,2})\\s*E(\\d{1,3})(?=\\b|[^0-9])/i,
+      /(?:^|[\\s._-])(\\d{1,2})x(\\d{1,3})(?=\\b|[^0-9])/i,
+      /temporada\\s*(\\d{1,2})\\D{0,12}epis[oó]dio\\s*(\\d{1,3})/i
     ];
     for (const pattern of patterns) {
-      const match=name.match(pattern);
-      if (match && match[1].trim()) {
-        return {seriesName:match[1].replace(/[-–—:\s]+$/,"").trim(),season:Number(match[2]),episode:Number(match[3])};
-      }
+      const match = pattern.exec(rawName);
+      if (!match) continue;
+      const seriesName = rawName.slice(0, match.index + (match[0].startsWith(" ") ? 0 : 0))
+        .replace(/[|\\s._-]+$/, "")
+        .replace(/\\b(?:dublado|legendado|dual[ -]?audio|\\d{3,4}p|4k|fhd|hd)\\b.*$/i, "")
+        .trim();
+      if (seriesName) return {
+        seriesName,
+        season: Number(match[1]),
+        episode: Number(match[2])
+      };
     }
     return null;
   }
   function buildImportedSeriesGroups(items) {
-    const groups=new Map();
-    items.forEach(channel=>{
-      const parsed=parseImportedEpisode(channel); if(!parsed)return;
-      const key=parsed.seriesName.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR")+"|"+(channel.language||"");
-      if(!groups.has(key))groups.set(key,{id:"series-"+key,name:parsed.seriesName,posterUrl:channel.posterUrl||channel.logo||"",language:channel.language||"",episodes:[]});
-      const group=groups.get(key); if(!group.posterUrl)group.posterUrl=channel.posterUrl||channel.logo||"";
-      let episode=group.episodes.find(item=>item.season===parsed.season&&item.number===parsed.episode);
-      if(!episode){episode={season:parsed.season,number:parsed.episode,channel:{...channel,sources:[...(channel.sources||[])]}};group.episodes.push(episode);}
-      else {const known=new Set((episode.channel.sources||[]).map(source=>source.url));(channel.sources||[]).forEach(source=>{if(source.url&&!known.has(source.url)){episode.channel.sources.push(source);known.add(source.url);}});}
+    const groups = new Map();
+    items.forEach(channel => {
+      const parsed = parseImportedEpisode(channel);
+      if (!parsed) return;
+      const normalized = parsed.seriesName.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR");
+      // Dublado e legendado ficam no mesmo cartão; cada episódio conserva
+      // as fontes alternativas para a reprodução poder escolher uma delas.
+      const key = normalized;
+      if (!groups.has(key)) groups.set(key, {
+        id: "series-" + normalized,
+        name: parsed.seriesName,
+        posterUrl: channel.posterUrl || channel.logo || "",
+        languages: [],
+        episodes: []
+      });
+      const group = groups.get(key);
+      if (!group.posterUrl) group.posterUrl = channel.posterUrl || channel.logo || "";
+      if (channel.language && !group.languages.includes(channel.language)) group.languages.push(channel.language);
+      let episode = group.episodes.find(item => item.season === parsed.season && item.number === parsed.episode);
+      if (!episode) {
+        episode = { season: parsed.season, number: parsed.episode, channel: { ...channel, sources: [...(channel.sources || [])] } };
+        group.episodes.push(episode);
+      } else {
+        const known = new Set((episode.channel.sources || []).map(source => source.url).filter(Boolean));
+        (channel.sources || []).forEach(source => {
+          if (source.url && !known.has(source.url)) {
+            episode.channel.sources.push(source);
+            known.add(source.url);
+          }
+        });
+        if (channel.url && !(episode.channel.sources || []).some(source => source.url === channel.url)) {
+          episode.channel.sources.push({ url: channel.url, name: channel.name, language: channel.language || "" });
+        }
+      }
     });
-    return [...groups.values()].map(group=>{group.episodes.sort((a,b)=>a.season-b.season||a.number-b.number);group.seasons=[...new Set(group.episodes.map(item=>item.season))].sort((a,b)=>a-b);return group;}).sort((a,b)=>a.name.localeCompare(b.name,"pt-BR",{sensitivity:"base"}));
+    return [...groups.values()].map(group => {
+      group.episodes.sort((a, b) => a.season - b.season || a.number - b.number);
+      group.seasons = [...new Set(group.episodes.map(item => item.season))].sort((a, b) => a - b);
+      return group;
+    }).sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" }));
   }
   function openImportedSeriesDetails(series) {
     const dialog = $("catalog-detail-dialog"), body = $("catalog-detail-body");

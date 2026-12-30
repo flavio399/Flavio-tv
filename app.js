@@ -4138,7 +4138,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           if (!parsed.length) throw new Error("arquivo sem itens reconhecidos");
           parsed = parsed.map(channel => ({
             ...channel,
-            contentType: target.contentType && target.contentType !== "live" ? target.contentType : (channel.contentType || "live"),
+            contentType: target.adult ? "live" : (target.contentType && target.contentType !== "live" ? target.contentType : (channel.contentType || "live")),
             language: target.language || channel.language || ""
           }));
           matched.push({file, target, parsed});

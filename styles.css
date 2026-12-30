@@ -6491,25 +6491,15 @@ body #live-view.watch-layout #player-wrap.player-wrap:-webkit-full-screen>video#
 }
 
 
-/* FLÁVIO TV — arte de espera Ao Vivo ampliada, sem alterar o vídeo. */
-#live-view .player-empty .player-live-channel-banner{
-  width:min(60%,600px)!important;
-  height:auto!important;
-  max-width:600px!important;
-  max-height:85%!important;
-  object-fit:contain!important;
-}
-
-
-/* FLÁVIO TV — amplia o conteúdo interno da arte de espera.
-   A imagem já ocupa o player; o logotipo está pequeno dentro do próprio arquivo. */
+/* FLÁVIO TV — arte de espera exclusiva da tela do player Ao Vivo.
+   Exibe a imagem inteira, centralizada e sem zoom/corte. */
 #live-view #player-empty img.player-empty-art{
+  display:block!important;
   width:100%!important;
   height:100%!important;
-  max-width:none!important;
-  max-height:none!important;
-  object-fit:cover!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  object-fit:contain!important;
   object-position:center!important;
-  transform:scale(2.2)!important;
-  transform-origin:center center!important;
+  transform:none!important;
 }

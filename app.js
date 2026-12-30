@@ -1872,11 +1872,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       displayItems = catalogoPronto[chaveCatalogo];
     } else {
       const seriesGroups = channelMode === "series" ? buildImportedSeriesGroups(visible) : [];
-      const groupedChannelIds = new Set(seriesGroups.flatMap(group =>
-        (group.episodes || []).map(episode => String(episode.channel?.id ?? episode.id ?? ""))
-      ));
+      // Todo item reconhecido como episódio deve sair da grade principal.
+      // A lista pode não fornecer IDs consistentes entre registros duplicados;
+      // por isso a exclusão usa o mesmo parser que alimenta os grupos.
       const ungroupedSeries = channelMode === "series"
-        ? visible.filter(channel => !groupedChannelIds.has(String(channel.id)))
+        ? visible.filter(channel => !parseImportedEpisode(channel))
         : [];
       displayItems = channelMode === "series"
         ? [...seriesGroups, ...ungroupedSeries, ...remoteItems]

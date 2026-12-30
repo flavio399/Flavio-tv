@@ -1357,10 +1357,12 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const wantedYear = rawYear && Number(rawYear) <= new Date().getFullYear() + 1 ? rawYear : "";
     const pick = (results, getName, getYear, getPoster) => {
       const withPoster = (results || []).filter(item => getPoster(item));
+      // Nunca usa a primeira imagem de uma busca aproximada: isso
+      // fazia títulos sem correspondência receberem a capa de outro filme.
       return withPoster.find(item => normalizePosterTitle(getName(item)) === wanted &&
           (!wantedYear || String(getYear(item) || "").includes(wantedYear))) ||
         withPoster.find(item => normalizePosterTitle(getName(item)) === wanted) ||
-        withPoster[0] || null;
+        null;
     };
     if (key) {
       try {

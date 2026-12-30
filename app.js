@@ -1053,12 +1053,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         : "Não encontrei canais no arquivo. Verifique se é uma lista M3U válida.");
       setProgress("Organizando " + parsed.length + " canais...");
       await new Promise(resolve => setTimeout(resolve, 0));
-      parsed = parsed.map(channel => ({...channel, contentType, language}));
+      parsed = parsed.map(channel => ({
+        ...channel,
+        contentType: destination === "tv" ? (channel.contentType || "live") : contentType,
+        language: destination === "tv" ? (language || channel.language || "") : language
+      }));
       if (updatingListId) {
         const targetList = lists.find(item => String(item.id) === String(updatingListId));
         if (!targetList) throw new Error("A lista selecionada não foi encontrada. Feche e tente novamente.");
         channels = window.FlavioLists.removeListSources(channels, targetList.id);
-        parsed = parsed.map(channel => ({...channel, contentType, language}));
         mergeChannels(parsed);
         targetList.name = name;
         targetList.source = file ? file.name : url;
@@ -4135,8 +4138,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           if (!parsed.length) throw new Error("arquivo sem itens reconhecidos");
           parsed = parsed.map(channel => ({
             ...channel,
-            contentType: target.contentType || "live",
-            language: target.language || ""
+            contentType: target.contentType && target.contentType !== "live" ? target.contentType : (channel.contentType || "live"),
+            language: target.language || channel.language || ""
           }));
           matched.push({file, target, parsed});
         } catch (error) {

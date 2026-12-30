@@ -3230,11 +3230,23 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const actions=document.createElement("div"); actions.className="channel-card-actions";    const fav=document.createElement("button"); fav.type="button"; fav.className="favorite"+(favorites.has(channel.id)?" active":""); fav.textContent=favorites.has(channel.id)?"★":"☆"; fav.setAttribute("aria-label","Favoritar "+channel.name);
     fav.addEventListener("click",()=>{favorites.has(channel.id)?favorites.delete(channel.id):favorites.add(channel.id);save();render();});    const remove=document.createElement("button"); remove.type="button"; remove.className="remove-channel"; remove.textContent="🗑"; remove.title="Mover para quarentena"; remove.setAttribute("aria-label","Mover "+channel.name+" para quarentena");
     remove.addEventListener("click",()=>quarantineChannel(channel));
-    const inMyList = myListEntries.some(item => String(item.id) === String(channel.id));
+    const myListType = channel.contentType === "movie" ? "movie" : channel.contentType === "series" ? "series" : "live";
+    const myListId = "mine-" + myListType + "-" + safeId(String(channel.id || channel.name || channel.title || ""));
+    const inMyList = myListEntries.some(item => String(item.id) === myListId);
     const keep = document.createElement("button");
     keep.type="button"; keep.className="my-list-toggle"; keep.textContent=inMyList?"✓ Minha Lista":"＋ Minha Lista";
     keep.title=inMyList?"Remover da Minha Lista":"Salvar na Minha Lista";
-    keep.addEventListener("click",async()=>{try{await saveCatalogToMyList(channel);render();}catch(error){alert(error?.message||"Falha ao salvar.");}});
+    keep.setAttribute("aria-pressed",String(inMyList));
+    keep.addEventListener("click",async event=>{
+      event.preventDefault(); event.stopPropagation();
+      try {
+        await saveCatalogToMyList(channel,myListType);
+        render();
+      } catch(error) {
+        console.error("Minha Lista: falha ao salvar canal.",error);
+        alert(error?.message||"Falha ao salvar na Minha Lista.");
+      }
+    });
     actions.append(fav,keep,remove); card.append(play,actions); return card;
   }
   $("my-list-import")?.addEventListener("click", () => $("my-list-file")?.click());

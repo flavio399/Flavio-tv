@@ -23,22 +23,6 @@
     toggle.setAttribute("aria-label", menu.hidden ? "Abrir menu" : "Fechar menu");
   }, true);
 
-  // Navegação principal registrada imediatamente, antes da inicialização assíncrona.
-  // Evita que uma falha tardia ao carregar listas/catálogos deixe as abas sem clique.
-  document.addEventListener("click", event => {
-    const button = event.target.closest(".home-see-all[data-view], .main-nav [data-view], .home-menu-drawer [data-view], .home-shortcuts [data-view]");
-    if (!button) return;
-    const view = button.dataset.view;
-    if (!["home","live","events","radio","my-list","library-movies","library-series","favorites","settings","movies","series","play-extra","services","megaflix"].includes(view)) return;
-    event.preventDefault();
-    try {
-      setView(view);
-      window.scrollTo({top:0,behavior:"auto"});
-    } catch (error) {
-      console.error("Falha ao trocar de aba:", error);
-    }
-  }, true);
-
   const els = {
     dialog:$("list-dialog"), form:$("list-form"), name:$("list-name"), url:$("list-url"), file:$("list-file"), proxy:$("proxy-url"),
     error:$("form-error"), channels:$("channels"), lists:$("lists"), search:$("search"), category:$("category"),
@@ -491,11 +475,15 @@
     localStorage.setItem("flavio-tv-adult-password-hash", JSON.stringify(adultPasswordHash));
     return gravacao;
   }
-  const safeId = value => window.FlavioLists.safeId(value);
+  const safeId = value => window.FlavioLists?.safeId
+    ? window.FlavioLists.safeId(value)
+    : btoa(unescape(encodeURIComponent(String(value)))).replace(/[^a-z0-9]/gi, "").slice(0, 24);
   async function parseM3UInChunks(text, listId, listName = "Fonte") {
+    if (!window.FlavioLists?.parseM3UInChunks) throw new Error("Módulo lists.js não carregado.");
     return window.FlavioLists.parseM3UInChunks(text, listId, listName);
   }
   function parseM3U(text, listId, listName = "Fonte") {
+    if (!window.FlavioLists?.parseM3U) throw new Error("Módulo lists.js não carregado.");
     return window.FlavioLists.parseM3U(text, listId, listName);
   }
 
@@ -3891,11 +3879,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   function exportTesterCategory(category) {
     const valid=testerResults.filter(x=>x.status==="active"&&(category==="all"||x.category===category));
     if(!valid.length) return;
-    const content="#EXTM3U\\n"+valid.map(x=>{
+    const content="#EXTM3U\n"+valid.map(x=>{
       const group=testerCategoryLabels[x.category]||"Outros";
-      const safeName=String(x.name||"Canal").replace(/[\\r\\n,"]/g," ");
-      return '#EXTINF:-1 group-title="'+group+'",'+safeName+"\\n"+x.url;
-    }).join("\\n")+"\\n";
+      const safeName=String(x.name||"Canal").replace(/[\r\n,"]/g," ");
+      return '#EXTINF:-1 group-title="'+group+'",'+safeName+"\n"+x.url;
+    }).join("\n")+"\n";
     const blob=new Blob(["\\uFEFF",content],{type:"audio/x-mpegurl;charset=utf-8"});
     const url=URL.createObjectURL(blob),link=document.createElement("a");
     link.href=url; link.download="flavio-tv-"+(category==="all"?"validos":category)+".m3u";
@@ -6164,7 +6152,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   document.addEventListener("keydown", event => {
     const key = event.key;
     const active = document.activeElement;
-    // Smart TV: abrir explicitamente os menus nativos dos campos de seleção.
     if (active?.tagName === "SELECT" && (key === "Enter" || key === " " || key === "Accept" || key === "Select")) {
       event.preventDefault();
       openRemoteSelect(active);
@@ -6172,38 +6159,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
     if (remoteSelectOverlay && (key === "Escape" || key === "Backspace" || key === "BrowserBack")) {
       event.preventDefault();
+      event.stopPropagation();
       remoteSelectOverlay.remove();
       remoteSelectOverlay = null;
-      return;
     }
-    const editing = active && (active.matches("input,textarea,select") || active.isContentEditable);
-    if (editing && key !== "Escape" && key !== "Backspace") return;
-    if (key === "ArrowUp" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowRight") {
-      if (active?.tagName === "VIDEO") return;
-      event.preventDefault();
-      const direction = key.replace("Arrow","").toLowerCase();
-      const panel = $("channels");
-      if ((direction === "up" || direction === "down") && panel && !$("live-view").hidden && (panel.contains(active) || active?.closest(".channel-scroll-controls"))) {
-        scrollChannelList(direction === "down" ? 1 : -1);
-        return;
-      }
-      if ((direction === "up" || direction === "down") && moveChannelRemoteFocus(direction)) return;
-      moveRemoteFocus(direction);
-    } else if (key === "Enter" && active && active !== document.body && active !== document.documentElement) {
-      if (active.matches("button,a,[role=button]")) {
-        event.preventDefault();
-        active.click();
-      }
-    } else if (key === "Escape" || key === "Backspace" || key === "BrowserBack") {
-      const openDialog = document.querySelector("dialog[open]");
-      if (openDialog) { openDialog.close(); event.preventDefault(); return; }
-      if (document.activeElement?.tagName === "VIDEO") return;
-      event.preventDefault();
-      setView("home");
-      const homeButton = document.querySelector('[data-view="home"]');
-      if (homeButton) homeButton.focus();
-    }
-  });
+  }, true);
 
   $("save-tmdb-key").addEventListener("click",()=>{
     const key=tmdbKey.value.trim();

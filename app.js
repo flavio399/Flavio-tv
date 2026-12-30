@@ -464,6 +464,9 @@
     const currentIds = new Set(lists.map(list => String(list.id)));
     currentIds.forEach(id => { if (!knownListIds.has(id)) activeListIds.add(id); });
     activeListIds = new Set([...activeListIds].filter(id => currentIds.has(id)));
+    if (lists.length > 0 && activeListIds.size === 0) {
+      lists.forEach(list => activeListIds.add(String(list.id)));
+    }
     knownListIds = currentIds;
     lists.forEach(list => { list.active = activeListIds.has(String(list.id)); });
     try { localStorage.setItem("flavio-tv-lists-backup", JSON.stringify(lists)); } catch (_) {}
@@ -1864,8 +1867,18 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     } else if (!term && !category && catalogoPronto[chaveCatalogo]) {
       displayItems = catalogoPronto[chaveCatalogo];
     } else {
-      const seriesGroups=channelMode==="series"?buildImportedSeriesGroups(visible):[];
-      displayItems=channelMode==="series"?[...seriesGroups,...remoteItems]:channelMode==="movie"?[...visible,...remoteItems]:visible;
+      const seriesGroups = channelMode === "series" ? buildImportedSeriesGroups(visible) : [];
+      const groupedChannelIds = new Set(seriesGroups.flatMap(group =>
+        (group.episodes || []).map(episode => String(episode.channel?.id ?? episode.id ?? ""))
+      ));
+      const ungroupedSeries = channelMode === "series"
+        ? visible.filter(channel => !groupedChannelIds.has(String(channel.id)))
+        : [];
+      displayItems = channelMode === "series"
+        ? [...seriesGroups, ...ungroupedSeries, ...remoteItems]
+        : channelMode === "movie"
+          ? [...visible, ...remoteItems]
+          : visible;
       if (!term && !category && (channelMode === "series" || channelMode === "movie")) catalogoPronto[chaveCatalogo] = displayItems;
     }
     // Ordena em conjunto os catálogos importados e SAIMO; itens sem ano ficam no final.
@@ -1902,7 +1915,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           if (item.myListType === "imported-series") fragment.append(importedSeriesCard(item.item));
           else if (item.myListType === "saimo-movie") fragment.append(saimoTitleCard(item.item,"movie"));
           else if (item.myListType === "saimo-series") fragment.append(saimoTitleCard(item.item,"series"));
-          else if (channelMode === "series") fragment.append(item.letter ? saimoTitleCard(item, "series") : importedSeriesCard(item));
+          else if (channelMode === "series") {
+            if (item.letter) fragment.append(saimoTitleCard(item, "series"));
+            else if (Array.isArray(item.episodes)) fragment.append(importedSeriesCard(item));
+            else fragment.append(channelCard(item));
+          }
           else fragment.append(item.letter ? saimoTitleCard(item, "movie") : channelCard(item));
         }
         if (renderIndex < displayItems.length) {
@@ -5926,6 +5943,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       $("search").value = "";
       $("category").value = "";
       $("list-filter").value = "";
+      renderFilters();
       requestAnimationFrame(() => render({ deferSecondary: true }));
 
       // Não iniciar automaticamente: a logo FLÁVIO TV permanece no player

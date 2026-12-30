@@ -6489,3 +6489,13 @@ body #live-view.watch-layout #player-wrap.player-wrap:fullscreen>video#player,
 body #live-view.watch-layout #player-wrap.player-wrap:-webkit-full-screen>video#player{
   max-height:none!important;height:100%!important;
 }
+
+
+/* FLÁVIO TV — arte de espera Ao Vivo ampliada, sem alterar o vídeo. */
+#live-view .player-empty .player-live-channel-banner{
+  width:min(60%,600px)!important;
+  height:auto!important;
+  max-width:600px!important;
+  max-height:85%!important;
+  object-fit:contain!important;
+}

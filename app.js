@@ -351,6 +351,14 @@
   if (sortControl) { sortControl.value = catalogSort; sortControl.addEventListener("change",()=>{catalogSort=sortControl.value;save();render({deferSecondary:true});}); }
   let channelOrder = load("flavio-tv-channel-order", []);
   let playCounts = load("flavio-tv-play-counts", {});
+  function persistPlayCounts() {
+    // Histórico auxiliar: mantém somente os 500 canais mais reproduzidos.
+    // Se o navegador estiver sem espaço, não interrompe a reprodução nem o salvamento das listas.
+    const entries = Object.entries(playCounts).sort((a,b) => Number(b[1] || 0) - Number(a[1] || 0)).slice(0,500);
+    playCounts = Object.fromEntries(entries);
+    try { localStorage.setItem("flavio-tv-play-counts", JSON.stringify(playCounts)); }
+    catch (error) { console.warn("FLÁVIO TV: histórico de reproduções não foi salvo por falta de espaço.", error); }
+  }
   let categoryNames = load("flavio-tv-category-names", {});
   let adultPasswordHash = load("flavio-tv-adult-password-hash", "");
   let adultUnlocked = false;
@@ -486,7 +494,7 @@
     localStorage.setItem("flavio-tv-favorites", JSON.stringify([...favorites]));
     localStorage.setItem("flavio-tv-catalog-sort", JSON.stringify(catalogSort));
     localStorage.setItem("flavio-tv-channel-order", JSON.stringify(channelOrder));
-    localStorage.setItem("flavio-tv-play-counts", JSON.stringify(playCounts));
+    persistPlayCounts();
     localStorage.setItem("flavio-tv-category-names", JSON.stringify(categoryNames));
     localStorage.setItem("flavio-tv-adult-password-hash", JSON.stringify(adultPasswordHash));
     return gravacao;
@@ -4346,7 +4354,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         playbackTotalTimer = null;
       }, 90000);
       playCounts[channel.id]=(playCounts[channel.id]||0)+1;
-      localStorage.setItem("flavio-tv-play-counts", JSON.stringify(playCounts));
+      persistPlayCounts();
     }
     const sources = channel.sources?.length ? channel.sources : [{url:channel.url,listName:"Fonte principal"}];
     if (sourceIndex >= sources.length) { els.status.textContent="Todas as fontes falharam"; return; }

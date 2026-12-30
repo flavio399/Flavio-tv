@@ -23,22 +23,6 @@
     toggle.setAttribute("aria-label", menu.hidden ? "Abrir menu" : "Fechar menu");
   }, true);
 
-  // Navegação principal registrada imediatamente, antes da inicialização assíncrona.
-  // Evita que uma falha tardia ao carregar listas/catálogos deixe as abas sem clique.
-  document.addEventListener("click", event => {
-    const button = event.target.closest(".home-see-all[data-view], .main-nav [data-view], .home-menu-drawer [data-view], .home-shortcuts [data-view]");
-    if (!button) return;
-    const view = button.dataset.view;
-    if (!["home","live","events","radio","my-list","library-movies","library-series","favorites","settings","movies","series","play-extra","services","megaflix"].includes(view)) return;
-    event.preventDefault();
-    try {
-      setView(view);
-      window.scrollTo({top:0,behavior:"auto"});
-    } catch (error) {
-      console.error("Falha ao trocar de aba:", error);
-    }
-  }, true);
-
   const els = {
     dialog:$("list-dialog"), form:$("list-form"), name:$("list-name"), url:$("list-url"), file:$("list-file"), proxy:$("proxy-url"),
     error:$("form-error"), channels:$("channels"), lists:$("lists"), search:$("search"), category:$("category"),
@@ -351,6 +335,17 @@
   if (sortControl) { sortControl.value = catalogSort; sortControl.addEventListener("change",()=>{catalogSort=sortControl.value;save();render({deferSecondary:true});}); }
   let channelOrder = load("flavio-tv-channel-order", []);
   let playCounts = load("flavio-tv-play-counts", {});
+  function persistPlayCounts() {
+    const entries = Object.entries(playCounts)
+      .sort((a,b) => Number(b[1] || 0) - Number(a[1] || 0))
+      .slice(0, 500);
+    playCounts = Object.fromEntries(entries);
+    try {
+      localStorage.setItem("flavio-tv-play-counts", JSON.stringify(playCounts));
+    } catch (error) {
+      console.warn("FLÁVIO TV: histórico de reproduções não salvo por falta de espaço.", error);
+    }
+  }
   let categoryNames = load("flavio-tv-category-names", {});
   let adultPasswordHash = load("flavio-tv-adult-password-hash", "");
   let adultUnlocked = false;
@@ -469,6 +464,9 @@
     const currentIds = new Set(lists.map(list => String(list.id)));
     currentIds.forEach(id => { if (!knownListIds.has(id)) activeListIds.add(id); });
     activeListIds = new Set([...activeListIds].filter(id => currentIds.has(id)));
+    if (lists.length > 0 && activeListIds.size === 0) {
+      lists.forEach(list => activeListIds.add(String(list.id)));
+    }
     knownListIds = currentIds;
     lists.forEach(list => { list.active = activeListIds.has(String(list.id)); });
     try { localStorage.setItem("flavio-tv-lists-backup", JSON.stringify(lists)); } catch (_) {}
@@ -486,16 +484,20 @@
     localStorage.setItem("flavio-tv-favorites", JSON.stringify([...favorites]));
     localStorage.setItem("flavio-tv-catalog-sort", JSON.stringify(catalogSort));
     localStorage.setItem("flavio-tv-channel-order", JSON.stringify(channelOrder));
-    localStorage.setItem("flavio-tv-play-counts", JSON.stringify(playCounts));
+    persistPlayCounts();
     localStorage.setItem("flavio-tv-category-names", JSON.stringify(categoryNames));
     localStorage.setItem("flavio-tv-adult-password-hash", JSON.stringify(adultPasswordHash));
     return gravacao;
   }
-  const safeId = value => window.FlavioLists.safeId(value);
+  const safeId = value => window.FlavioLists?.safeId
+    ? window.FlavioLists.safeId(value)
+    : btoa(unescape(encodeURIComponent(String(value)))).replace(/[^a-z0-9]/gi, "").slice(0, 24);
   async function parseM3UInChunks(text, listId, listName = "Fonte") {
+    if (!window.FlavioLists?.parseM3UInChunks) throw new Error("Módulo lists.js não carregado.");
     return window.FlavioLists.parseM3UInChunks(text, listId, listName);
   }
   function parseM3U(text, listId, listName = "Fonte") {
+    if (!window.FlavioLists?.parseM3U) throw new Error("Módulo lists.js não carregado.");
     return window.FlavioLists.parseM3U(text, listId, listName);
   }
 
@@ -1051,12 +1053,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         : "Não encontrei canais no arquivo. Verifique se é uma lista M3U válida.");
       setProgress("Organizando " + parsed.length + " canais...");
       await new Promise(resolve => setTimeout(resolve, 0));
-      parsed = parsed.map(channel => ({...channel, contentType, language}));
+      parsed = parsed.map(channel => ({
+        ...channel,
+        contentType: destination === "tv" ? (channel.contentType || "live") : contentType,
+        language: destination === "tv" ? (language || channel.language || "") : language
+      }));
       if (updatingListId) {
         const targetList = lists.find(item => String(item.id) === String(updatingListId));
         if (!targetList) throw new Error("A lista selecionada não foi encontrada. Feche e tente novamente.");
         channels = window.FlavioLists.removeListSources(channels, targetList.id);
-        parsed = parsed.map(channel => ({...channel, contentType, language}));
         mergeChannels(parsed);
         targetList.name = name;
         targetList.source = file ? file.name : url;
@@ -1070,6 +1075,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
         lists.push({id,name,source:file ? file.name : url,count:parsed.length,adult,format,contentType,language});
         mergeChannels(parsed);
       }
+      refreshLibraryListFilters(id, destination);
       setProgress("Gravando catálogo no armazenamento do aparelho...");
       await save();
       render();
@@ -1854,7 +1860,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     navigationChannels = visible;
     const showSaimo = channelMode === "my-list" || !selectedListIds.length || saimoSelected;
     const remoteItems = !showSaimo ? [] : channelMode === "movie" ? saimoMovieItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : channelMode === "series" ? saimoSeriesItems.filter(item => !term || item.title.toLocaleLowerCase("pt-BR").includes(term)) : [];
-    const chaveCatalogo = channelMode + ":" + channels.length + ":" + saimoSeriesItems.length + ":" + saimoMovieItems.length;
+    const chaveCatalogo = [channelMode, channels.length, saimoSeriesItems.length, saimoMovieItems.length, JSON.stringify([...selectedListIds].sort()), JSON.stringify([...activeListIds].sort()), languageFilter].join(":");
     let displayItems;
     if (channelMode === "my-list") {
       const eligibleSeriesChannels = channels.filter(c => c.contentType === "series" && belongsToActiveLists(c) && !(adultUnlocked ? !isAdultChannel(c) : isAdultChannel(c)));
@@ -1865,8 +1871,18 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     } else if (!term && !category && catalogoPronto[chaveCatalogo]) {
       displayItems = catalogoPronto[chaveCatalogo];
     } else {
-      const seriesGroups=channelMode==="series"?buildImportedSeriesGroups(visible):[];
-      displayItems=channelMode==="series"?[...seriesGroups,...remoteItems]:channelMode==="movie"?[...visible,...remoteItems]:visible;
+      const seriesGroups = channelMode === "series" ? buildImportedSeriesGroups(visible) : [];
+      const groupedChannelIds = new Set(seriesGroups.flatMap(group =>
+        (group.episodes || []).map(episode => String(episode.channel?.id ?? episode.id ?? ""))
+      ));
+      const ungroupedSeries = channelMode === "series"
+        ? visible.filter(channel => !groupedChannelIds.has(String(channel.id)))
+        : [];
+      displayItems = channelMode === "series"
+        ? [...seriesGroups, ...ungroupedSeries, ...remoteItems]
+        : channelMode === "movie"
+          ? [...visible, ...remoteItems]
+          : visible;
       if (!term && !category && (channelMode === "series" || channelMode === "movie")) catalogoPronto[chaveCatalogo] = displayItems;
     }
     // Ordena em conjunto os catálogos importados e SAIMO; itens sem ano ficam no final.
@@ -1903,7 +1919,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           if (item.myListType === "imported-series") fragment.append(importedSeriesCard(item.item));
           else if (item.myListType === "saimo-movie") fragment.append(saimoTitleCard(item.item,"movie"));
           else if (item.myListType === "saimo-series") fragment.append(saimoTitleCard(item.item,"series"));
-          else if (channelMode === "series") fragment.append(item.letter ? saimoTitleCard(item, "series") : importedSeriesCard(item));
+          else if (channelMode === "series") {
+            if (item.letter) fragment.append(saimoTitleCard(item, "series"));
+            else if (Array.isArray(item.episodes)) fragment.append(importedSeriesCard(item));
+            else fragment.append(channelCard(item));
+          }
           else fragment.append(item.letter ? saimoTitleCard(item, "movie") : channelCard(item));
         }
         if (renderIndex < displayItems.length) {
@@ -3891,11 +3911,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   function exportTesterCategory(category) {
     const valid=testerResults.filter(x=>x.status==="active"&&(category==="all"||x.category===category));
     if(!valid.length) return;
-    const content="#EXTM3U\\n"+valid.map(x=>{
+    const content="#EXTM3U\n"+valid.map(x=>{
       const group=testerCategoryLabels[x.category]||"Outros";
-      const safeName=String(x.name||"Canal").replace(/[\\r\\n,"]/g," ");
-      return '#EXTINF:-1 group-title="'+group+'",'+safeName+"\\n"+x.url;
-    }).join("\\n")+"\\n";
+      const safeName=String(x.name||"Canal").replace(/[\r\n,"]/g," ");
+      return '#EXTINF:-1 group-title="'+group+'",'+safeName+"\n"+x.url;
+    }).join("\n")+"\n";
     const blob=new Blob(["\\uFEFF",content],{type:"audio/x-mpegurl;charset=utf-8"});
     const url=URL.createObjectURL(blob),link=document.createElement("a");
     link.href=url; link.download="flavio-tv-"+(category==="all"?"validos":category)+".m3u";
@@ -4119,8 +4139,8 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
           if (!parsed.length) throw new Error("arquivo sem itens reconhecidos");
           parsed = parsed.map(channel => ({
             ...channel,
-            contentType: target.contentType || "live",
-            language: target.language || ""
+            contentType: target.adult ? "live" : (target.contentType && target.contentType !== "live" ? target.contentType : (channel.contentType || "live")),
+            language: target.language || channel.language || ""
           }));
           matched.push({file, target, parsed});
         } catch (error) {
@@ -4222,6 +4242,28 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       els.lists.append(item);
     });
     updateSummary();
+  }
+  function refreshLibraryListFilters(listId, destination) {
+    const id = String(listId || "");
+    if (!id || destination === "adult") return;
+    const sections = destination === "movie" ? ["movies"]
+      : destination === "series" ? ["series"]
+      : ["movies", "series"];
+    for (const section of sections) {
+      const key = "flavio-tv-selected-list-filter-" + section;
+      let selected = [];
+      try {
+        const stored = JSON.parse(localStorage.getItem(key) || "[]");
+        if (Array.isArray(stored)) selected = stored.map(String);
+      } catch (_) {}
+      if (!selected.includes(id)) selected.push(id);
+      try { localStorage.setItem(key, JSON.stringify(selected)); } catch (_) {}
+    }
+    // O catálogo em memória pode conter um resultado vazio ou antigo
+    // calculado antes da importação/atualização desta lista.
+    if (typeof catalogoPronto !== "undefined") {
+      Object.keys(catalogoPronto).forEach(key => { delete catalogoPronto[key]; });
+    }
   }
   function listFilterStorageKey(mode = channelMode) {
     // Cada área mantém sua própria seleção de listas: TV ao vivo, filmes e séries.
@@ -5824,6 +5866,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     } catch(error) { detailBody.replaceChildren(); const message=document.createElement("p");message.className="error";message.textContent=error.message;detailBody.append(message); }
   }
   function setView(view) {
+    // As abas principais Filmes e Séries devem abrir as listas M3U importadas.
+    // O catálogo informativo TMDB permanece separado, acessível pelos seus controles próprios.
+    if (view === "movies") view = "library-movies";
+    else if (view === "series") view = "library-series";
     // Ao sair da aba de serviços, encerra o iframe para liberar recursos do navegador.
     if (view !== "services") {
       const serviceFrame = $("service-player-frame");
@@ -5923,6 +5969,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       $("search").value = "";
       $("category").value = "";
       $("list-filter").value = "";
+      renderFilters();
       requestAnimationFrame(() => render({ deferSecondary: true }));
 
       // Não iniciar automaticamente: a logo FLÁVIO TV permanece no player
@@ -6164,7 +6211,6 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   document.addEventListener("keydown", event => {
     const key = event.key;
     const active = document.activeElement;
-    // Smart TV: abrir explicitamente os menus nativos dos campos de seleção.
     if (active?.tagName === "SELECT" && (key === "Enter" || key === " " || key === "Accept" || key === "Select")) {
       event.preventDefault();
       openRemoteSelect(active);
@@ -6172,38 +6218,11 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     }
     if (remoteSelectOverlay && (key === "Escape" || key === "Backspace" || key === "BrowserBack")) {
       event.preventDefault();
+      event.stopPropagation();
       remoteSelectOverlay.remove();
       remoteSelectOverlay = null;
-      return;
     }
-    const editing = active && (active.matches("input,textarea,select") || active.isContentEditable);
-    if (editing && key !== "Escape" && key !== "Backspace") return;
-    if (key === "ArrowUp" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowRight") {
-      if (active?.tagName === "VIDEO") return;
-      event.preventDefault();
-      const direction = key.replace("Arrow","").toLowerCase();
-      const panel = $("channels");
-      if ((direction === "up" || direction === "down") && panel && !$("live-view").hidden && (panel.contains(active) || active?.closest(".channel-scroll-controls"))) {
-        scrollChannelList(direction === "down" ? 1 : -1);
-        return;
-      }
-      if ((direction === "up" || direction === "down") && moveChannelRemoteFocus(direction)) return;
-      moveRemoteFocus(direction);
-    } else if (key === "Enter" && active && active !== document.body && active !== document.documentElement) {
-      if (active.matches("button,a,[role=button]")) {
-        event.preventDefault();
-        active.click();
-      }
-    } else if (key === "Escape" || key === "Backspace" || key === "BrowserBack") {
-      const openDialog = document.querySelector("dialog[open]");
-      if (openDialog) { openDialog.close(); event.preventDefault(); return; }
-      if (document.activeElement?.tagName === "VIDEO") return;
-      event.preventDefault();
-      setView("home");
-      const homeButton = document.querySelector('[data-view="home"]');
-      if (homeButton) homeButton.focus();
-    }
-  });
+  }, true);
 
   $("save-tmdb-key").addEventListener("click",()=>{
     const key=tmdbKey.value.trim();

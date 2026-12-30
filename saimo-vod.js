@@ -167,8 +167,8 @@
   }
   function normalizeTitle(value) {
     return String(value || "")
-      .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
-      .replace(/\\s*\\(\\d{4}\\)\\s*$/, "")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/\s*\(\d{4}\)\s*$/, "")
       .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   }
 

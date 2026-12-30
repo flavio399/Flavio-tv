@@ -1,4 +1,4 @@
-const CACHE = "flavio-tv-shell-v312";
+const CACHE = "flavio-tv-shell-v318";
 const FILES = [
   "./", "./index.html", "./styles.css", "./app.js", "./tv-remote.js",
   "./platform.js", "./storage.js", "./lists.js", "./saimo-vod.js",
@@ -22,7 +22,7 @@ self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-  const isAppShell = ["index.html", "app.js", "styles.css", "manifest.webmanifest", "logo-flavio-tv.svg"].some(file => url.pathname.endsWith("/" + file));
+  const isAppShell = /\.(html|js|css|webmanifest|svg)$/i.test(url.pathname) || url.pathname.endsWith("/");
   if (isAppShell || url.pathname.endsWith("/")) {
     event.respondWith(
       fetch(event.request)

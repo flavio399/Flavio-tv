@@ -5,6 +5,25 @@
     for (let i=0;i<value.length;i++) { hash ^= value.charCodeAt(i); hash = Math.imul(hash,16777619); }
     return (hash>>>0).toString(16);
   }
+  function classifyEntry(name, group, url) {
+    const clean = value => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+    const n = clean(name), g = clean(group), u = clean(url);
+    const episode = /(?:^|[\\s\\-–—:(])(?:t|s)\\d{1,2}\\s*e\\d{1,3}\\b|\\b\\d{1,2}x\\d{1,3}\\b|temporada\\s*\\d+/i.test(String(name || ""));
+    let contentType = "live";
+    if (episode || /\\/(?:series|serie)\\//i.test(u) || /\\b(series|serie|novelas?|doramas?|animes?)\\b/.test(g)) {
+      contentType = "series";
+    } else if (/\\/(?:movie|movies)\\//i.test(u) || /\\.(mp4|mkv|avi|mov|m4v)(?:[?#].*)?$/i.test(u) || /\\b(filmes?|movies?|vod|cinema|lancamentos)\\b/.test(g)) {
+      contentType = "movie";
+    }
+    let language = "";
+    if (/\\b(dub|dublado|dublada|nacional)\\b/.test(g + " " + n)) language = "dub";
+    else if (/\\b(leg|legendado|legendada)\\b/.test(g + " " + n)) language = "leg";
+    return { contentType, language };
+  }
+  function buildM3UItem(meta, url, listId, listName) {
+    const { contentType, language } = classifyEntry(meta.name, meta.group, url);
+    return { id:listId+"-"+safeId(url+"|"+meta.name), listId, name:meta.name, logo:meta.logo, tvgId:meta.tvgId || "", group:meta.group, contentType, language, url, sources:[{url,listId,listName}] };
+  }
   async function parseM3UInChunks(text, listId, listName = "Fonte") {
     const found = [];
     let meta = null;
@@ -25,7 +44,7 @@
           };
           meta = {name:name || "Canal sem nome", logo:attr("tvg-logo"), tvgId:attr("tvg-id"), group:attr("group-title") || "Outros"};
         } else if (!line.startsWith("#") && meta) {
-          found.push({id:listId+"-"+safeId(line+"|"+meta.name), listId, name:meta.name, logo:meta.logo, tvgId:meta.tvgId || "", group:meta.group, url:line, sources:[{url:line,listId,listName}]});
+          found.push(buildM3UItem(meta, line, listId, listName));
           meta = null;
         }
       }
@@ -57,7 +76,7 @@
         };
         meta = {name:name || "Canal sem nome", logo:attr("tvg-logo"), tvgId:attr("tvg-id"), group:attr("group-title") || "Outros"};
       } else if (!line.startsWith("#") && meta) {
-        found.push({id:listId+"-"+safeId(line+"|"+meta.name), listId, name:meta.name, logo:meta.logo, tvgId:meta.tvgId || "", group:meta.group, url:line, sources:[{url:line,listId,listName}]});
+        found.push(buildM3UItem(meta, line, listId, listName));
         meta = null;
       }
     };
@@ -103,7 +122,7 @@
         };
         meta = {name:name || "Canal sem nome", logo:attr("tvg-logo"), tvgId:attr("tvg-id"), group:attr("group-title") || "Outros"};
       } else if (!line.startsWith("#") && meta) {
-        found.push({id:listId+"-"+safeId(line+"|"+meta.name), listId, name:meta.name, logo:meta.logo, group:meta.group, url:line, sources:[{url:line,listId,listName}]});
+        found.push(buildM3UItem(meta, line, listId, listName));
         meta = null;
       }
     }
@@ -118,6 +137,9 @@
       channel.id = listId + "-" + safeId(channel.name + "|" + channel.group);
       channel.listId = listId;
       channel.url = channel.sources[0].url;
+      const { contentType, language } = classifyEntry(channel.name, channel.group, channel.url);
+      channel.contentType = contentType;
+      channel.language = language;
       found.push(channel);
     };
     text.replace(/^\uFEFF/, "").split(/\r?\n/).forEach(raw => {
@@ -153,5 +175,5 @@
       .filter(channel => channel.sources.length)
       .map(channel => ({...channel, url:channel.sources[0].url, listId:channel.sources[0].listId}));
   }
-  window.FlavioLists = Object.freeze({safeId, parseM3UInChunks, parseM3UFileInChunks, parseM3U, parseSaimoCatalog, removeListSources});
+  window.FlavioLists = Object.freeze({safeId, classifyEntry, parseM3UInChunks, parseM3UFileInChunks, parseM3U, parseSaimoCatalog, removeListSources});
 })();

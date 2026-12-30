@@ -5823,6 +5823,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     } catch(error) { detailBody.replaceChildren(); const message=document.createElement("p");message.className="error";message.textContent=error.message;detailBody.append(message); }
   }
   function setView(view) {
+    // As abas principais Filmes e Séries devem abrir as listas M3U importadas.
+    // O catálogo informativo TMDB permanece separado, acessível pelos seus controles próprios.
+    if (view === "movies") view = "library-movies";
+    else if (view === "series") view = "library-series";
     // Ao sair da aba de serviços, encerra o iframe para liberar recursos do navegador.
     if (view !== "services") {
       const serviceFrame = $("service-player-frame");

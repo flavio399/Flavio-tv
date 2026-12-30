@@ -3026,20 +3026,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   function parseImportedEpisode(channel) {
     const rawName = String(channel.name || channel.title || "").trim();
     if (!rawName) return null;
-    // Reconhece o marcador de episódio mesmo quando a lista acrescenta
-    // prefixos, idioma, qualidade ou outros metadados ao nome.
     const patterns = [
-      /(?:^|[\\s._-])(?:T|S)(\\d{1,2})\\s*E(\\d{1,3})(?=\\b|[^0-9])/i,
-      /(?:^|[\\s._-])(\\d{1,2})x(\\d{1,3})(?=\\b|[^0-9])/i,
-      /temporada\\s*(\\d{1,2})\\D{0,12}epis[oó]dio\\s*(\\d{1,3})/i
+      /(?:^|[\s._-])(?:T|S)(\d{1,2})\s*E(\d{1,3})(?=\b|[^0-9])/i,
+      /(?:^|[\s._-])(\d{1,2})x(\d{1,3})(?=\b|[^0-9])/i,
+      /temporada\s*(\d{1,2})\D{0,12}epis[oó]dio\s*(\d{1,3})/i
     ];
     for (const pattern of patterns) {
       const match = pattern.exec(rawName);
       if (!match) continue;
-      const seriesName = rawName.slice(0, match.index + (match[0].startsWith(" ") ? 0 : 0))
-        .replace(/[|\\s._-]+$/, "")
-        .replace(/\\b(?:dublado|legendado|dual[ -]?audio|\\d{3,4}p|4k|fhd|hd)\\b.*$/i, "")
-        .trim();
+      const seriesName = rawName.slice(0, match.index).replace(/[| \t._-]+$/, "").trim();
       if (seriesName) return {
         seriesName,
         season: Number(match[1]),

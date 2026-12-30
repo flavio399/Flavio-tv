@@ -1491,7 +1491,7 @@ body.library-view-active #live-view.watch-layout .live-dashboard{display:none!im
 
 /* Tela padrão do player com a identidade visual FLÁVIO TV */
 .player-empty{z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;background:radial-gradient(ellipse at center,#142b49 0%,#081426 68%,#02060c 100%);text-align:center;color:#fff}
-.player-empty img{display:block;width:min(82%,760px);height:auto;max-height:78%;object-fit:contain;filter:drop-shadow(0 10px 24px #0009)}
+.player-empty img{display:block;width:min(82%,760px);height:clamp(110px,24%,180px);max-height:78%;object-fit:cover;object-position:center top;filter:drop-shadow(0 10px 24px #0009)}
 .player-empty strong{font-size:clamp(17px,3vw,25px);letter-spacing:.14em;color:#fff}
 .player-empty p{margin:0;color:#a9bdd4;font-size:clamp(11px,1.6vw,14px)}
 .player-loading{background:radial-gradient(ellipse at center,#142b49 0%,rgba(8,20,38,.97) 68%,rgba(2,6,12,.98) 100%);gap:12px}

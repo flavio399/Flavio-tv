@@ -1857,7 +1857,7 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     const chaveCatalogo = channelMode + ":" + channels.length + ":" + saimoSeriesItems.length + ":" + saimoMovieItems.length;
     let displayItems;
     if (channelMode === "my-list") {
-      const eligibleSeriesChannels = channels.filter(c => c.contentType === "series" && belongsToActiveLists(c) && (adultUnlocked ? !isAdultChannel(c) : isAdultChannel(c)));
+      const eligibleSeriesChannels = channels.filter(c => c.contentType === "series" && belongsToActiveLists(c) && !(adultUnlocked ? !isAdultChannel(c) : isAdultChannel(c)));
       const importedSeries = buildImportedSeriesGroups(eligibleSeriesChannels).filter(series => myListContentKeys.has(importedSeriesKey(series)));
       const selectedSaimoMovies = saimoMovieItems.filter(item => myListContentKeys.has(saimoContentKey("movie",item)));
       const selectedSaimoSeries = saimoSeriesItems.filter(item => myListContentKeys.has(saimoContentKey("series",item)));

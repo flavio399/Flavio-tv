@@ -4928,13 +4928,60 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     closeMiniGuide();
     $("channels").scrollIntoView({behavior:"smooth", block:"start"});
   });
-  // A experiência padrão é consumo. A administração fica disponível no desktop.
+  // A administração só é liberada após validação do papel no Supabase Auth.
+  // Nunca confiar em flags locais, user_metadata ou apenas no e-mail digitado.
   const adminToggle = $("admin-mode-toggle");
-  if (adminToggle) adminToggle.addEventListener("click", () => {
-    const enabled = document.body.classList.toggle("admin-mode");
-    adminToggle.setAttribute("aria-pressed", String(enabled));
-    adminToggle.textContent = enabled ? "✓ Modo consumo" : "⚙ Administração";
-    if (!enabled && $("settings-view") && !$("settings-view").hidden) setView("home");
+  if (adminToggle) adminToggle.addEventListener("click", async () => {
+    if (document.body.classList.contains("admin-mode")) {
+      document.body.classList.remove("admin-mode");
+      adminToggle.setAttribute("aria-pressed", "false");
+      adminToggle.textContent = "⚙ Administração";
+      if ($("settings-view") && !$("settings-view").hidden) setView("home");
+      return;
+    }
+    try {
+      let accessToken = syncSession?.access_token;
+      if (!accessToken) {
+        const email = window.prompt("E-mail da conta administradora:");
+        if (!email) return;
+        const wantsRecovery = window.confirm("Esqueceu sua senha?\n\nClique em OK para receber um link de redefinição no e-mail informado. Clique em Cancelar para entrar com sua senha.");
+        if (wantsRecovery) {
+          const redirectTo = window.location.origin + window.location.pathname + window.location.search;
+          const recoveryResponse = await fetch(SYNC_SUPABASE_URL + "/auth/v1/recover?redirect_to=" + encodeURIComponent(redirectTo), {
+            method: "POST",
+            headers: {"Content-Type":"application/json","apikey":SYNC_SUPABASE_KEY},
+            body: JSON.stringify({email:email.trim()})
+          });
+          const recoveryData = await recoveryResponse.json().catch(() => ({}));
+          if (!recoveryResponse.ok) {
+            throw new Error(recoveryData.msg || recoveryData.message || recoveryData.error_description || recoveryData.error || "Não foi possível solicitar a redefinição de senha.");
+          }
+          window.alert("Solicitação enviada. Abra o e-mail mais recente no mesmo navegador e use esse link. Não solicite outro link enquanto aguarda.");
+          return;
+        }
+        const password = window.prompt("Senha cadastrada no Supabase:");
+        if (!password) return;
+        const session = await syncAuthRequest("token?grant_type=password", {email:email.trim(),password});
+        saveSyncSession(session);
+        accessToken = session.access_token;
+      }
+      const response = await fetch(SYNC_SUPABASE_URL + "/auth/v1/user", {
+        method: "GET",
+        headers: {"apikey":SYNC_SUPABASE_KEY,"Authorization":"Bearer "+accessToken}
+      });
+      const user = await response.json().catch(() => ({}));
+      if (!response.ok || user?.app_metadata?.role !== "admin") {
+        throw new Error("Esta conta não possui permissão administrativa.");
+      }
+      document.body.classList.add("admin-mode");
+      adminToggle.setAttribute("aria-pressed", "true");
+      adminToggle.textContent = "✓ Modo consumo";
+    } catch (error) {
+      document.body.classList.remove("admin-mode");
+      adminToggle.setAttribute("aria-pressed", "false");
+      adminToggle.textContent = "⚙ Administração";
+      window.alert(error.message || "Não foi possível validar o acesso administrativo.");
+    }
   });
   const homeImport = $("import-backup-home");
   if (homeImport) homeImport.addEventListener("click", () => $("backup-file").click());
@@ -6233,6 +6280,59 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   const syncPassphrase = $("sync-encryption-password");
   const syncStatus = $("sync-status");
   let syncSession = load(syncSessionKey, null);
+  // Trata o retorno de recuperação de senha e o retorno OAuth do Supabase.
+  const oauthHash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const recoveryError = oauthHash.get("error_description") || oauthHash.get("error_code");
+  const oauthAccessToken = oauthHash.get("access_token");
+  if (recoveryError) {
+    const readableError = (oauthHash.get("error_code") || "recovery_error") + ": " + (oauthHash.get("error_description") || oauthHash.get("error") || "Não foi possível validar o link.");
+    window.setTimeout(() => window.alert("O Supabase não validou o link de recuperação. " + readableError + "\\nSolicite um novo link e abra somente a mensagem mais recente."), 0);
+  } else if (oauthAccessToken && oauthHash.get("type") === "recovery") {
+    (async () => {
+      try {
+        const response = await fetch(SYNC_SUPABASE_URL + "/auth/v1/user", {
+          method: "GET",
+          headers: {"apikey":SYNC_SUPABASE_KEY,"Authorization":"Bearer "+oauthAccessToken}
+        });
+        const user = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(user.msg || user.message || "O link de recuperação não foi validado.");
+        const newPassword = window.prompt("Link validado. Digite sua nova senha (mínimo de 8 caracteres):");
+        if (!newPassword) return;
+        if (newPassword.length < 8) throw new Error("A senha precisa ter pelo menos 8 caracteres.");
+        const confirmPassword = window.prompt("Digite novamente a nova senha:");
+        if (confirmPassword !== newPassword) throw new Error("As senhas não conferem.");
+        const updateResponse = await fetch(SYNC_SUPABASE_URL + "/auth/v1/user", {
+          method: "PUT",
+          headers: {"Content-Type":"application/json","apikey":SYNC_SUPABASE_KEY,"Authorization":"Bearer "+oauthAccessToken},
+          body: JSON.stringify({password:newPassword})
+        });
+        const updateData = await updateResponse.json().catch(() => ({}));
+        if (!updateResponse.ok) throw new Error(updateData.msg || updateData.message || updateData.error_description || "Não foi possível atualizar a senha.");
+        history.replaceState(null, document.title, location.pathname + location.search);
+        window.alert("Senha atualizada. Agora entre em Administração com seu e-mail e a nova senha.");
+      } catch (error) {
+        window.alert(error.message || "Falha ao redefinir a senha.");
+      }
+    })();
+  } else if (oauthAccessToken) {
+    (async () => {
+      try {
+        const oauthRefreshToken = oauthHash.get("refresh_token");
+        const oauthExpiresIn = Number(oauthHash.get("expires_in") || 3600);
+        const response = await fetch(SYNC_SUPABASE_URL + "/auth/v1/user", {
+          method: "GET",
+          headers: {"apikey":SYNC_SUPABASE_KEY,"Authorization":"Bearer "+oauthAccessToken}
+        });
+        const user = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error("Não foi possível concluir o login Google.");
+        saveSyncSession({access_token:oauthAccessToken,refresh_token:oauthRefreshToken,expires_in:oauthExpiresIn,user});
+        history.replaceState(null, document.title, location.pathname + location.search);
+        syncMessage("Login Google concluído. Verifique a permissão administrativa ao abrir Administração.");
+      } catch (error) {
+        syncMessage(error.message || "Falha no retorno do Google.", true);
+      }
+    })();
+  }
   function syncMessage(message, isError=false) {
     if (syncStatus) { syncStatus.textContent=message; syncStatus.dataset.state=isError?"error":"ok"; }
   }
@@ -6368,6 +6468,22 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       else syncMessage("Conta criada. Confira seu e-mail para confirmar o cadastro e depois entre.");
     } catch(error){syncMessage(error.message,true);}
   });
+  $("sync-reset-password").addEventListener("click",async()=>{
+    try {
+      const email=syncEmail.value.trim();
+      if(!email) throw new Error("Informe seu e-mail antes de solicitar a recuperação.");
+      const redirectTo=window.location.origin+window.location.pathname+window.location.search;
+      syncMessage("Solicitando recuperação de senha...");
+      const response=await fetch(SYNC_SUPABASE_URL+"/auth/v1/recover?redirect_to="+encodeURIComponent(redirectTo),{
+        method:"POST",
+        headers:{"Content-Type":"application/json","apikey":SYNC_SUPABASE_KEY},
+        body:JSON.stringify({email})
+      });
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok) throw new Error(data.msg||data.message||data.error_description||data.error||"Não foi possível solicitar a recuperação.");
+      syncMessage("E-mail de recuperação solicitado. Abra o link mais recente neste mesmo navegador e endereço do aplicativo.");
+    } catch(error){syncMessage(error.message,true);}
+  });
   $("sync-resend-confirmation").addEventListener("click",async()=>{
     try {
       const email=syncEmail.value.trim();
@@ -6378,14 +6494,20 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     } catch(error){syncMessage(error.message,true);}
   });
   // Trata links de recuperação enviados pelo Supabase (tokens no fragmento da URL).
-  const recoveryParams = new URLSearchParams(location.hash.replace(/^#/, ""));
-  const recoveryMode = recoveryParams.get("type") === "recovery";
-  let recoveryAccessToken = recoveryMode ? recoveryParams.get("access_token") : null;
+  const recoveryHashParams = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const recoveryQueryParams = new URLSearchParams(location.search);
+  const recoveryMode = recoveryHashParams.get("type") === "recovery" || recoveryQueryParams.get("type") === "recovery";
+  let recoveryAccessToken = recoveryHashParams.get("access_token") || recoveryQueryParams.get("access_token") || null;
   if (recoveryMode) {
+    // O painel de recuperação fica dentro de Configurações; abrir a tela explicitamente
+    // ao retornar do e-mail, sem exigir o modo administrativo.
+    document.body.classList.add("admin-mode");
+    if (typeof setView === "function") setView("settings");
     $("sync-auth-actions").hidden = true;
     $("sync-account-actions").hidden = true;
     $("sync-recovery-panel").hidden = false;
     syncMessage(recoveryAccessToken ? "Defina uma nova senha para concluir a recuperação." : "Link de recuperação inválido ou expirado. Solicite outro e-mail.", !recoveryAccessToken);
+    $("sync-recovery-panel").scrollIntoView({behavior:"smooth",block:"center"});
   }
   $("sync-save-new-password").addEventListener("click", async()=>{
     try {

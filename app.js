@@ -6422,6 +6422,22 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       else syncMessage("Conta criada. Confira seu e-mail para confirmar o cadastro e depois entre.");
     } catch(error){syncMessage(error.message,true);}
   });
+  $("sync-reset-password").addEventListener("click",async()=>{
+    try {
+      const email=syncEmail.value.trim();
+      if(!email) throw new Error("Informe seu e-mail antes de solicitar a recuperação.");
+      const redirectTo=window.location.origin+window.location.pathname+window.location.search;
+      syncMessage("Solicitando recuperação de senha...");
+      const response=await fetch(SYNC_SUPABASE_URL+"/auth/v1/recover?redirect_to="+encodeURIComponent(redirectTo),{
+        method:"POST",
+        headers:{"Content-Type":"application/json","apikey":SYNC_SUPABASE_KEY},
+        body:JSON.stringify({email})
+      });
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok) throw new Error(data.msg||data.message||data.error_description||data.error||"Não foi possível solicitar a recuperação.");
+      syncMessage("E-mail de recuperação solicitado. Abra o link mais recente neste mesmo navegador e endereço do aplicativo.");
+    } catch(error){syncMessage(error.message,true);}
+  });
   $("sync-resend-confirmation").addEventListener("click",async()=>{
     try {
       const email=syncEmail.value.trim();

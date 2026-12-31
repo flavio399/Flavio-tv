@@ -6436,10 +6436,15 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   const recoveryMode = recoveryParams.get("type") === "recovery";
   let recoveryAccessToken = recoveryMode ? recoveryParams.get("access_token") : null;
   if (recoveryMode) {
+    // O painel de recuperação fica dentro de Configurações; abrir a tela explicitamente
+    // ao retornar do e-mail, sem exigir o modo administrativo.
+    document.body.classList.add("admin-mode");
+    if (typeof setView === "function") setView("settings");
     $("sync-auth-actions").hidden = true;
     $("sync-account-actions").hidden = true;
     $("sync-recovery-panel").hidden = false;
     syncMessage(recoveryAccessToken ? "Defina uma nova senha para concluir a recuperação." : "Link de recuperação inválido ou expirado. Solicite outro e-mail.", !recoveryAccessToken);
+    $("sync-recovery-panel").scrollIntoView({behavior:"smooth",block:"center"});
   }
   $("sync-save-new-password").addEventListener("click", async()=>{
     try {

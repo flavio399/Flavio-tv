@@ -6280,10 +6280,41 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   const syncPassphrase = $("sync-encryption-password");
   const syncStatus = $("sync-status");
   let syncSession = load(syncSessionKey, null);
-  // Concluir retorno do OAuth Google (fluxo implicit) e validar a sessão no Auth.
+  // Trata o retorno de recuperação de senha e o retorno OAuth do Supabase.
   const oauthHash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const recoveryError = oauthHash.get("error_description") || oauthHash.get("error_code");
   const oauthAccessToken = oauthHash.get("access_token");
-  if (oauthAccessToken) {
+  if (recoveryError) {
+    const readableError = (oauthHash.get("error_code") || "recovery_error") + ": " + (oauthHash.get("error_description") || oauthHash.get("error") || "Não foi possível validar o link.");
+    window.setTimeout(() => window.alert("O Supabase não validou o link de recuperação. " + readableError + "\\nSolicite um novo link e abra somente a mensagem mais recente."), 0);
+  } else if (oauthAccessToken && oauthHash.get("type") === "recovery") {
+    (async () => {
+      try {
+        const response = await fetch(SYNC_SUPABASE_URL + "/auth/v1/user", {
+          method: "GET",
+          headers: {"apikey":SYNC_SUPABASE_KEY,"Authorization":"Bearer "+oauthAccessToken}
+        });
+        const user = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(user.msg || user.message || "O link de recuperação não foi validado.");
+        const newPassword = window.prompt("Link validado. Digite sua nova senha (mínimo de 8 caracteres):");
+        if (!newPassword) return;
+        if (newPassword.length < 8) throw new Error("A senha precisa ter pelo menos 8 caracteres.");
+        const confirmPassword = window.prompt("Digite novamente a nova senha:");
+        if (confirmPassword !== newPassword) throw new Error("As senhas não conferem.");
+        const updateResponse = await fetch(SYNC_SUPABASE_URL + "/auth/v1/user", {
+          method: "PUT",
+          headers: {"Content-Type":"application/json","apikey":SYNC_SUPABASE_KEY,"Authorization":"Bearer "+oauthAccessToken},
+          body: JSON.stringify({password:newPassword})
+        });
+        const updateData = await updateResponse.json().catch(() => ({}));
+        if (!updateResponse.ok) throw new Error(updateData.msg || updateData.message || updateData.error_description || "Não foi possível atualizar a senha.");
+        history.replaceState(null, document.title, location.pathname + location.search);
+        window.alert("Senha atualizada. Agora entre em Administração com seu e-mail e a nova senha.");
+      } catch (error) {
+        window.alert(error.message || "Falha ao redefinir a senha.");
+      }
+    })();
+  } else if (oauthAccessToken) {
     (async () => {
       try {
         const oauthRefreshToken = oauthHash.get("refresh_token");

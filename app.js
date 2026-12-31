@@ -4942,10 +4942,13 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     try {
       let accessToken = syncSession?.access_token;
       if (!accessToken) {
-        const redirectTo = window.location.origin + window.location.pathname + window.location.search;
-        const authorizeUrl = SYNC_SUPABASE_URL + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(redirectTo);
-        window.location.assign(authorizeUrl);
-        return;
+        const email = window.prompt("E-mail da conta administradora:");
+        if (!email) return;
+        const password = window.prompt("Senha cadastrada no Supabase:");
+        if (!password) return;
+        const session = await syncAuthRequest("token?grant_type=password", {email:email.trim(),password});
+        saveSyncSession(session);
+        accessToken = session.access_token;
       }
       const response = await fetch(SYNC_SUPABASE_URL + "/auth/v1/user", {
         method: "GET",

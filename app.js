@@ -4944,6 +4944,21 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
       if (!accessToken) {
         const email = window.prompt("E-mail da conta administradora:");
         if (!email) return;
+        const wantsRecovery = window.confirm("Esqueceu sua senha?\n\nClique em OK para receber um link de redefinição no e-mail informado. Clique em Cancelar para entrar com sua senha.");
+        if (wantsRecovery) {
+          const redirectTo = window.location.origin + window.location.pathname + window.location.search;
+          const recoveryResponse = await fetch(SYNC_SUPABASE_URL + "/auth/v1/recover?redirect_to=" + encodeURIComponent(redirectTo), {
+            method: "POST",
+            headers: {"Content-Type":"application/json","apikey":SYNC_SUPABASE_KEY},
+            body: JSON.stringify({email:email.trim()})
+          });
+          const recoveryData = await recoveryResponse.json().catch(() => ({}));
+          if (!recoveryResponse.ok) {
+            throw new Error(recoveryData.msg || recoveryData.message || recoveryData.error_description || recoveryData.error || "Não foi possível solicitar a redefinição de senha.");
+          }
+          window.alert("Solicitação enviada. Abra o e-mail mais recente no mesmo navegador e use esse link. Não solicite outro link enquanto aguarda.");
+          return;
+        }
         const password = window.prompt("Senha cadastrada no Supabase:");
         if (!password) return;
         const session = await syncAuthRequest("token?grant_type=password", {email:email.trim(),password});

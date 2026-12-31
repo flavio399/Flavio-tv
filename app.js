@@ -4928,13 +4928,45 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     closeMiniGuide();
     $("channels").scrollIntoView({behavior:"smooth", block:"start"});
   });
-  // A experiência padrão é consumo. A administração fica disponível no desktop.
+  // A administração só é liberada após validação do papel no Supabase Auth.
+  // Nunca confiar em flags locais, user_metadata ou apenas no e-mail digitado.
   const adminToggle = $("admin-mode-toggle");
-  if (adminToggle) adminToggle.addEventListener("click", () => {
-    const enabled = document.body.classList.toggle("admin-mode");
-    adminToggle.setAttribute("aria-pressed", String(enabled));
-    adminToggle.textContent = enabled ? "✓ Modo consumo" : "⚙ Administração";
-    if (!enabled && $("settings-view") && !$("settings-view").hidden) setView("home");
+  if (adminToggle) adminToggle.addEventListener("click", async () => {
+    if (document.body.classList.contains("admin-mode")) {
+      document.body.classList.remove("admin-mode");
+      adminToggle.setAttribute("aria-pressed", "false");
+      adminToggle.textContent = "⚙ Administração";
+      if ($("settings-view") && !$("settings-view").hidden) setView("home");
+      return;
+    }
+    try {
+      let accessToken = syncSession?.access_token;
+      if (!accessToken) {
+        const email = window.prompt("E-mail da conta administradora:");
+        if (!email) return;
+        const password = window.prompt("Senha da conta:");
+        if (!password) return;
+        const session = await syncAuthRequest("token?grant_type=password", {email:email.trim(),password});
+        saveSyncSession(session);
+        accessToken = session.access_token;
+      }
+      const response = await fetch(SYNC_SUPABASE_URL + "/auth/v1/user", {
+        method: "GET",
+        headers: {"apikey":SYNC_SUPABASE_KEY,"Authorization":"Bearer "+accessToken}
+      });
+      const user = await response.json().catch(() => ({}));
+      if (!response.ok || user?.app_metadata?.role !== "admin") {
+        throw new Error("Esta conta não possui permissão administrativa.");
+      }
+      document.body.classList.add("admin-mode");
+      adminToggle.setAttribute("aria-pressed", "true");
+      adminToggle.textContent = "✓ Modo consumo";
+    } catch (error) {
+      document.body.classList.remove("admin-mode");
+      adminToggle.setAttribute("aria-pressed", "false");
+      adminToggle.textContent = "⚙ Administração";
+      window.alert(error.message || "Não foi possível validar o acesso administrativo.");
+    }
   });
   const homeImport = $("import-backup-home");
   if (homeImport) homeImport.addEventListener("click", () => $("backup-file").click());

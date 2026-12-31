@@ -6432,9 +6432,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     } catch(error){syncMessage(error.message,true);}
   });
   // Trata links de recuperação enviados pelo Supabase (tokens no fragmento da URL).
-  const recoveryParams = new URLSearchParams(location.hash.replace(/^#/, ""));
-  const recoveryMode = recoveryParams.get("type") === "recovery";
-  let recoveryAccessToken = recoveryMode ? recoveryParams.get("access_token") : null;
+  const recoveryHashParams = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const recoveryQueryParams = new URLSearchParams(location.search);
+  const recoveryMode = recoveryHashParams.get("type") === "recovery" || recoveryQueryParams.get("type") === "recovery";
+  let recoveryAccessToken = recoveryHashParams.get("access_token") || recoveryQueryParams.get("access_token") || null;
   if (recoveryMode) {
     // O painel de recuperação fica dentro de Configurações; abrir a tela explicitamente
     // ao retornar do e-mail, sem exigir o modo administrativo.

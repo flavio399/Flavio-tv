@@ -4942,13 +4942,10 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
     try {
       let accessToken = syncSession?.access_token;
       if (!accessToken) {
-        const email = window.prompt("E-mail da conta administradora:");
-        if (!email) return;
-        const password = window.prompt("Senha da conta:");
-        if (!password) return;
-        const session = await syncAuthRequest("token?grant_type=password", {email:email.trim(),password});
-        saveSyncSession(session);
-        accessToken = session.access_token;
+        const redirectTo = window.location.origin + window.location.pathname + window.location.search;
+        const authorizeUrl = SYNC_SUPABASE_URL + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(redirectTo);
+        window.location.assign(authorizeUrl);
+        return;
       }
       const response = await fetch(SYNC_SUPABASE_URL + "/auth/v1/user", {
         method: "GET",
@@ -6265,6 +6262,28 @@ Você pode tentar importar o arquivo M3U manualmente."); button.disabled=false; 
   const syncPassphrase = $("sync-encryption-password");
   const syncStatus = $("sync-status");
   let syncSession = load(syncSessionKey, null);
+  // Concluir retorno do OAuth Google (fluxo implicit) e validar a sessão no Auth.
+  const oauthHash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const oauthAccessToken = oauthHash.get("access_token");
+  if (oauthAccessToken) {
+    (async () => {
+      try {
+        const oauthRefreshToken = oauthHash.get("refresh_token");
+        const oauthExpiresIn = Number(oauthHash.get("expires_in") || 3600);
+        const response = await fetch(SYNC_SUPABASE_URL + "/auth/v1/user", {
+          method: "GET",
+          headers: {"apikey":SYNC_SUPABASE_KEY,"Authorization":"Bearer "+oauthAccessToken}
+        });
+        const user = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error("Não foi possível concluir o login Google.");
+        saveSyncSession({access_token:oauthAccessToken,refresh_token:oauthRefreshToken,expires_in:oauthExpiresIn,user});
+        history.replaceState(null, document.title, location.pathname + location.search);
+        syncMessage("Login Google concluído. Verifique a permissão administrativa ao abrir Administração.");
+      } catch (error) {
+        syncMessage(error.message || "Falha no retorno do Google.", true);
+      }
+    })();
+  }
   function syncMessage(message, isError=false) {
     if (syncStatus) { syncStatus.textContent=message; syncStatus.dataset.state=isError?"error":"ok"; }
   }
